@@ -51,6 +51,7 @@ import qualified Data.Sequence as S
 import qualified Data.Text as T
 import qualified Data.Text.Lazy as TL
 import Data.Word (Word8)
+
 import Text.Megaparsec.Pos
 import Text.Megaparsec.State
 import qualified Text.Megaparsec.Unicode as Unicode
@@ -134,7 +135,7 @@ class (Ord (Token s), Ord (Tokens s)) => Stream s where
   takeWhile_ :: (Token s -> Bool) -> s -> (Tokens s, s)
 
 -- | @since 9.0.0
-instance (Ord a) => Stream [a] where
+instance Ord a => Stream [a] where
   type Token [a] = a
   type Tokens [a] = [a]
   tokenToChunk Proxy = pure
@@ -151,7 +152,7 @@ instance (Ord a) => Stream [a] where
   takeWhile_ = span
 
 -- | @since 9.0.0
-instance (Ord a) => Stream (S.Seq a) where
+instance Ord a => Stream (S.Seq a) where
   type Token (S.Seq a) = a
   type Tokens (S.Seq a) = S.Seq a
   tokenToChunk Proxy = pure
@@ -416,8 +417,10 @@ instance Stream BL.ByteString where
   type Token BL.ByteString = Token (ShareInput BL.ByteString)
   type Tokens BL.ByteString = Tokens (ShareInput BL.ByteString)
   tokenToChunk Proxy = tokenToChunk (Proxy :: Proxy (ShareInput BL.ByteString))
-  tokensToChunk Proxy = tokensToChunk (Proxy :: Proxy (ShareInput BL.ByteString))
-  chunkToTokens Proxy = chunkToTokens (Proxy :: Proxy (ShareInput BL.ByteString))
+  tokensToChunk Proxy =
+    tokensToChunk (Proxy :: Proxy (ShareInput BL.ByteString))
+  chunkToTokens Proxy =
+    chunkToTokens (Proxy :: Proxy (ShareInput BL.ByteString))
   chunkLength Proxy = chunkLength (Proxy :: Proxy (ShareInput BL.ByteString))
   chunkEmpty Proxy = chunkEmpty (Proxy :: Proxy (ShareInput BL.ByteString))
   take1_ s = second unShareInput <$> take1_ (ShareInput s)
@@ -475,7 +478,7 @@ instance Stream TL.Text where
 -- | Type class for inputs that can also be used for debugging.
 --
 -- @since 9.0.0
-class (Stream s) => VisualStream s where
+class Stream s => VisualStream s where
   -- | Pretty-print a non-empty stream of tokens. This function is also used
   -- to print single tokens (represented as singleton lists).
   --
@@ -511,7 +514,7 @@ instance VisualStream TL.Text where
 -- | Type class for inputs that can also be used for error reporting.
 --
 -- @since 9.0.0
-class (Stream s) => TraversableStream s where
+class Stream s => TraversableStream s where
   {-# MINIMAL reachOffset | reachOffsetNoLine #-}
 
   -- | Given an offset @o@ and an initial 'PosState', adjust the state in such
@@ -587,14 +590,30 @@ instance TraversableStream String where
 instance TraversableStream B.ByteString where
   -- NOTE Do not eta-reduce these (breaks inlining)
   reachOffset o pst =
-    reachOffset' B.splitAt B.foldl' B8.unpack (chr . fromIntegral) (10, 9) byteInc o pst
+    reachOffset'
+      B.splitAt
+      B.foldl'
+      B8.unpack
+      (chr . fromIntegral)
+      (10, 9)
+      byteInc
+      o
+      pst
   reachOffsetNoLine o pst =
     reachOffsetNoLine' B.splitAt B.foldl' (10, 9) byteInc o pst
 
 instance TraversableStream BL.ByteString where
   -- NOTE Do not eta-reduce these (breaks inlining)
   reachOffset o pst =
-    reachOffset' splitAtBL BL.foldl' BL8.unpack (chr . fromIntegral) (10, 9) byteInc o pst
+    reachOffset'
+      splitAtBL
+      BL.foldl'
+      BL8.unpack
+      (chr . fromIntegral)
+      (10, 9)
+      byteInc
+      o
+      pst
   reachOffsetNoLine o pst =
     reachOffsetNoLine' splitAtBL BL.foldl' (10, 9) byteInc o pst
 
@@ -623,7 +642,7 @@ data St = St {-# UNPACK #-} !SourcePos ShowS
 -- stream types.
 reachOffset' ::
   forall s.
-  (Stream s) =>
+  Stream s =>
   -- | How to split the input stream at a given offset
   (Int -> s -> (Tokens s, s)) ->
   -- | How to fold over the input stream
@@ -704,7 +723,7 @@ reachOffset'
 -- | Like 'reachOffset'' but for 'reachOffsetNoLine'.
 reachOffsetNoLine' ::
   forall s.
-  (Stream s) =>
+  Stream s =>
   -- | How to split the input stream at a given offset
   (Int -> s -> (Tokens s, s)) ->
   -- | How to fold over the input stream

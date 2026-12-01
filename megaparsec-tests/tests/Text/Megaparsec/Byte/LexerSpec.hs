@@ -14,6 +14,7 @@ import Numeric (showFFloatAlt, showHex, showInt, showIntAtBase, showOct)
 import Test.Hspec
 import Test.Hspec.Megaparsec
 import Test.QuickCheck
+
 import Text.Megaparsec
 import qualified Text.Megaparsec.Byte as B
 import Text.Megaparsec.Byte.Lexer

@@ -13,6 +13,7 @@ import qualified Data.Set as E
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Void
+
 import Text.Megaparsec
 import qualified Text.Megaparsec.Byte.Binary as Binary
 import Text.Megaparsec.Char
@@ -71,7 +72,7 @@ main =
 
 -- | Perform a series to measurements with the same parser.
 bparser ::
-  (NFData a) =>
+  NFData a =>
   -- | Name of the benchmark group
   String ->
   -- | How to construct input
@@ -87,7 +88,7 @@ bparser name f p = bgroup name (bs <$> stdSeries)
 
 -- | Perform a series to measurements with the same parser.
 bparserBs ::
-  (NFData a) =>
+  NFData a =>
   -- | Name of the benchmark group
   String ->
   -- | How to construct input

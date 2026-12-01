@@ -22,13 +22,14 @@ where
 
 import Data.Array (Array, bounds, (!))
 import Data.Char (ord)
+
 import Text.Megaparsec.Unicode.Tables
 
 -- | Calculate the length of a string, taking into account the fact that
 -- certain 'Char's may span more than 1 column.
 --
 -- @since 9.7.0
-stringLength :: (Traversable t) => t Char -> Int
+stringLength :: Traversable t => t Char -> Int
 stringLength = sum . fmap charLength
 
 -- | Return the length of an individual 'Char'.

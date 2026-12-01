@@ -11,6 +11,7 @@ import Data.Char (chr)
 import Data.Time
 import Data.Void
 import Data.Word (Word8)
+
 import ParsersBench.Log.Common
 import Text.Megaparsec
 import Text.Megaparsec.Byte

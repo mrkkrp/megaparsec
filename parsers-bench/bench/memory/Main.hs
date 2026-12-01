@@ -4,13 +4,14 @@ import Control.DeepSeq
 import Control.Monad
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as B
+import Weigh
+
 import qualified ParsersBench.CSV.Attoparsec as A
 import qualified ParsersBench.CSV.Megaparsec as M
 import qualified ParsersBench.Json.Attoparsec as A
 import qualified ParsersBench.Json.Megaparsec as M
 import qualified ParsersBench.Log.Attoparsec as A
 import qualified ParsersBench.Log.Megaparsec as M
-import Weigh
 
 main :: IO ()
 main = mainWith $ do
@@ -28,7 +29,7 @@ main = mainWith $ do
   forM_ jsonFiles $ \file ->
     bparser "JSON (Megaparsec)" file M.parseJson
 
-bparser :: (NFData a) => String -> FilePath -> (ByteString -> a) -> Weigh ()
+bparser :: NFData a => String -> FilePath -> (ByteString -> a) -> Weigh ()
 bparser pre desc f = io (pre ++ "-" ++ desc) m path
   where
     path = "data/" ++ desc

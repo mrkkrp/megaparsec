@@ -11,6 +11,7 @@ import qualified Data.ByteString as B
 import Data.Vector (Vector)
 import qualified Data.Vector as V
 import Data.Void
+
 import Text.Megaparsec
 import Text.Megaparsec.Byte
 
