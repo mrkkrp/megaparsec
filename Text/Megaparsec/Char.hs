@@ -64,6 +64,7 @@ import Control.Applicative
 import Data.Char
 import Data.Functor (void)
 import Data.Proxy
+
 import Text.Megaparsec
 import Text.Megaparsec.Common
 

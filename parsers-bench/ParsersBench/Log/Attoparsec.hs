@@ -12,6 +12,7 @@ import Control.Monad
 import Data.Attoparsec.ByteString.Char8
 import Data.ByteString (ByteString)
 import Data.Time
+
 import ParsersBench.Log.Common
 
 parseLog :: ByteString -> Log

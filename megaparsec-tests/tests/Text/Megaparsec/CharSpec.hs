@@ -6,8 +6,9 @@ import Data.Char
 import Data.List (isPrefixOf, nub, partition)
 import Test.Hspec
 import Test.Hspec.Megaparsec
-import Test.Hspec.Megaparsec.AdHoc
 import Test.QuickCheck
+
+import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Char
 
@@ -86,7 +87,8 @@ spec = do
           not (isSpace ch) ==> do
             let (s0, s1) = partition isSpace s'
                 s = ch : s0 ++ s1
-            prs space1 s `shouldFailWith` err 0 (utok ch <> elabel "white space")
+            prs space1 s
+              `shouldFailWith` err 0 (utok ch <> elabel "white space")
             prs' space1 s `failsLeaving` s
     context "when stream starts with a space character" $
       it "consumes space up to first non-space character" $
@@ -106,7 +108,8 @@ spec = do
           not (isHSpace ch) ==> do
             let (s0, s1) = partition isHSpace s'
                 s = ch : s0 ++ s1
-            prs hspace1 s `shouldFailWith` err 0 (utok ch <> elabel "white space")
+            prs hspace1 s
+              `shouldFailWith` err 0 (utok ch <> elabel "white space")
             prs' hspace1 s `failsLeaving` s
     context "when stream starts with a space character" $
       it "consumes space up to first non-space character" $
@@ -147,7 +150,10 @@ spec = do
     checkCharRange "octal digit" ['0' .. '7'] octDigitChar
 
   describe "hexDigitChar" $
-    checkCharRange "hexadecimal digit" (['0' .. '9'] ++ ['a' .. 'f'] ++ ['A' .. 'F']) hexDigitChar
+    checkCharRange
+      "hexadecimal digit"
+      (['0' .. '9'] ++ ['a' .. 'f'] ++ ['A' .. 'F'])
+      hexDigitChar
 
   describe "markChar" $
     checkCharRange "mark character" "\71229\7398" markChar
@@ -183,7 +189,8 @@ spec = do
           prs' latin1Char "в" `failsLeaving` "в"
     context "when stream is empty"
       $ it "signals correct parse error"
-      $ prs latin1Char "" `shouldFailWith` err 0 (ueof <> elabel "Latin-1 character")
+      $ prs latin1Char ""
+        `shouldFailWith` err 0 (ueof <> elabel "Latin-1 character")
 
   describe "charCategory" $ do
     context "when parser corresponding to general category of next char is used" $
@@ -251,7 +258,11 @@ spec = do
         property $ \ch ch' s ->
           not (casei ch ch') ==> do
             let s' = ch' : s
-                ms = utok ch' <> etok (toLower ch) <> etok (toUpper ch) <> etok (toTitle ch)
+                ms =
+                  utok ch'
+                    <> etok (toLower ch)
+                    <> etok (toUpper ch)
+                    <> etok (toTitle ch)
             prs (char' ch) s' `shouldFailWith` err 0 ms
             prs' (char' ch) s' `failsLeaving` s'
       context "when the character is not upper or lower" $

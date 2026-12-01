@@ -48,6 +48,7 @@ import Data.Proxy
 import Data.Set (Set)
 import qualified Data.Set as E
 import GHC.Generics
+
 import Text.Megaparsec.Error
 import Text.Megaparsec.Stream
 
@@ -58,9 +59,9 @@ import Text.Megaparsec.Stream
 data ET s = ET (Maybe (ErrorItem (Token s))) (Set (ErrorItem (Token s)))
   deriving (Generic)
 
-deriving instance (Eq (Token s)) => Eq (ET s)
+deriving instance Eq (Token s) => Eq (ET s)
 
-deriving instance (Ord (Token s)) => Ord (ET s)
+deriving instance Ord (Token s) => Ord (ET s)
 
 deriving instance
   ( Data s,
@@ -69,7 +70,7 @@ deriving instance
   ) =>
   Data (ET s)
 
-instance (Stream s) => Semigroup (ET s) where
+instance Stream s => Semigroup (ET s) where
   ET us0 ps0 <> ET us1 ps1 = ET (n us0 us1) (E.union ps0 ps1)
     where
       n Nothing Nothing = Nothing
@@ -77,7 +78,7 @@ instance (Stream s) => Semigroup (ET s) where
       n Nothing (Just y) = Just y
       n (Just x) (Just y) = Just (max x y)
 
-instance (Stream s) => Monoid (ET s) where
+instance Stream s => Monoid (ET s) where
   mempty = ET Nothing E.empty
   mappend = (<>)
 
@@ -85,10 +86,10 @@ instance (Stream s) => Monoid (ET s) where
 newtype EF e = EF (Set (ErrorFancy e))
   deriving (Eq, Ord, Data, Generic)
 
-instance (Ord e) => Semigroup (EF e) where
+instance Ord e => Semigroup (EF e) where
   EF xs0 <> EF xs1 = EF (E.union xs0 xs1)
 
-instance (Ord e) => Monoid (EF e) where
+instance Ord e => Monoid (EF e) where
   mempty = EF E.empty
   mappend = (<>)
 
@@ -126,7 +127,7 @@ utok = unexp . Tokens . nes
 
 -- | Construct an “unexpected tokens” error component. An empty chunk
 -- produces 'EndOfInput'.
-utoks :: forall s. (Stream s) => Tokens s -> ET s
+utoks :: forall s. Stream s => Tokens s -> ET s
 utoks = unexp . canonicalizeTokens (Proxy :: Proxy s)
 
 -- | Construct an “unexpected label” error component. Do not use with empty
@@ -146,7 +147,7 @@ etok = expe . Tokens . nes
 
 -- | Construct an “expected tokens” error component. An empty chunk produces
 -- 'EndOfInput'.
-etoks :: forall s. (Stream s) => Tokens s -> ET s
+etoks :: forall s. Stream s => Tokens s -> ET s
 etoks = expe . canonicalizeTokens (Proxy :: Proxy s)
 
 -- | Construct an “expected label” error component. Do not use with empty
@@ -170,7 +171,7 @@ fancy = EF . E.singleton
 -- | Construct the appropriate 'ErrorItem' representation for the given
 -- token stream. The empty string produces 'EndOfInput'.
 canonicalizeTokens ::
-  (Stream s) =>
+  Stream s =>
   Proxy s ->
   Tokens s ->
   ErrorItem (Token s)

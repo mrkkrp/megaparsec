@@ -36,6 +36,7 @@ import qualified Control.Monad.Trans.State.Strict as S
 import qualified Control.Monad.Trans.Writer.Lazy as L
 import qualified Control.Monad.Trans.Writer.Strict as S
 import Data.Set (Set)
+
 import Text.Megaparsec.Error
 import {-# SOURCE #-} Text.Megaparsec.Internal (Reply)
 import Text.Megaparsec.State
@@ -284,7 +285,7 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
 ----------------------------------------------------------------------------
 -- Lifting through MTL
 
-instance (MonadParsec e s m) => MonadParsec e s (L.StateT st m) where
+instance MonadParsec e s m => MonadParsec e s (L.StateT st m) where
   parseError e = lift (parseError e)
   label n (L.StateT m) = L.StateT $ label n . m
   try (L.StateT m) = L.StateT $ try . m
@@ -306,7 +307,7 @@ instance (MonadParsec e s m) => MonadParsec e s (L.StateT st m) where
   updateParserState f = lift (updateParserState f)
   mkParsec f = lift (mkParsec f)
 
-instance (MonadParsec e s m) => MonadParsec e s (S.StateT st m) where
+instance MonadParsec e s m => MonadParsec e s (S.StateT st m) where
   parseError e = lift (parseError e)
   label n (S.StateT m) = S.StateT $ label n . m
   try (S.StateT m) = S.StateT $ try . m
@@ -328,7 +329,7 @@ instance (MonadParsec e s m) => MonadParsec e s (S.StateT st m) where
   updateParserState f = lift (updateParserState f)
   mkParsec f = lift (mkParsec f)
 
-instance (MonadParsec e s m) => MonadParsec e s (L.ReaderT r m) where
+instance MonadParsec e s m => MonadParsec e s (L.ReaderT r m) where
   parseError e = lift (parseError e)
   label n (L.ReaderT m) = L.ReaderT $ label n . m
   try (L.ReaderT m) = L.ReaderT $ try . m
@@ -400,7 +401,9 @@ instance (Monoid w, MonadParsec e s m) => MonadParsec e s (S.WriterT w m) where
   mkParsec f = lift (mkParsec f)
 
 -- | @since 5.2.0
-instance (Monoid w, MonadParsec e s m) => MonadParsec e s (L.RWST r w st m) where
+instance
+  (Monoid w, MonadParsec e s m) => MonadParsec e s (L.RWST r w st m)
+  where
   parseError e = lift (parseError e)
   label n (L.RWST m) = L.RWST $ \r s -> label n (m r s)
   try (L.RWST m) = L.RWST $ \r s -> try (m r s)
@@ -425,7 +428,9 @@ instance (Monoid w, MonadParsec e s m) => MonadParsec e s (L.RWST r w st m) wher
   mkParsec f = lift (mkParsec f)
 
 -- | @since 5.2.0
-instance (Monoid w, MonadParsec e s m) => MonadParsec e s (S.RWST r w st m) where
+instance
+  (Monoid w, MonadParsec e s m) => MonadParsec e s (S.RWST r w st m)
+  where
   parseError e = lift (parseError e)
   label n (S.RWST m) = S.RWST $ \r s -> label n (m r s)
   try (S.RWST m) = S.RWST $ \r s -> try (m r s)
@@ -449,7 +454,7 @@ instance (Monoid w, MonadParsec e s m) => MonadParsec e s (S.RWST r w st m) wher
   updateParserState f = lift (updateParserState f)
   mkParsec f = lift (mkParsec f)
 
-instance (MonadParsec e s m) => MonadParsec e s (IdentityT m) where
+instance MonadParsec e s m => MonadParsec e s (IdentityT m) where
   parseError e = lift (parseError e)
   label n (IdentityT m) = IdentityT $ label n m
   try = IdentityT . try . runIdentityT
@@ -474,7 +479,7 @@ fixs s (Left a) = (Left a, s)
 fixs _ (Right (b, s)) = (Right b, s)
 {-# INLINE fixs #-}
 
-fixs' :: (Monoid w) => s -> Either a (b, s, w) -> (Either a b, s, w)
+fixs' :: Monoid w => s -> Either a (b, s, w) -> (Either a b, s, w)
 fixs' s (Left a) = (Left a, s, mempty)
 fixs' _ (Right (b, s, w)) = (Right b, s, w)
 {-# INLINE fixs' #-}

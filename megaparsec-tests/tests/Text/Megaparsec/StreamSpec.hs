@@ -17,8 +17,9 @@ import qualified Data.Text as T
 import qualified Data.Text.Lazy as TL
 import Data.Word (Word8)
 import Test.Hspec
-import Test.Hspec.Megaparsec.AdHoc
 import Test.QuickCheck
+
+import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import qualified Text.Megaparsec.Unicode as Unicode
 
@@ -189,7 +190,8 @@ spec = do
           it "returns a chunk of correct length and rest of the stream" $
             property $ \(Positive n) s ->
               not (BL.null s) ==>
-                takeN_ n (s :: BL.ByteString) === Just (BL.splitAt (fromIntegral n) s)
+                takeN_ n (s :: BL.ByteString)
+                  === Just (BL.splitAt (fromIntegral n) s)
     describe "takeWhile_" $
       it "extracts a chunk that is a prefix consisting of matching tokens" $
         property $ \s ->

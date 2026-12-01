@@ -15,8 +15,9 @@ import Data.Void (Void)
 import Numeric (showFFloatAlt, showHex, showInt, showIntAtBase, showOct)
 import Test.Hspec
 import Test.Hspec.Megaparsec
-import Test.Hspec.Megaparsec.AdHoc
 import Test.QuickCheck
+
+import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import qualified Text.Megaparsec.Char as C
 import Text.Megaparsec.Char.Lexer
@@ -122,9 +123,15 @@ spec = do
             | col0 <= pos1 ->
                 prs p s `shouldFailWith` errFancy 0 (ii GT pos1 col0)
             | col1 /= col0 ->
-                prs p s `shouldFailWith` errFancy (getIndent l1 + g 1) (ii EQ col0 col1)
+                prs p s
+                  `shouldFailWith` errFancy
+                    (getIndent l1 + g 1)
+                    (ii EQ col0 col1)
             | col2 <= col0 ->
-                prs p s `shouldFailWith` errFancy (getIndent l2 + g 2) (ii GT col0 col2)
+                prs p s
+                  `shouldFailWith` errFancy
+                    (getIndent l2 + g 2)
+                    (ii GT col0 col2)
             | otherwise ->
                 prs p s `shouldParse` ()
 
@@ -159,7 +166,8 @@ spec = do
               s = concat fragments
               p = lvla <* eof
               lvla = indentBlock scn $ IndentMany mn (l sbla) lvlb <$ b sbla
-              lvlb = indentBlock scn $ IndentSome Nothing (l sblb) lvlc <$ b sblb
+              lvlb =
+                indentBlock scn $ IndentSome Nothing (l sblb) lvlc <$ b sblb
               lvlc = indentBlock scn $ IndentNone sblc <$ b sblc
               b = symbol sc
               l x = return . (x,)
@@ -167,28 +175,44 @@ spec = do
           if
             | col1 <= col0 ->
                 prs p s
-                  `shouldFailWith` err (getIndent l1 + g 1) (utok (head sblb) <> eeof)
+                  `shouldFailWith` err
+                    (getIndent l1 + g 1)
+                    (utok (head sblb) <> eeof)
             | isJust mn && col1 /= ib' ->
                 prs p s
-                  `shouldFailWith` errFancy (getIndent l1 + g 1) (ii EQ ib' col1)
+                  `shouldFailWith` errFancy
+                    (getIndent l1 + g 1)
+                    (ii EQ ib' col1)
             | col2 <= col1 ->
                 prs p s
-                  `shouldFailWith` errFancy (getIndent l2 + g 2) (ii GT col1 col2)
+                  `shouldFailWith` errFancy
+                    (getIndent l2 + g 2)
+                    (ii GT col1 col2)
             | col3 == col2 ->
                 prs p s
-                  `shouldFailWith` err (getIndent l3 + g 3) (utoks sblb <> etoks sblc <> eeof)
+                  `shouldFailWith` err
+                    (getIndent l3 + g 3)
+                    (utoks sblb <> etoks sblc <> eeof)
             | col3 <= col0 ->
                 prs p s
-                  `shouldFailWith` err (getIndent l3 + g 3) (utok (head sblb) <> eeof)
+                  `shouldFailWith` err
+                    (getIndent l3 + g 3)
+                    (utok (head sblb) <> eeof)
             | col3 < col1 ->
                 prs p s
-                  `shouldFailWith` errFancy (getIndent l3 + g 3) (ii EQ col1 col3)
+                  `shouldFailWith` errFancy
+                    (getIndent l3 + g 3)
+                    (ii EQ col1 col3)
             | col3 > col1 ->
                 prs p s
-                  `shouldFailWith` errFancy (getIndent l3 + g 3) (ii EQ col2 col3)
+                  `shouldFailWith` errFancy
+                    (getIndent l3 + g 3)
+                    (ii EQ col2 col3)
             | col4 <= col3 ->
                 prs p s
-                  `shouldFailWith` errFancy (getIndent l4 + g 4) (ii GT col3 col4)
+                  `shouldFailWith` errFancy
+                    (getIndent l4 + g 4)
+                    (ii GT col3 col4)
             | otherwise ->
                 prs p s
                   `shouldParse` (sbla, [(sblb, [sblc]), (sblb, [sblc])])
@@ -196,7 +220,8 @@ spec = do
       property $
         forAll ((<>) <$> mkIndent sbla 0 <*> mkWhiteSpaceNl) $ \s -> do
           let p = lvla
-              lvla = indentBlock scn $ IndentMany Nothing (l sbla) lvlb <$ b sbla
+              lvla =
+                indentBlock scn $ IndentMany Nothing (l sbla) lvlb <$ b sbla
               lvlb = b sblb
               b = symbol sc
               l x = return . (x,)
@@ -206,7 +231,8 @@ spec = do
       property $
         forAll ((<>) <$> mkIndent sbla 0 <*> mkWhiteSpace) $ \s -> do
           let p = lvla
-              lvla = indentBlock scn $ IndentMany Nothing (l sbla) lvlb <$ b sbla
+              lvla =
+                indentBlock scn $ IndentMany Nothing (l sbla) lvlb <$ b sbla
               lvlb = b sblb
               b = symbol sc
               l x = return . (x,)
@@ -268,10 +294,14 @@ spec = do
           if
             | end0 && col1 <= col0 ->
                 prs p s
-                  `shouldFailWith` errFancy (getIndent l1 + g 1) (ii GT col0 col1)
+                  `shouldFailWith` errFancy
+                    (getIndent l1 + g 1)
+                    (ii GT col0 col1)
             | end1 && col2 <= col0 ->
                 prs p s
-                  `shouldFailWith` errFancy (getIndent l2 + g 2) (ii GT col0 col2)
+                  `shouldFailWith` errFancy
+                    (getIndent l2 + g 2)
+                    (ii GT col0 col2)
             | otherwise -> prs p s `shouldParse` (sbla, sblb, sblc)
 
   describe "charLiteral" $ do
@@ -286,7 +316,8 @@ spec = do
       it "signals correct parse error" $
         do
           let s = "\\"
-          prs p s `shouldFailWith` err 0 (utok '\\' <> elabel "literal character")
+          prs p s
+            `shouldFailWith` err 0 (utok '\\' <> elabel "literal character")
           prs' p s `failsLeaving` s
     context "when stream is empty"
       $ it "signals correct parse error"

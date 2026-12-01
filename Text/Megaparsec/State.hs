@@ -30,6 +30,7 @@ where
 import Control.DeepSeq (NFData)
 import Data.Data (Data)
 import GHC.Generics
+
 import {-# SOURCE #-} Text.Megaparsec.Error (ParseError)
 import Text.Megaparsec.Pos
 
@@ -111,7 +112,7 @@ data PosState s = PosState
   }
   deriving (Show, Eq, Data, Generic)
 
-instance (NFData s) => NFData (PosState s)
+instance NFData s => NFData (PosState s)
 
 -- | Given the name of the source file and the input, construct the initial
 -- positional state.

@@ -11,8 +11,9 @@ import qualified Data.Set as E
 import Data.Void
 import Test.Hspec
 import Test.Hspec.Megaparsec
-import Test.Hspec.Megaparsec.AdHoc ()
 import Test.QuickCheck
+
+import Test.Hspec.Megaparsec.AdHoc ()
 import Text.Megaparsec
 
 spec :: Spec
@@ -290,7 +291,8 @@ spec = do
 
   describe "parseErrorPretty" $ do
     it "shows unknown ParseError correctly" $
-      parseErrorPretty (mempty :: PE) `shouldBe` "offset=0:\nunknown parse error\n"
+      parseErrorPretty (mempty :: PE)
+        `shouldBe` "offset=0:\nunknown parse error\n"
     it "result always ends with a newline" $
       property $ \x ->
         parseErrorPretty (x :: PE) `shouldSatisfy` ("\n" `isSuffixOf`)
@@ -298,7 +300,8 @@ spec = do
       property (contains (Identity . errorOffset) show)
     it "result contains unexpected/expected items" $ do
       let e = err 0 (utoks "foo" <> etoks "bar" <> etoks "baz") :: PE
-      parseErrorPretty e `shouldBe` "offset=0:\nunexpected \"foo\"\nexpecting \"bar\" or \"baz\"\n"
+      parseErrorPretty e
+        `shouldBe` "offset=0:\nunexpected \"foo\"\nexpecting \"bar\" or \"baz\"\n"
     it "result contains representation of custom items" $ do
       let e = errFancy 0 (fancy (ErrorFail "Ooops!")) :: PE
       parseErrorPretty e `shouldBe` "offset=0:\nOoops!\n"
@@ -340,7 +343,7 @@ instance ShowErrorComponent CustomErr where
 
 type PE = ParseError String Void
 
-contains :: (Foldable t) => (PE -> t a) -> (a -> String) -> PE -> Property
+contains :: Foldable t => (PE -> t a) -> (a -> String) -> PE -> Property
 contains g r e = property (all f (g e))
   where
     rendered = parseErrorPretty e

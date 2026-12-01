@@ -17,6 +17,7 @@ import qualified Data.Text.Encoding as TE
 import Data.Vector (Vector)
 import qualified Data.Vector as V
 import Data.Word (Word8)
+
 import ParsersBench.Json.Common
 
 #define CLOSE_CURLY 125

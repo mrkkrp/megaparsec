@@ -11,6 +11,7 @@ import Data.Void
 import Test.Hspec
 import Test.Hspec.Megaparsec
 import Test.QuickCheck
+
 import Text.Megaparsec
 import Text.Megaparsec.Byte.Binary
 

@@ -11,8 +11,9 @@ import Data.Void
 import Data.Word (Word8)
 import Test.Hspec
 import Test.Hspec.Megaparsec
-import Test.Hspec.Megaparsec.AdHoc hiding (Parser, prs, prs')
 import Test.QuickCheck
+
+import Test.Hspec.Megaparsec.AdHoc hiding (Parser, prs, prs')
 import Text.Megaparsec
 import Text.Megaparsec.Byte
 
@@ -94,7 +95,8 @@ spec = do
           not (isSpace ch) ==> do
             let (s0, s1) = B.partition isSpace s'
                 s = B.singleton ch <> s0 <> s1
-            prs space1 s `shouldFailWith` err 0 (utok ch <> elabel "white space")
+            prs space1 s
+              `shouldFailWith` err 0 (utok ch <> elabel "white space")
             prs' space1 s `failsLeaving` s
     context "when stream starts with a space character" $
       it "consumes space up to first non-space character" $
@@ -114,7 +116,8 @@ spec = do
           not (isSpace ch) ==> do
             let (s0, s1) = B.partition isHSpace s'
                 s = B.singleton ch <> s0 <> s1
-            prs hspace1 s `shouldFailWith` err 0 (utok ch <> elabel "white space")
+            prs hspace1 s
+              `shouldFailWith` err 0 (utok ch <> elabel "white space")
             prs' hspace1 s `failsLeaving` s
     context "when stream starts with a space character" $
       it "consumes space up to first non-space character" $
@@ -146,7 +149,10 @@ spec = do
     checkCharRange "octal digit" [48 .. 55] octDigitChar
 
   describe "hexDigitChar" $
-    checkCharRange "hexadecimal digit" ([48 .. 57] ++ [97 .. 102] ++ [65 .. 70]) hexDigitChar
+    checkCharRange
+      "hexadecimal digit"
+      ([48 .. 57] ++ [97 .. 102] ++ [65 .. 70])
+      hexDigitChar
 
   describe "char'" $ do
     context "when stream begins with the character specified as argument" $
@@ -166,13 +172,17 @@ spec = do
         property $ \ch ch' s ->
           not (casei ch ch') ==> do
             let s' = B.cons ch' s
-                ms = utok ch' <> etok (liftChar toLower ch) <> etok (liftChar toUpper ch)
+                ms =
+                  utok ch'
+                    <> etok (liftChar toLower ch)
+                    <> etok (liftChar toUpper ch)
             prs (char' ch) s' `shouldFailWith` err 0 ms
             prs' (char' ch) s' `failsLeaving` s'
     context "when stream is empty" $
       it "signals correct parse error" $
         property $ \ch -> do
-          let ms = ueof <> etok (liftChar toLower ch) <> etok (liftChar toUpper ch)
+          let ms =
+                ueof <> etok (liftChar toLower ch) <> etok (liftChar toUpper ch)
           prs (char' ch) "" `shouldFailWith` err 0 ms
 
 ----------------------------------------------------------------------------

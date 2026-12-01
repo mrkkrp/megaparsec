@@ -48,6 +48,7 @@ import qualified Data.ByteString as B
 import qualified Data.ByteString.Lazy as BL
 import Data.Int
 import Data.Word
+
 import Text.Megaparsec
 
 -- | Data types that can be converted to little- or big-endian numbers.
@@ -185,7 +186,7 @@ int64be = anyBE (Just "big-endian 64 bit int")
 --
 -- Performs ceiling division, so byte-unaligned types (bitsize not a
 -- multiple of 8) should work, but further usage is not tested.
-finiteByteSize :: forall a. (FiniteBits a) => Int
+finiteByteSize :: forall a. FiniteBits a => Int
 finiteByteSize = finiteBitSize @a undefined `ceilDiv` 8
   where
     ceilDiv x y = (x + y - 1) `div` y

@@ -79,6 +79,7 @@ import Data.Proxy
 import Data.Scientific (Scientific)
 import qualified Data.Scientific as Sci
 import qualified Data.Set as E
+
 import Text.Megaparsec
 import qualified Text.Megaparsec.Char as C
 import Text.Megaparsec.Lexer
@@ -102,7 +103,7 @@ skipLineComment prefix =
 -- | @'skipBlockComment' start end@ skips a non-nested block comment starting
 -- with @start@ and ending with @end@.
 skipBlockComment ::
-  (MonadParsec e s m) =>
+  MonadParsec e s m =>
   -- | Start of block comment
   Tokens s ->
   -- | End of block comment
@@ -155,7 +156,7 @@ indentLevel = sourceColumn <$> getSourcePos
 --
 -- @since 5.0.0
 incorrectIndent ::
-  (MonadParsec e s m) =>
+  MonadParsec e s m =>
   -- | Desired ordering between reference level and actual level
   Ordering ->
   -- | Reference indentation level
@@ -227,7 +228,7 @@ data IndentOpt m a
     -- be present
     forall b. IndentSome (Maybe Pos) ([b] -> m a) (m b)
 
-deriving instance (Functor m) => Functor (IndentOpt m)
+deriving instance Functor m => Functor (IndentOpt m)
 
 -- | Parse a “reference” token and a number of other tokens that have a
 -- greater (but the same for all of them) level of indentation than that of
@@ -377,7 +378,8 @@ decimal_ ::
   m a
 decimal_ = mkNum <$> takeWhile1P (Just "digit") Char.isDigit
   where
-    mkNum = fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
+    mkNum =
+      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
     step a c = a * 10 + fromIntegral (Char.digitToInt c)
 {-# INLINE decimal_ #-}
 
@@ -400,7 +402,8 @@ binary =
     <$> takeWhile1P Nothing isBinDigit
     <?> "binary integer"
   where
-    mkNum = fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
+    mkNum =
+      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
     step a c = a * 2 + fromIntegral (Char.digitToInt c)
     isBinDigit x = x == '0' || x == '1'
 {-# INLINEABLE binary #-}
@@ -428,7 +431,8 @@ octal =
     <$> takeWhile1P Nothing Char.isOctDigit
     <?> "octal integer"
   where
-    mkNum = fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
+    mkNum =
+      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
     step a c = a * 8 + fromIntegral (Char.digitToInt c)
 {-# INLINEABLE octal #-}
 
@@ -455,7 +459,8 @@ hexadecimal =
     <$> takeWhile1P Nothing Char.isHexDigit
     <?> "hexadecimal integer"
   where
-    mkNum = fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
+    mkNum =
+      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
     step a c = a * 16 + fromIntegral (Char.digitToInt c)
 {-# INLINEABLE hexadecimal #-}
 

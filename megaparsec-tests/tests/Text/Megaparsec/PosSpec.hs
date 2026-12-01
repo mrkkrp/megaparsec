@@ -4,8 +4,9 @@ import Control.Exception (evaluate)
 import Data.Function (on)
 import Data.List (isInfixOf)
 import Test.Hspec
-import Test.Hspec.Megaparsec.AdHoc ()
 import Test.QuickCheck
+
+import Test.Hspec.Megaparsec.AdHoc ()
 import Text.Megaparsec.Pos
 
 spec :: Spec
