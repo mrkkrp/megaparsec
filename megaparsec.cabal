@@ -1,175 +1,149 @@
-cabal-version:   2.4
-name:            megaparsec
-version:         9.8.3
-license:         BSD-2-Clause
-license-file:    LICENSE.md
-maintainer:      Mark Karpov <markkarpov92@gmail.com>
+cabal-version: 2.4
+name: megaparsec
+version: 9.8.3
+license: BSD-2-Clause
+license-file: LICENSE.md
+maintainer: Mark Karpov <markkarpov92@gmail.com>
 author:
-    Megaparsec contributors,
-    Paolo Martini <paolo@nemail.it>,
-    Daan Leijen <daan@microsoft.com>
+  Megaparsec contributors,
+  Paolo Martini <paolo@nemail.it>,
+  Daan Leijen <daan@microsoft.com>
 
 tested-with:
-    ghc ==9.6.7 ghc ==9.8.4 ghc ==9.10.3 ghc ==9.12.4 ghc ==9.14.1
+  ghc ==9.10.3
+  ghc ==9.12.4
+  ghc ==9.14.1
+  ghc ==9.6.7
+  ghc ==9.8.4
 
-homepage:        https://github.com/mrkkrp/megaparsec
-bug-reports:     https://github.com/mrkkrp/megaparsec/issues
-synopsis:        Monadic parser combinators
+homepage: https://github.com/mrkkrp/megaparsec
+bug-reports: https://github.com/mrkkrp/megaparsec/issues
+synopsis: Monadic parser combinators
 description:
-    This is an industrial-strength monadic parser combinator library.
-    Megaparsec is a feature-rich package that tries to find a nice balance
-    between speed, flexibility, and quality of parse errors.
+  This is an industrial-strength monadic parser combinator library.
+  Megaparsec is a feature-rich package that tries to find a nice balance
+  between speed, flexibility, and quality of parse errors.
 
-category:        Parsing
-build-type:      Simple
+category: Parsing
+build-type: Simple
 extra-doc-files:
-    AGENTS.md
-    CHANGELOG.md
-    HACKING.md
-    README.md
+  AGENTS.md
+  CHANGELOG.md
+  HACKING.md
+  README.md
 
 source-repository head
-    type:     git
-    location: https://github.com/mrkkrp/megaparsec.git
+  type: git
+  location: https://github.com/mrkkrp/megaparsec.git
 
 flag dev
-    description: Turn on development settings.
-    default:     False
-    manual:      True
+  description: Turn on development settings.
+  default: False
+  manual: True
+
+common shared
+  default-language: Haskell2010
+  build-depends:
+    base >=4.18 && <5,
+    bytestring >=0.2 && <0.13,
+    containers >=0.5 && <0.9,
+    text >=0.2 && <2.2,
+
+  ghc-options:
+    -O2
+    -Wall
+
+  if flag(dev)
+    ghc-options:
+      -Werror
+      -Wredundant-constraints
+      -Wpartial-fields
+      -Wunused-packages
+      -haddock
+      -Winvalid-haddock
+
+  if impl(ghc >=9.8)
+    ghc-options: -Wno-x-partial
 
 library
-    exposed-modules:
-        Text.Megaparsec
-        Text.Megaparsec.Byte
-        Text.Megaparsec.Byte.Binary
-        Text.Megaparsec.Byte.Lexer
-        Text.Megaparsec.Char
-        Text.Megaparsec.Char.Lexer
-        Text.Megaparsec.Debug
-        Text.Megaparsec.Error
-        Text.Megaparsec.Error.Builder
-        Text.Megaparsec.Internal
-        Text.Megaparsec.Pos
-        Text.Megaparsec.State
-        Text.Megaparsec.Stream
-        Text.Megaparsec.Unicode
+  import: shared
+  exposed-modules:
+    Text.Megaparsec
+    Text.Megaparsec.Byte
+    Text.Megaparsec.Byte.Binary
+    Text.Megaparsec.Byte.Lexer
+    Text.Megaparsec.Char
+    Text.Megaparsec.Char.Lexer
+    Text.Megaparsec.Debug
+    Text.Megaparsec.Error
+    Text.Megaparsec.Error.Builder
+    Text.Megaparsec.Internal
+    Text.Megaparsec.Pos
+    Text.Megaparsec.State
+    Text.Megaparsec.Stream
+    Text.Megaparsec.Unicode
 
-    other-modules:
-        Text.Megaparsec.Class
-        Text.Megaparsec.Common
-        Text.Megaparsec.Lexer
-        Text.Megaparsec.Unicode.Tables
+  other-modules:
+    Text.Megaparsec.Class
+    Text.Megaparsec.Common
+    Text.Megaparsec.Lexer
+    Text.Megaparsec.Unicode.Tables
 
-    default-language: Haskell2010
-    build-depends:
-        array >=0.5.3 && <0.6,
-        base >=4.18 && <5,
-        bytestring >=0.2 && <0.13,
-        case-insensitive >=1.2 && <1.3,
-        containers >=0.5 && <0.9,
-        deepseq >=1.3 && <1.6,
-        mtl >=2.3.1 && <3,
-        parser-combinators >=1.0 && <2,
-        scientific >=0.3.7 && <0.4,
-        text >=0.2 && <2.2,
-        transformers >=0.4 && <0.7
-
-    if flag(dev)
-        ghc-options:
-            -O2 -Wall -Werror -Wredundant-constraints -Wpartial-fields
-            -Wunused-packages -haddock -Winvalid-haddock
-
-    else
-        ghc-options: -O2 -Wall
-
-    if impl(ghc >=9.8)
-        ghc-options: -Wno-x-partial
+  build-depends:
+    array >=0.5.3 && <0.6,
+    case-insensitive >=1.2 && <1.3,
+    deepseq >=1.3 && <1.6,
+    mtl >=2.3.1 && <3,
+    parser-combinators >=1.0 && <2,
+    scientific >=0.3.7 && <0.4,
+    transformers >=0.4 && <0.7,
 
 test-suite tests
-    type:               exitcode-stdio-1.0
-    main-is:            Spec.hs
-    build-tool-depends: hspec-discover:hspec-discover >=2 && <3
-    hs-source-dirs:     tests
-    other-modules:
-        Test.Hspec.Megaparsec.AdHoc
-        Text.Megaparsec.Byte.BinarySpec
-        Text.Megaparsec.Byte.LexerSpec
-        Text.Megaparsec.ByteSpec
-        Text.Megaparsec.Char.LexerSpec
-        Text.Megaparsec.CharSpec
-        Text.Megaparsec.DebugSpec
-        Text.Megaparsec.ErrorSpec
-        Text.Megaparsec.PosSpec
-        Text.Megaparsec.StreamSpec
-        Text.Megaparsec.UnicodeSpec
-        Text.MegaparsecSpec
+  import: shared
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  build-tool-depends: hspec-discover:hspec-discover >=2 && <3
+  hs-source-dirs: tests
+  other-modules:
+    Test.Hspec.Megaparsec.AdHoc
+    Text.Megaparsec.Byte.BinarySpec
+    Text.Megaparsec.Byte.LexerSpec
+    Text.Megaparsec.ByteSpec
+    Text.Megaparsec.Char.LexerSpec
+    Text.Megaparsec.CharSpec
+    Text.Megaparsec.DebugSpec
+    Text.Megaparsec.ErrorSpec
+    Text.Megaparsec.PosSpec
+    Text.Megaparsec.StreamSpec
+    Text.Megaparsec.UnicodeSpec
+    Text.MegaparsecSpec
 
-    default-language:   Haskell2010
-    build-depends:
-        QuickCheck >=2.17 && <2.20,
-        base >=4.18 && <5,
-        bytestring >=0.2 && <0.13,
-        case-insensitive >=1.2 && <1.3,
-        containers >=0.5 && <0.9,
-        hspec >=2 && <3,
-        megaparsec,
-        mtl >=2.3.1 && <3,
-        scientific >=0.3.7 && <0.4,
-        temporary >=1.1 && <1.4,
-        text >=0.2 && <2.2,
-        transformers >=0.4 && <0.7
-
-    if flag(dev)
-        ghc-options:
-            -O2 -Wall -Werror -Wredundant-constraints -Wpartial-fields
-            -Wunused-packages -haddock -Winvalid-haddock
-
-    else
-        ghc-options: -O2 -Wall
-
-    if impl(ghc >=9.8)
-        ghc-options: -Wno-x-partial
+  build-depends:
+    case-insensitive >=1.2 && <1.3,
+    hspec >=2 && <3,
+    megaparsec,
+    mtl >=2.3.1 && <3,
+    QuickCheck >=2.17 && <2.20,
+    scientific >=0.3.7 && <0.4,
+    temporary >=1.1 && <1.4,
+    transformers >=0.4 && <0.7,
 
 benchmark bench-speed
-    type:             exitcode-stdio-1.0
-    main-is:          Main.hs
-    hs-source-dirs:   bench/speed
-    default-language: Haskell2010
-    build-depends:
-        base >=4.18 && <5,
-        bytestring >=0.2 && <0.13,
-        containers >=0.5 && <0.9,
-        criterion >=0.6.2.1 && <1.7,
-        deepseq >=1.3 && <1.6,
-        megaparsec,
-        text >=0.2 && <2.2
-
-    if flag(dev)
-        ghc-options:
-            -O2 -Wall -Werror -Wredundant-constraints -Wpartial-fields
-            -Wunused-packages -haddock -Winvalid-haddock
-
-    else
-        ghc-options: -O2 -Wall
+  import: shared
+  type: exitcode-stdio-1.0
+  main-is: Main.hs
+  hs-source-dirs: bench/speed
+  build-depends:
+    criterion >=0.6.2.1 && <1.7,
+    deepseq >=1.3 && <1.6,
+    megaparsec,
 
 benchmark bench-memory
-    type:             exitcode-stdio-1.0
-    main-is:          Main.hs
-    hs-source-dirs:   bench/memory
-    default-language: Haskell2010
-    build-depends:
-        base >=4.18 && <5,
-        bytestring >=0.2 && <0.13,
-        containers >=0.5 && <0.9,
-        deepseq >=1.3 && <1.6,
-        megaparsec,
-        text >=0.2 && <2.2,
-        weigh >=0.0.4
-
-    if flag(dev)
-        ghc-options:
-            -O2 -Wall -Werror -Wredundant-constraints -Wpartial-fields
-            -Wunused-packages -haddock -Winvalid-haddock
-
-    else
-        ghc-options: -O2 -Wall
+  import: shared
+  type: exitcode-stdio-1.0
+  main-is: Main.hs
+  hs-source-dirs: bench/memory
+  build-depends:
+    deepseq >=1.3 && <1.6,
+    megaparsec,
+    weigh >=0.0.4,
