@@ -5,12 +5,12 @@ import qualified Data.CaseInsensitive as CI
 import Data.Char
 import Data.List (isPrefixOf, nub, partition)
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Char
+import Text.Megaparsec.Error.Builder
 
 spec :: Spec
 spec = do

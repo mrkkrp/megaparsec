@@ -10,11 +10,12 @@ import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.Set as E
 import Data.Void
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc ()
 import Text.Megaparsec
+import Text.Megaparsec.Error.Builder
+import Text.Megaparsec.State (initialPosState)
 
 spec :: Spec
 spec = do
@@ -69,7 +70,7 @@ spec = do
     it "attaches the positions correctly" $
       property $ \xs' s -> do
         let xs = sort $ getSmall . getPositive <$> xs'
-            pst = initialPosState (s :: String)
+            pst = initialPosState "" (s :: String)
             pst' =
               if null xs
                 then pst

@@ -19,12 +19,12 @@ import GHC.IO.Handle
 import System.IO (stderr)
 import System.IO.Temp
 import Test.Hspec
-import Test.Hspec.Megaparsec
 
 import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Char
 import Text.Megaparsec.Debug
+import Text.Megaparsec.Error.Builder
 
 spec :: Spec
 spec = do

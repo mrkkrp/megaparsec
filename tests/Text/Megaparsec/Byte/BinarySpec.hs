@@ -9,9 +9,9 @@ import qualified Data.ByteString.Builder as BB
 import qualified Data.ByteString.Lazy as BL
 import Data.Void
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck
 
+import Test.Hspec.Megaparsec.AdHoc (shouldParse)
 import Text.Megaparsec
 import Text.Megaparsec.Byte.Binary
 
