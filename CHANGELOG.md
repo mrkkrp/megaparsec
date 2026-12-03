@@ -16,6 +16,10 @@
 * Added a `MonadAccum` instance for `ParsecT`. The lower bound of `mtl` is
   now 2.3.1. [Issue 522](https://github.com/mrkkrp/megaparsec/issues/522).
 
+* Moved the test suite back into the `megaparsec` package and made it
+  independent of `hspec-megaparsec`. The `megaparsec-tests` package is
+  discontinued.
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

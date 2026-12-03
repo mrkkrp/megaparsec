@@ -26,6 +26,12 @@ module Test.Hspec.Megaparsec.AdHoc
     grs,
     grs',
 
+    -- * Expectations
+    shouldParse,
+    shouldFailWith,
+    succeedsLeaving,
+    failsLeaving,
+
     -- * Other
     nes,
     abcRow,
@@ -48,6 +54,7 @@ module Test.Hspec.Megaparsec.AdHoc
   )
 where
 
+import Control.Monad (unless)
 import qualified Control.Monad.RWS.Lazy as L
 import qualified Control.Monad.RWS.Strict as S
 import Control.Monad.Reader
@@ -68,11 +75,11 @@ import qualified Data.Text.Lazy as TL
 import Data.Void
 import Data.Word (Word8)
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck
 
 import Text.Megaparsec
 import Text.Megaparsec.Debug (MonadParsecDbg)
+import Text.Megaparsec.State (initialState)
 
 ----------------------------------------------------------------------------
 -- Types
@@ -103,7 +110,7 @@ prs' ::
   String ->
   -- | Result of parsing
   (State String Void, Either (ParseErrorBundle String Void) a)
-prs' p s = runParser' p (initialState s)
+prs' p s = runParser' p (initialState "" s)
 
 -- | Just like 'prs', but forces the parser to consume all input by adding
 -- 'eof':
@@ -174,6 +181,95 @@ evalRWSTS :: Monad m => S.RWST () [Int] () m a -> m a
 evalRWSTS m = do
   (a, _, _) <- S.runRWST m () ()
   return a
+
+----------------------------------------------------------------------------
+-- Expectations
+
+-- | Expect that parsing succeeds with the given result.
+shouldParse ::
+  ( HasCallStack,
+    ShowErrorComponent e,
+    VisualStream s,
+    TraversableStream s,
+    Show a,
+    Eq a
+  ) =>
+  -- | Result of parsing
+  Either (ParseErrorBundle s e) a ->
+  -- | Expected result
+  a ->
+  Expectation
+r `shouldParse` x = case r of
+  Left b ->
+    expectationFailure $
+      "expected: "
+        ++ show x
+        ++ "\nbut parsing failed with:\n"
+        ++ errorBundlePretty b
+  Right x' -> x' `shouldBe` x
+
+-- | Expect that parsing fails with the given parse error.
+shouldFailWith ::
+  ( HasCallStack,
+    ShowErrorComponent e,
+    VisualStream s,
+    TraversableStream s,
+    Show a
+  ) =>
+  -- | Result of parsing
+  Either (ParseErrorBundle s e) a ->
+  -- | Expected parse error
+  ParseError s e ->
+  Expectation
+r `shouldFailWith` e = case r of
+  Left b ->
+    unless (bundleErrors b == e :| []) . expectationFailure $
+      "expected:\n"
+        ++ errorBundlePretty b{bundleErrors = e :| []}
+        ++ "but parsing failed with:\n"
+        ++ errorBundlePretty b
+  Right x ->
+    expectationFailure $
+      "expected a failure, but parsing succeeded with: " ++ show x
+
+-- | Expect that parsing succeeds leaving the given input unconsumed.
+succeedsLeaving ::
+  ( HasCallStack,
+    ShowErrorComponent e,
+    VisualStream s,
+    TraversableStream s,
+    Eq s,
+    Show s
+  ) =>
+  -- | Final state and result of parsing
+  (State s e, Either (ParseErrorBundle s e) a) ->
+  -- | Expected unconsumed input
+  s ->
+  Expectation
+(st, r) `succeedsLeaving` s = do
+  case r of
+    Left b ->
+      expectationFailure $
+        "expected a success, but parsing failed with:\n"
+          ++ errorBundlePretty b
+    Right _ -> return ()
+  stateInput st `shouldBe` s
+
+-- | Expect that parsing fails leaving the given input unconsumed.
+failsLeaving ::
+  (HasCallStack, Show a, Eq s, Show s) =>
+  -- | Final state and result of parsing
+  (State s e, Either (ParseErrorBundle s e) a) ->
+  -- | Expected unconsumed input
+  s ->
+  Expectation
+(st, r) `failsLeaving` s = do
+  case r of
+    Left _ -> return ()
+    Right x ->
+      expectationFailure $
+        "expected a failure, but parsing succeeded with: " ++ show x
+  stateInput st `shouldBe` s
 
 ----------------------------------------------------------------------------
 -- Other

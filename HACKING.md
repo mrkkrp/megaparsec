@@ -11,10 +11,10 @@ develop/maintain Megaparsec.
 
 ## Building and testing
 
-The repository is a `cabal` project that consists of three packages:
-`megaparsec` itself, `megaparsec-tests` with its test suite, and
-`parsers-bench` with benchmarks comparing Megaparsec to Attoparsec. To
-build everything and run the tests:
+The repository is a `cabal` project that consists of two packages:
+`megaparsec` itself, along with its test suite, and `parsers-bench` with
+benchmarks comparing Megaparsec to Attoparsec. To build everything and run
+the tests:
 
 ```console
 $ cabal build all
@@ -26,7 +26,7 @@ additional warnings and makes them errors.
 
 ## Checking dependent packages
 
-The tests in `megaparsec-tests` are usually not enough to gain confidence in
+Megaparsec's own tests are usually not enough to gain confidence in
 non-trivial changes. It is wise to also build and test packages that depend
 on Megaparsec against the working copy. For example, to do so with `mmark`,
 unpack its source:
@@ -96,28 +96,22 @@ it does not, in which case both it and `charLength` need to be revisited.
 
 To release a new version of Megaparsec, follow these steps:
 
-* Bump version for both `megaparsec` and `megaparsec-tests`. In the
-  `megaparsec.cabal` file update the version of the package. In the
-  `megaparsec-tests.cabal` file update the version of the package (we keep
-  it in sync with version of `megaparsec`) as well as the versions of
-  `megaparsec` it depends on.
+* Bump the version of the package in `megaparsec.cabal`.
 
 * Create git tag and push it to the repo.
 
-* Generate distribution tarballs by running:
+* Generate the distribution tarball by running:
 
   ```console
-  $ cabal sdist pkg:megaparsec pkg:megaparsec-tests
+  $ cabal sdist pkg:megaparsec
   ```
 
-  This will write `megaparsec-X.Y.Z.tar.gz` and
-  `megaparsec-tests-X.Y.Z.tar.gz` to `dist-newstyle/sdist/`.
+  This will write `megaparsec-X.Y.Z.tar.gz` to `dist-newstyle/sdist/`.
 
-* To upload the tarballs to Hackage, execute the following:
+* To upload the tarball to Hackage, execute the following:
 
   ```console
   $ cabal upload --publish dist-newstyle/sdist/megaparsec-X.Y.Z.tar.gz
-  $ cabal upload --publish dist-newstyle/sdist/megaparsec-tests-X.Y.Z.tar.gz
   ```
 
 * Generate the documentation and upload it as well. Hackage normally builds
@@ -125,7 +119,6 @@ To release a new version of Megaparsec, follow these steps:
   there:
 
   ```console
-  $ cabal haddock --haddock-for-hackage pkg:megaparsec pkg:megaparsec-tests
+  $ cabal haddock --haddock-for-hackage pkg:megaparsec
   $ cabal upload --documentation --publish dist-newstyle/megaparsec-X.Y.Z-docs.tar.gz
-  $ cabal upload --documentation --publish dist-newstyle/megaparsec-tests-X.Y.Z-docs.tar.gz
   ```

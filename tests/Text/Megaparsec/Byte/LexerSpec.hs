@@ -12,12 +12,19 @@ import Data.Void
 import Data.Word (Word8)
 import Numeric (showFFloatAlt, showHex, showInt, showIntAtBase, showOct)
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck
 
+import Test.Hspec.Megaparsec.AdHoc
+  ( failsLeaving,
+    shouldFailWith,
+    shouldParse,
+    succeedsLeaving,
+  )
 import Text.Megaparsec
 import qualified Text.Megaparsec.Byte as B
 import Text.Megaparsec.Byte.Lexer
+import Text.Megaparsec.Error.Builder
+import Text.Megaparsec.State (initialState)
 
 type Parser = Parsec Void ByteString
 
@@ -325,7 +332,7 @@ prs' ::
   ByteString ->
   -- | Result of parsing
   (State ByteString Void, Either (ParseErrorBundle ByteString Void) a)
-prs' p s = runParser' p (initialState s)
+prs' p s = runParser' p (initialState "" s)
 
 isDigit :: Word8 -> Bool
 isDigit w = w - 48 < 10

@@ -39,14 +39,15 @@ import Data.String
 import qualified Data.Text as T
 import Data.Void
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck hiding (label)
 import Prelude hiding (concat, span)
 
 import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Char
+import Text.Megaparsec.Error.Builder
 import qualified Text.Megaparsec.Internal as Internal
+import Text.Megaparsec.State (initialState)
 
 spec :: Spec
 spec = do
@@ -1538,7 +1539,7 @@ spec = do
           let p :: MonadParsec Void String m => m (State String Void)
               p = do
                 st <- getParserState
-                guard (st == initialState s)
+                guard (st == initialState "" s)
                 setParserState s1
                 updateParserState (f s2)
                 getParserState <* setInput ""

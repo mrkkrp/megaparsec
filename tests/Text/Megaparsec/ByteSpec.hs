@@ -10,12 +10,13 @@ import Data.Maybe (fromMaybe)
 import Data.Void
 import Data.Word (Word8)
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc hiding (Parser, prs, prs')
 import Text.Megaparsec
 import Text.Megaparsec.Byte
+import Text.Megaparsec.Error.Builder
+import Text.Megaparsec.State (initialState)
 
 type Parser = Parsec Void ByteString
 
@@ -257,7 +258,7 @@ prs' ::
   ByteString ->
   -- | Result of parsing
   (State ByteString Void, Either (ParseErrorBundle ByteString Void) a)
-prs' p s = runParser' p (initialState s)
+prs' p s = runParser' p (initialState "" s)
 
 -- | 'Word8'-specialized version of 'Data.Char.isSpace'.
 isSpace :: Word8 -> Bool

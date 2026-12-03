@@ -14,13 +14,13 @@ import Data.Scientific (Scientific, fromFloatDigits)
 import Data.Void (Void)
 import Numeric (showFFloatAlt, showHex, showInt, showIntAtBase, showOct)
 import Test.Hspec
-import Test.Hspec.Megaparsec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import qualified Text.Megaparsec.Char as C
 import Text.Megaparsec.Char.Lexer
+import Text.Megaparsec.Error.Builder
 
 spec :: Spec
 spec = do
