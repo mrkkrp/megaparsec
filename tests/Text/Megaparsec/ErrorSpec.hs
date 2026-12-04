@@ -168,39 +168,25 @@ spec = do
       context "and less than parse error column" $
         it "is rendered correctly" $
           do
-            let s = "foo" :: String
-                pe = err 5 (utok 'o' <> etok 'x') :: PE
-                bundle =
-                  ParseErrorBundle
-                    { bundleErrors = pe :| [],
-                      bundlePosState =
-                        PosState
-                          { pstateInput = s,
-                            pstateOffset = 4,
-                            pstateSourcePos = SourcePos "" pos1 (mkPos 5),
-                            pstateTabWidth = defaultTabWidth,
-                            pstateLinePrefix = ""
-                          }
+            let pe = err 5 (utok 'o' <> etok 'x') :: PE
+                pst =
+                  (initialPosState "" ("foo" :: String))
+                    { pstateOffset = 4,
+                      pstateSourcePos = SourcePos "" pos1 (mkPos 5)
                     }
+                bundle = ParseErrorBundle (pe :| []) pst
             errorBundlePretty bundle
               `shouldBe` "1:6:\n  |\n1 | foo\n  |      ^\nunexpected 'o'\nexpecting 'x'\n"
       context "and greater than parse error column" $
         it "is rendered correctly" $
           do
-            let s = "foo" :: String
-                pe = err 5 (utok 'o' <> etok 'x') :: PE
-                bundle =
-                  ParseErrorBundle
-                    { bundleErrors = pe :| [],
-                      bundlePosState =
-                        PosState
-                          { pstateInput = s,
-                            pstateOffset = 9,
-                            pstateSourcePos = SourcePos "" pos1 (mkPos 10),
-                            pstateTabWidth = defaultTabWidth,
-                            pstateLinePrefix = ""
-                          }
+            let pe = err 5 (utok 'o' <> etok 'x') :: PE
+                pst =
+                  (initialPosState "" ("foo" :: String))
+                    { pstateOffset = 9,
+                      pstateSourcePos = SourcePos "" pos1 (mkPos 10)
                     }
+                bundle = ParseErrorBundle (pe :| []) pst
             errorBundlePretty bundle
               `shouldBe` "1:10:\n  |\n1 | foo\n  |          ^\nunexpected 'o'\nexpecting 'x'\n"
     it "takes tab width into account correctly" $
@@ -210,18 +196,8 @@ spec = do
             as = replicate i 'a'
             s = "\t" ++ as ++ "\tb" :: String
             pe = err (2 + i) (utok 'b' <> etok 'x') :: PE
-            bundle =
-              ParseErrorBundle
-                { bundleErrors = pe :| [],
-                  bundlePosState =
-                    PosState
-                      { pstateInput = s,
-                        pstateOffset = 0,
-                        pstateSourcePos = initialPos "",
-                        pstateTabWidth = w',
-                        pstateLinePrefix = ""
-                      }
-                }
+            pst = (initialPosState "" s){pstateTabWidth = w'}
+            bundle = ParseErrorBundle (pe :| []) pst
             secondTabApparentWidth = w - (i `rem` w)
             errColumn = w + i + secondTabApparentWidth
         errorBundlePretty bundle
@@ -240,53 +216,18 @@ spec = do
       it "calculates column positions correctly" $ do
         let s = "구구 이면" :: String
             pe = err 2 (ulabel "space" <> etok '이') :: PE
-            bundle =
-              ParseErrorBundle
-                { bundleErrors = pe :| [],
-                  bundlePosState =
-                    PosState
-                      { pstateInput = s,
-                        pstateOffset = 0,
-                        pstateSourcePos = initialPos "",
-                        pstateTabWidth = defaultTabWidth,
-                        pstateLinePrefix = ""
-                      }
-                }
-        errorBundlePretty bundle
+        mkBundlePE s pe
           `shouldBe` "1:5:\n  |\n1 | 구구 이면\n  |     ^\nunexpected space\nexpecting '이'\n"
       it "uses continuous highlighting" $ do
         let s = "구구 이면" :: String
             pe = err 3 (utok '이' <> etok '구') :: PE
-            bundle =
-              ParseErrorBundle
-                { bundleErrors = pe :| [],
-                  bundlePosState =
-                    PosState
-                      { pstateInput = s,
-                        pstateOffset = 0,
-                        pstateSourcePos = initialPos "",
-                        pstateTabWidth = defaultTabWidth,
-                        pstateLinePrefix = ""
-                      }
-                }
-        errorBundlePretty bundle
+        mkBundlePE s pe
           `shouldBe` "1:6:\n  |\n1 | 구구 이면\n  |      ^^\nunexpected '이'\nexpecting '구'\n"
     it "displays multi-error bundle correctly" $ do
       let s = "something\ngood\n" :: String
           pe0 = err 2 (utok 'm' <> etok 'x') :: PE
           pe1 = err 10 (utok 'g' <> etok 'y') :: PE
-          bundle =
-            ParseErrorBundle
-              { bundleErrors = pe0 :| [pe1],
-                bundlePosState =
-                  PosState
-                    { pstateInput = s,
-                      pstateOffset = 0,
-                      pstateSourcePos = initialPos "",
-                      pstateTabWidth = defaultTabWidth,
-                      pstateLinePrefix = ""
-                    }
-              }
+          bundle = ParseErrorBundle (pe0 :| [pe1]) (initialPosState "" s)
       errorBundlePretty bundle
         `shouldBe` "1:3:\n  |\n1 | something\n  |   ^\nunexpected 'm'\nexpecting 'x'\n\n2:1:\n  |\n2 | good\n  | ^\nunexpected 'g'\nexpecting 'y'\n"
 
@@ -350,6 +291,7 @@ contains g r e = property (all f (g e))
     rendered = parseErrorPretty e
     f x = r x `isInfixOf` rendered
 
+-- | Render a parse error in the given input with 'errorBundlePretty'.
 mkBundlePE ::
   ( VisualStream s,
     TraversableStream s,
@@ -359,15 +301,4 @@ mkBundlePE ::
   ParseError s e ->
   String
 mkBundlePE s e =
-  errorBundlePretty $
-    ParseErrorBundle
-      { bundleErrors = e :| [],
-        bundlePosState =
-          PosState
-            { pstateInput = s,
-              pstateOffset = 0,
-              pstateSourcePos = initialPos "",
-              pstateTabWidth = defaultTabWidth,
-              pstateLinePrefix = ""
-            }
-      }
+  errorBundlePretty (ParseErrorBundle (e :| []) (initialPosState "" s))
