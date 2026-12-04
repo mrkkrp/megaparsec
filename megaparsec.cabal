@@ -12,7 +12,7 @@ author:
 tested-with:
   ghc ==9.10.3
   ghc ==9.12.4
-  ghc ==9.14.1
+  ghc ==9.14.2
   ghc ==9.6.7
   ghc ==9.8.4
 
