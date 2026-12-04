@@ -52,54 +52,41 @@ import Text.Megaparsec.State (initialState)
 spec :: Spec
 spec = do
   describe "ParsecT Semigroup instance" $
-    it "the associative operation works" $
-      property $ \a b -> do
-        let p = pure [a] <> pure [b]
-        prs p "" `shouldParse` ([a, b] :: [Int])
+    it "is associative" $
+      property $ \p q r ->
+        agree
+          ((listP p <> listP q) <> listP r)
+          (listP p <> (listP q <> listP r))
 
-  describe "ParsecT Monoid instance" $ do
-    it "mempty works" $ do
-      let p = mempty
-      prs p "" `shouldParse` ([] :: [Int])
-    it "mappend works" $
-      property $ \a b -> do
-        let p = pure [a] `mappend` pure [b]
-        prs p "" `shouldParse` ([a, b] :: [Int])
+  describe "ParsecT Monoid instance" $
+    it "has mempty as the identity" $
+      property $ \p ->
+        agree (mempty <> listP p) (listP p)
+          .&&. agree (listP p <> mempty) (listP p)
 
   describe "ParsecT Functor instance" $ do
     it "obeys identity law" $
-      property $ \n ->
-        prs (fmap id (pure (n :: Int))) ""
-          === prs (id (pure n)) ""
+      property $ \p ->
+        agree (fmap id (fromDesc p)) (fromDesc p)
     it "obeys composition law" $
-      property $ \n m t ->
-        let f = (+ m)
-            g = (* t)
-         in prs (fmap (f . g) (pure (n :: Int))) ""
-              === prs ((fmap f . fmap g) (pure n)) ""
+      property $ \(Fn (f :: Int -> Int)) (Fn (g :: Int -> Int)) p ->
+        agree (fmap (f . g) (fromDesc p)) ((fmap f . fmap g) (fromDesc p))
 
   describe "ParsecT Applicative instance" $ do
     it "obeys identity law" $
-      property $ \n ->
-        prs (pure id <*> pure (n :: Int)) ""
-          === prs (pure n) ""
+      property $ \v ->
+        agree (pure id <*> fromDesc v) (fromDesc v)
     it "obeys composition law" $
-      property $ \n m t ->
-        let u = pure (+ m)
-            v = pure (* t)
-            w = pure (n :: Int)
-         in prs (pure (.) <*> u <*> v <*> w) ""
-              === prs (u <*> (v <*> w)) ""
+      property $ \f u g v w ->
+        agree
+          (pure (.) <*> fromDescF f u <*> fromDescF g v <*> fromDesc w)
+          (fromDescF f u <*> (fromDescF g v <*> fromDesc w))
     it "obeys homomorphism law" $
-      property $ \x m ->
-        let f = (+ m)
-         in prs (pure f <*> pure (x :: Int)) ""
-              === prs (pure (f x)) ""
+      property $ \(Fn (f :: Int -> Int)) x ->
+        agree (pure f <*> pure x) (pure (f x))
     it "obeys interchange law" $
-      property $ \n y ->
-        let u = pure (+ n)
-         in prs (u <*> pure (y :: Int)) ""
-              === prs (pure ($ y) <*> u) ""
+      property $ \f u y ->
+        agree (fromDescF f u <*> pure y) (pure ($ y) <*> fromDescF f u)
     describe "(<*>)" $
       context "when first parser succeeds without consuming" $
         context "when second parser fails consuming input" $
@@ -112,24 +99,25 @@ spec = do
               prs p s `shouldFailWith` err 2 mempty
               prs' p s `failsLeaving` ""
     describe "(*>)" $
-      it "works correctly" $
-        property $ \n m ->
-          let u = pure (+ (m :: Int))
-              v = pure (n :: Int)
-           in prs (u *> v) ""
-                === prs (pure (const id) <*> u <*> v) ""
+      it "agrees with (<*>)" $
+        property $ \u v ->
+          agree
+            (fromDesc u *> fromDesc v)
+            (pure (const id) <*> fromDesc u <*> fromDesc v)
     describe "(<*)" $
-      it "works correctly" $
-        property $ \n m ->
-          let u = pure (m :: Int)
-              v = pure (+ (n :: Int))
-           in prs (u <* v) "" === prs (pure const <*> u <*> v) ""
+      it "agrees with (<*>)" $
+        property $ \u v ->
+          agree
+            (fromDesc u <* fromDesc v)
+            (pure const <*> fromDesc u <*> fromDesc v)
 
   describe "ParsecT Alternative instance" $ do
     describe "empty" $
       it "always fails" $
-        property $ \n ->
-          prs (empty <|> pure n) "" `shouldParse` (n :: Integer)
+        property $ \s -> do
+          let p = empty :: Parser ()
+          prs p s `shouldFailWith` err 0 mempty
+          prs' p s `failsLeaving` s
 
     describe "(<|>)" $ do
       context "with two strings" $ do
@@ -318,23 +306,16 @@ spec = do
 
   describe "ParsecT Monad instance" $ do
     it "satisfies left identity law" $
-      property $ \a k' -> do
-        let k = return . (+ k')
-            p = return (a :: Int) >>= k
-        prs p "" `shouldBe` prs (k a) ""
+      property $ \x k ->
+        agree (return x >>= fromDescK k) (fromDescK k x)
     it "satisfies right identity law" $
-      property $ \a -> do
-        let m = return (a :: Int)
-            p = m >>= return
-        prs p "" `shouldBe` prs m ""
+      property $ \m ->
+        agree (fromDesc m >>= return) (fromDesc m)
     it "satisfies associativity law" $
-      property $ \m' k' h' -> do
-        let m = return (m' :: Int)
-            k = return . (+ k')
-            h = return . (* h')
-            p = m >>= (\x -> k x >>= h)
-            p' = (m >>= k) >>= h
-        prs p "" `shouldBe` prs p' ""
+      property $ \m k h ->
+        agree
+          ((fromDesc m >>= fromDescK k) >>= fromDescK h)
+          (fromDesc m >>= (\x -> fromDescK k x >>= fromDescK h))
     it "fails signals correct parse error" $
       property $ \msg -> do
         let p = fail msg :: Parsec Void String ()
@@ -343,10 +324,8 @@ spec = do
       property $ \n ->
         prs (pure (n :: Int)) "" `shouldBe` prs (return n) ""
     it "(<*>) is the same as ap" $
-      property $ \m' k' -> do
-        let m = return (m' :: Int)
-            k = return (+ k')
-        prs (k <*> m) "" `shouldBe` prs (k `ap` m) ""
+      property $ \f u v ->
+        agree (fromDescF f u <*> fromDesc v) (fromDescF f u `ap` fromDesc v)
 
   describe "ParsecT MonadFail instance" $
     describe "fail" $
@@ -692,7 +671,7 @@ spec = do
               grs p s (`shouldFailWith` err 1 (utok c <> etok b))
               grs' p s (`failsLeaving` [c])
       context "when inner parser succeeds without consuming" $ do
-        it "result is returned but parser state in not changed" $
+        it "result is returned but parser state is not changed" $
           property $ \a w -> do
             let p :: MonadParsec Void String m => m Pos
                 p = lookAhead (setTabWidth w *> char a) *> getTabWidth
@@ -1275,6 +1254,26 @@ spec = do
               grs p s (`shouldFailWith` pe)
               grs' p s (`failsLeaving` drop n s)
 
+    describe "mkParsec" $
+      it "enables defining new primitives" $ do
+        -- This example lifts breakOn from text, although in order to reuse
+        -- the machinery that we have here it parses String, hence
+        -- conversions. The parser always succeeds.
+        let breakOn end = mkParsec $ \s ->
+              let (pre, post) = T.breakOn end (T.pack $ stateInput s)
+               in Internal.Reply
+                    ( s
+                        { stateInput = T.unpack post,
+                          stateOffset = stateOffset s + T.length pre
+                        }
+                    )
+                    ( if T.null pre
+                        then Internal.NotConsumed
+                        else Internal.Consumed
+                    )
+                    (Internal.OK mempty (T.unpack pre))
+        prs (breakOn "x") "abxcd" `shouldParse` "ab"
+
   describe "signaling parse errors" $ do
     describe "failure" $
       it "signals correct parse error" $
@@ -1355,7 +1354,7 @@ spec = do
                          )
 
     describe "registerParseError" $ do
-      it "immediately fails with given parse error" $
+      it "delays parse errors until the end of parsing" $
         property $ \st es -> do
           let p :: MonadParsec Void String m => m ()
               p = forM_ (NE.reverse es) registerParseError
@@ -1899,26 +1898,6 @@ spec = do
               prs (S.runRWST p (r :: Int) (s0 :: Int)) ""
                 `shouldParse` (Left (err 0 mempty), s0, mempty :: [Int])
 
-    describe "mkParsec" $
-      it "enables defining new primitives" $ do
-        -- This example lifts breakOn from text, although in order to reuse
-        -- the machinery that we have here it parses String, hence
-        -- conversions. The parser always succeeds.
-        let breakOn end = mkParsec $ \s ->
-              let (pre, post) = T.breakOn end (T.pack $ stateInput s)
-               in Internal.Reply
-                    ( s
-                        { stateInput = T.unpack post,
-                          stateOffset = stateOffset s + T.length pre
-                        }
-                    )
-                    ( if T.null pre
-                        then Internal.NotConsumed
-                        else Internal.Consumed
-                    )
-                    (Internal.OK mempty (T.unpack pre))
-        prs (breakOn "x") "abxcd" `shouldParse` "ab"
-
 ----------------------------------------------------------------------------
 -- Helpers
 
@@ -1971,6 +1950,67 @@ altBranch :: AltBranch -> Parser Char
 altBranch = \case
   AltAt c -> char c
   AltAhead c -> try (char 'a' >> char c)
+
+-- | A description of a parser that, depending on the input, may succeed or
+-- fail, with or without consuming input, and may leave hints.
+data ParserDesc
+  = DPure Int
+  | DChar Char
+  | DChars Char Char
+  | DOptional Char
+  | DEmpty
+  | DTry ParserDesc
+  | DAlt ParserDesc ParserDesc
+  deriving (Show)
+
+instance Arbitrary ParserDesc where
+  arbitrary = sized go
+    where
+      go n =
+        oneof $
+          [ DPure <$> arbitrary,
+            DChar <$> ab,
+            DChars <$> ab <*> ab,
+            DOptional <$> ab,
+            pure DEmpty
+          ]
+            ++ [DTry <$> go (n `div` 2) | n > 0]
+            ++ [DAlt <$> go (n `div` 2) <*> go (n `div` 2) | n > 0]
+      ab = elements "ab"
+  shrink = \case
+    DTry d -> [d]
+    DAlt d0 d1 -> [d0, d1]
+    _ -> []
+
+-- | Interpret a 'ParserDesc'.
+fromDesc :: ParserDesc -> Parser Int
+fromDesc = \case
+  DPure n -> pure n
+  DChar c -> fromEnum <$> char c
+  DChars c0 c1 -> fromEnum <$> (char c0 *> char c1)
+  DOptional c -> maybe 0 fromEnum <$> optional (char c)
+  DEmpty -> empty
+  DTry d -> try (fromDesc d)
+  DAlt d0 d1 -> fromDesc d0 <|> fromDesc d1
+
+-- | Interpret a 'ParserDesc' as a parser of a function of its result.
+fromDescF :: Fun (Int, Int) Int -> ParserDesc -> Parser (Int -> Int)
+fromDescF f d = applyFun2 f <$> fromDesc d
+
+-- | Interpret a function to 'ParserDesc' as a parser continuation.
+fromDescK :: Fun Int ParserDesc -> Int -> Parser Int
+fromDescK k = fromDesc . applyFun k
+
+-- | Interpret a 'ParserDesc' as a parser of a singleton list.
+listP :: ParserDesc -> Parser [Int]
+listP = fmap pure . fromDesc
+
+-- | Check that two parsers agree on the final state and the result,
+-- including parse errors, for inputs over a small alphabet.
+agree :: (Eq a, Show a) => Parser a -> Parser a -> Property
+agree p q =
+  forAll (scaleDown (listOf (elements "ab"))) $ \s ->
+    prs' p s === prs' q s
 
 mkBundle ::
   State s e ->

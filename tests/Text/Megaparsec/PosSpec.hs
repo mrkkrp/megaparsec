@@ -17,7 +17,7 @@ spec = do
         property $ \n ->
           n <= 0 ==>
             evaluate (mkPos n) `shouldThrow` (== InvalidPosException n)
-    context "when the argument is not 0" $
+    context "when the argument is positive" $
       it "returns Pos with the given value" $
         property $ \n ->
           (n > 0) ==> (unPos (mkPos n) `shouldBe` n)

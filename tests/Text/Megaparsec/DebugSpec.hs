@@ -3,7 +3,7 @@
 
 module Text.Megaparsec.DebugSpec (spec) where
 
-import Control.Exception (evaluate)
+import Control.Exception (bracket, evaluate)
 import Control.Monad
 import Control.Monad.RWS (MonadRWS)
 import qualified Control.Monad.RWS.Lazy as L
@@ -227,9 +227,12 @@ shouldStderr ::
 shouldStderr p s expectedStderr = do
   hFlush stderr
   withSystemTempFile "megaparsec-dbg-tests" $ \tempPath tempHandle -> do
-    hDuplicateTo tempHandle stderr
-    void (evaluate (parse p "" s))
-    hFlush stderr
+    bracket (hDuplicate stderr) restore $ \_ -> do
+      hDuplicateTo tempHandle stderr
+      void (evaluate (parse p "" s))
+      hFlush stderr
     hClose tempHandle
     capturedStderr <- readFile tempPath
     capturedStderr `shouldBe` expectedStderr
+  where
+    restore h = hDuplicateTo h stderr >> hClose h

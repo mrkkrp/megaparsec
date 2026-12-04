@@ -135,7 +135,7 @@ spec = do
             | otherwise ->
                 prs p s `shouldParse` ()
 
-  describe "nonIdented" $
+  describe "nonIndented" $
     it "works as intended" $
       property $
         forAll (mkIndent sbla 0) $ \s -> do
@@ -146,7 +146,7 @@ spec = do
             else prs p s `shouldFailWith` errFancy i (ii EQ pos1 (getCol s))
 
   describe "indentBlock" $ do
-    it "works as indented" $
+    it "works as intended" $
       property $ \mn'' -> do
         let mkBlock = do
               l0 <- mkIndent sbla 0

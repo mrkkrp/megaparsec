@@ -47,7 +47,7 @@ spec = do
         property $ \chk ->
           chunkEmpty sproxy chk === (chunkLength sproxy chk <= 0)
     describe "take1_" $ do
-      context "when input in empty"
+      context "when input is empty"
         $ it "returns Nothing"
         $ take1_ ("" :: String) === Nothing
       context "when input is not empty" $
@@ -100,7 +100,7 @@ spec = do
         property $ \chk ->
           chunkEmpty bproxy chk === (chunkLength bproxy chk <= 0)
     describe "take1_" $ do
-      context "when input in empty"
+      context "when input is empty"
         $ it "returns Nothing"
         $ take1_ ("" :: B.ByteString) === Nothing
       context "when input is not empty" $
@@ -168,7 +168,7 @@ spec = do
         property $ \chk ->
           chunkEmpty blproxy chk === (chunkLength blproxy chk <= 0)
     describe "take1_" $ do
-      context "when input in empty"
+      context "when input is empty"
         $ it "returns Nothing"
         $ take1_ ("" :: BL.ByteString) === Nothing
       context "when input is not empty" $
@@ -223,7 +223,7 @@ spec = do
         property $ \chk ->
           chunkEmpty tproxy chk === (chunkLength tproxy chk <= 0)
     describe "take1_" $ do
-      context "when input in empty"
+      context "when input is empty"
         $ it "returns Nothing"
         $ take1_ ("" :: T.Text) === Nothing
       context "when input is not empty" $
@@ -276,7 +276,7 @@ spec = do
         property $ \chk ->
           chunkEmpty tlproxy chk === (chunkLength tlproxy chk <= 0)
     describe "take1_" $ do
-      context "when input in empty"
+      context "when input is empty"
         $ it "returns Nothing"
         $ take1_ ("" :: TL.Text) === Nothing
       context "when input is not empty" $
@@ -456,6 +456,7 @@ describeReachOffset ::
   forall s.
   ( TraversableStream s,
     IsString s,
+    Eq s,
     Show s,
     Arbitrary s
   ) =>
@@ -521,7 +522,7 @@ describeReachOffset Proxy =
                 { pstateInput = "\ta\t" :: s,
                   pstateLinePrefix = "\t"
                 }
-            (r, _) = reachOffset 2 pst
+            (r, _) = reachOffset (pstateOffset pst + 2) pst
             w = unPos (pstateTabWidth pst)
             r' = replicate (w * 2) ' ' ++ "a" ++ replicate (max 1 (w - 1)) ' '
         r `shouldBe` Just r'
@@ -544,23 +545,18 @@ describeReachOffset Proxy =
             (r, _) = reachOffset 4 pst
         r `shouldBe` Just "bar"
     it "works incrementally" $
-      property $ \os' (NonNegative d) s -> do
-        let os = getNonNegative <$> os'
-            s' :: PosState String
-            s' = Data.List.foldl' f s os
-            o' = case os of
-              [] -> d
-              xs -> maximum xs + d
-            f pst o =
-              let (_, pst') = reachOffset o pst
-               in pst'
-        reachOffset o' s `shouldBe` reachOffset o' s'
+      property $ \(pst :: PosState s) os' (NonNegative d) -> do
+        let os = (+ pstateOffset pst) . getNonNegative <$> os'
+            o = maximum (pstateOffset pst : os) + d
+            pst' = Data.List.foldl' (\x o' -> snd (reachOffset o' x)) pst os
+        reachOffset o pst `shouldBe` reachOffset o pst'
 
 -- | Generic block of tests for the 'reachOffsetNoLine' method.
 describeReachOffsetNoLine ::
   forall s.
   ( TraversableStream s,
     IsString s,
+    Eq s,
     Show s,
     Arbitrary s
   ) =>
@@ -611,17 +607,11 @@ describeReachOffsetNoLine Proxy =
             SourcePos n l c = pstateSourcePos pst
         r `shouldBe` SourcePos n l (c <> pos1)
     it "works incrementally" $
-      property $ \os' (NonNegative d) s -> do
-        let os = getNonNegative <$> os'
-            s' :: PosState String
-            s' = Data.List.foldl' f s os
-            o' = case os of
-              [] -> d
-              xs -> maximum xs + d
-            f pst o =
-              let pst' = reachOffsetNoLine o pst
-               in pst'
-        reachOffsetNoLine o' s `shouldBe` reachOffsetNoLine o' s'
+      property $ \(pst :: PosState s) os' (NonNegative d) -> do
+        let os = (+ pstateOffset pst) . getNonNegative <$> os'
+            o = maximum (pstateOffset pst : os) + d
+            pst' = Data.List.foldl' (flip reachOffsetNoLine) pst os
+        reachOffsetNoLine o pst `shouldBe` reachOffsetNoLine o pst'
 
 -- | Get the next tab position given the tab width and the current column.
 toNextTab ::

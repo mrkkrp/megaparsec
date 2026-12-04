@@ -25,7 +25,7 @@ spec = do
   describe "newline" $
     checkStrLit "newline" "\n" (tokenToChunk bproxy <$> newline)
 
-  describe "csrf" $
+  describe "crlf" $
     checkStrLit "crlf newline" "\r\n" crlf
 
   describe "eol" $ do
@@ -113,8 +113,8 @@ spec = do
   describe "hspace1" $ do
     context "when stream does not start with a space character" $
       it "signals correct parse error" $
-        property $ \ch s' ->
-          not (isSpace ch) ==> do
+        property . forAll (oneof [elements [10, 13], arbitrary]) $ \ch s' ->
+          not (isHSpace ch) ==> do
             let (s0, s1) = B.partition isHSpace s'
                 s = B.singleton ch <> s0 <> s1
             prs hspace1 s
