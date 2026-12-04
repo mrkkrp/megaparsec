@@ -1,6 +1,7 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE TupleSections #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 
 module Text.Megaparsec.Char.LexerSpec (spec) where
@@ -10,13 +11,12 @@ import qualified Data.CaseInsensitive as CI
 import Data.Char hiding (ord)
 import Data.List (isInfixOf)
 import Data.Maybe
-import Data.Scientific (Scientific, fromFloatDigits)
 import Data.Void (Void)
-import Numeric (showFFloatAlt, showHex, showInt, showIntAtBase, showOct)
 import Test.Hspec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
+import Test.Hspec.Megaparsec.Numbers
 import Text.Megaparsec
 import qualified Text.Megaparsec.Char as C
 import Text.Megaparsec.Char.Lexer
@@ -329,246 +329,16 @@ spec = do
           prs p s `shouldParse` '\1114111'
           prs' p s `succeedsLeaving` s'
 
-  describe "decimal" $ do
-    context "when stream begins with decimal digits" $
-      it "they are parsed as an integer" $
-        property $ \n' -> do
-          let p = decimal :: Parser Integer
-              n = getNonNegative n'
-              s = showInt n ""
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "when parsing Float values (issue #479)" $
-      it "maintains precision without accumulated floating-point errors" $ do
-        let p = decimal :: Parser Float
-            s = "655361200000"
-            expected = fromIntegral (655361200000 :: Integer) :: Float
-        prs p s `shouldParse` expected
-        prs' p s `succeedsLeaving` ""
-    context "when stream does not begin with decimal digits" $
-      it "signals correct parse error" $
-        property $ \a as ->
-          not (isDigit a) ==> do
-            let p = decimal :: Parser Integer
-                s = a : as
-            prs p s `shouldFailWith` err 0 (utok a <> elabel "integer")
-    context "when stream is empty"
-      $ it "signals correct parse error"
-      $ prs (decimal :: Parser Integer) ""
-        `shouldFailWith` err 0 (ueof <> elabel "integer")
-
-  describe "binary" $ do
-    context "when stream begins with binary digits" $
-      it "they are parsed as an integer" $
-        property $ \n' -> do
-          let p = binary :: Parser Integer
-              n = getNonNegative n'
-              s = showIntAtBase 2 intToDigit n ""
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "when stream does not begin with binary digits" $
-      it "signals correct parse error" $
-        property $ \a as ->
-          a /= '0' && a /= '1' ==> do
-            let p = binary :: Parser Integer
-                s = a : as
-            prs p s
-              `shouldFailWith` err 0 (utok a <> elabel "binary integer")
-    context "when stream is empty"
-      $ it "signals correct parse error"
-      $ prs (binary :: Parser Integer) ""
-        `shouldFailWith` err 0 (ueof <> elabel "binary integer")
-
-  describe "octal" $ do
-    context "when stream begins with octal digits" $
-      it "they are parsed as an integer" $
-        property $ \n' -> do
-          let p = octal :: Parser Integer
-              n = getNonNegative n'
-              s = showOct n ""
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "when stream does not begin with octal digits" $
-      it "signals correct parse error" $
-        property $ \a as ->
-          not (isOctDigit a) ==> do
-            let p = octal :: Parser Integer
-                s = a : as
-            prs p s
-              `shouldFailWith` err 0 (utok a <> elabel "octal integer")
-    context "when stream is empty"
-      $ it "signals correct parse error"
-      $ prs (octal :: Parser Integer) ""
-        `shouldFailWith` err 0 (ueof <> elabel "octal integer")
-
-  describe "hexadecimal" $ do
-    context "when stream begins with hexadecimal digits" $
-      it "they are parsed as an integer" $
-        property $ \n' -> do
-          let p = hexadecimal :: Parser Integer
-              n = getNonNegative n'
-              s = showHex n ""
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "when stream does not begin with hexadecimal digits" $
-      it "signals correct parse error" $
-        property $ \a as ->
-          not (isHexDigit a) ==> do
-            let p = hexadecimal :: Parser Integer
-                s = a : as
-            prs p s
-              `shouldFailWith` err 0 (utok a <> elabel "hexadecimal integer")
-    context "when stream is empty"
-      $ it "signals correct parse error"
-      $ prs (hexadecimal :: Parser Integer) ""
-        `shouldFailWith` err 0 (ueof <> elabel "hexadecimal integer")
-
-  describe "scientific" $ do
-    context "when stream begins with a number" $
-      it "parses it" $
-        property $ \n' -> do
-          let p = scientific :: Parser Scientific
-              s =
-                either
-                  (show . getNonNegative)
-                  (show . getNonNegative)
-                  (n' :: Either (NonNegative Integer) (NonNegative Double))
-          prs p s `shouldParse` case n' of
-            Left x -> fromIntegral (getNonNegative x)
-            Right x -> fromFloatDigits (getNonNegative x)
-          prs' p s `succeedsLeaving` ""
-    context "when fractional part is interrupted" $
-      it "signals correct parse error" $
-        property $ \(NonNegative n) -> do
-          let p = scientific <* empty :: Parser Scientific
-              s = showFFloatAlt Nothing (n :: Double) ""
-          prs p s
-            `shouldFailWith` err
-              (length s)
-              (etok 'E' <> etok 'e' <> elabel "digit")
-          prs' p s `failsLeaving` ""
-    context "when whole part is followed by a dot without valid fractional part" $
-      it "parsing of fractional part is backtracked correctly" $
-        property $ \(NonNegative n) -> do
-          let p = scientific :: Parser Scientific
-              s = showInt (n :: Integer) ".err"
-          prs p s `shouldParse` fromIntegral n
-          prs' p s `succeedsLeaving` ".err"
-    context "when number is followed by something starting with 'e'" $
-      it "parsing of exponent part is backtracked correctly" $
-        property $ \(NonNegative n) -> do
-          let p = scientific :: Parser Scientific
-              s = showFFloatAlt Nothing (n :: Double) "err!"
-          prs p s `shouldParse` fromFloatDigits n
-          prs' p s `succeedsLeaving` "err!"
-    context "when stream is empty"
-      $ it "signals correct parse error"
-      $ prs (scientific :: Parser Scientific) ""
-        `shouldFailWith` err 0 (ueof <> elabel "digit")
-
-  describe "float" $ do
-    context "when stream begins with a float" $
-      it "parses it" $
-        property $ \n' -> do
-          let p = float :: Parser Double
-              n = getNonNegative n'
-              s = show n
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "when stream does not begin with a float" $
-      it "signals correct parse error" $
-        property $ \a as ->
-          not (isDigit a) ==> do
-            let p = float :: Parser Double
-                s = a : as
-            prs p s
-              `shouldFailWith` err 0 (utok a <> elabel "digit")
-            prs' p s `failsLeaving` s
-    context "when stream begins with an integer (decimal)" $
-      it "signals correct parse error" $
-        property $ \n' -> do
-          let p = float :: Parser Double
-              n = getNonNegative n'
-              s = show (n :: Integer)
-          prs p s
-            `shouldFailWith` err
-              (length s)
-              (ueof <> etok '.' <> etok 'E' <> etok 'e' <> elabel "digit")
-          prs' p s `failsLeaving` ""
-    context "when number is followed by something starting with 'e'" $
-      it "parsing of exponent part is backtracked correctly" $
-        property $ \(NonNegative n) -> do
-          let p = float :: Parser Double
-              s = showFFloatAlt Nothing (n :: Double) "err!"
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` "err!"
-    context "when stream is empty"
-      $ it "signals correct parse error"
-      $ prs (float :: Parser Double) ""
-        `shouldFailWith` err 0 (ueof <> elabel "digit")
-    context "when there is float with just exponent" $
-      it "parses it all right" $
-        do
-          let p = float :: Parser Double
-          prs p "123e3" `shouldParse` 123e3
-          prs' p "123e3" `succeedsLeaving` ""
-          prs p "123e+3" `shouldParse` 123e+3
-          prs' p "123e+3" `succeedsLeaving` ""
-          prs p "123e-3" `shouldParse` 123e-3
-          prs' p "123e-3" `succeedsLeaving` ""
-
-  describe "signed" $ do
-    context "with integer" $
-      it "parses signed integers" $
-        property $ \n -> do
-          let p :: Parser Integer
-              p = signed (hidden C.space) decimal
-              s = show n
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "with float" $
-      it "parses signed floats" $
-        property $ \n -> do
-          let p :: Parser Double
-              p = signed (hidden C.space) float
-              s = show n
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "with scientific" $
-      it "parses signed scientific numbers" $
-        property $ \n -> do
-          let p = signed (hidden C.space) scientific
-              s = either show show (n :: Either Integer Double)
-          prs p s `shouldParse` case n of
-            Left x -> fromIntegral x
-            Right x -> fromFloatDigits x
-    context "when number is prefixed with plus sign" $
-      it "parses the number" $
-        property $ \n' -> do
-          let p :: Parser Integer
-              p = signed (hidden C.space) decimal
-              n = getNonNegative n'
-              s = '+' : show n
-          prs p s `shouldParse` n
-          prs' p s `succeedsLeaving` ""
-    context "when number is prefixed with white space" $
-      it "signals correct parse error" $
-        property $ \n -> do
-          let p :: Parser Integer
-              p = signed (hidden C.space) decimal
-              s = ' ' : show (n :: Integer)
-          prs p s
-            `shouldFailWith` err
-              0
-              (utok ' ' <> etok '+' <> etok '-' <> elabel "integer")
-          prs' p s `failsLeaving` s
-    context "when there is white space between sign and digits" $
-      it "parses it all right" $ do
-        let p :: Parser Integer
-            p = signed (hidden C.space) decimal
-            s = "- 123"
-        prs p s `shouldParse` (-123)
-        prs' p s `succeedsLeaving` ""
+  numberSpec @String
+    id
+    id
+    decimal
+    binary
+    octal
+    hexadecimal
+    scientific
+    float
+    (signed (hidden C.space))
 
 ----------------------------------------------------------------------------
 -- Helpers
