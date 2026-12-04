@@ -1,4 +1,5 @@
-packages: . parsers-bench
+packages: .
+index-state: 2026-12-03T19:22:54Z
 tests: True
 benchmarks: True
-constraints: megaparsec +dev, parsers-bench +dev
+constraints: megaparsec +dev

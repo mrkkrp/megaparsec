@@ -26,6 +26,9 @@ description:
 
 category: Parsing
 build-type: Simple
+extra-source-files:
+  bench/bench.record
+
 extra-doc-files:
   AGENTS.md
   CHANGELOG.md
@@ -129,22 +132,39 @@ test-suite tests
     temporary >=1.1 && <1.4,
     transformers >=0.4 && <0.7,
 
-benchmark bench-speed
+benchmark bench
   import: shared
   type: exitcode-stdio-1.0
   main-is: Main.hs
-  hs-source-dirs: bench/speed
-  build-depends:
-    criterion >=0.6.2.1 && <1.7,
-    deepseq >=1.3 && <1.6,
-    megaparsec,
+  hs-source-dirs: bench
+  other-modules:
+    Bench.Byte
+    Bench.Byte.Binary
+    Bench.Byte.Lexer
+    Bench.Char
+    Bench.Char.Lexer
+    Bench.Combinator
+    Bench.Derived
+    Bench.Error
+    Bench.Monad
+    Bench.Position
+    Bench.Primitive
+    Bench.Program
+    Bench.Run
+    Bench.Stream
+    Bench.Transformer
+    Bench.Unicode
+    Bench.Utils
 
-benchmark bench-memory
-  import: shared
-  type: exitcode-stdio-1.0
-  main-is: Main.hs
-  hs-source-dirs: bench/memory
   build-depends:
     deepseq >=1.3 && <1.6,
+    lynceus >=0.0.1 && <0.1,
     megaparsec,
-    weigh >=0.0.4,
+    mtl >=2.3.1 && <3,
+    parser-combinators >=1.0 && <2,
+    scientific >=0.3.7 && <0.4,
+    transformers >=0.4 && <0.7,
+
+  ghc-options:
+    -rtsopts
+    "-with-rtsopts=-A1g -O1g -C1000 -T"

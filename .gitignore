@@ -19,7 +19,7 @@
 .virtualenv
 .vscode
 TAGS
-benchmarks.tix
+*.tix
 cabal-dev
 cabal.config
 cabal.project.local
