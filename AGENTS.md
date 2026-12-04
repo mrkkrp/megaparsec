@@ -19,7 +19,7 @@ used in the codebase.
 
 Write lines that are no longer than 76 characters, if possible. The same
 applies to commit messages and especially commit headers—they always have to
-be under 76 characters.
+be under 76 characters. This does not apply to anything you post on GitHub.
 
 ## Checking your implementations
 
