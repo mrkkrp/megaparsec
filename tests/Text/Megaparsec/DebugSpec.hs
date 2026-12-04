@@ -123,19 +123,15 @@ spec = around_ (void . captureStderr) $ do
         r1 = ((), [0, 1])
         r2 = ((), [0, 1, 2])
     context "Lazy WriterT instance of MonadParsecDbg" $ do
-      it "example 1" $ do
-        shouldStderr (L.runWriterT p1) s1 stderr1
-        prs (L.runWriterT p1) s1 `shouldParse` r1
-      it "example 2" $ do
-        shouldStderr (L.runWriterT p2) s2 stderr2
-        prs (L.runWriterT p2) s2 `shouldParse` r2
+      it "example 1" $
+        checkDbg (L.runWriterT p1) s1 stderr1 r1
+      it "example 2" $
+        checkDbg (L.runWriterT p2) s2 stderr2 r2
     context "Strict WriterT instance of MonadParsecDbg" $ do
-      it "example 1" $ do
-        shouldStderr (S.runWriterT p1) s1 stderr1
-        prs (S.runWriterT p1) s1 `shouldParse` r1
-      it "example 2" $ do
-        shouldStderr (S.runWriterT p2) s2 stderr2
-        prs (S.runWriterT p2) s2 `shouldParse` r2
+      it "example 1" $
+        checkDbg (S.runWriterT p1) s1 stderr1 r1
+      it "example 2" $
+        checkDbg (S.runWriterT p2) s2 stderr2 r2
     let p3, p4 :: (MonadParsecDbg Void String m, MonadState Int m) => m ()
         p3 = modify succ >> dbg "a" (single 'a' >> modify succ)
         p4 = do
@@ -156,19 +152,15 @@ spec = around_ (void . captureStderr) $ do
         r3 = ((), 2)
         r4 = ((), 3)
     context "Lazy StateT instance of MonadParsecDbg" $ do
-      it "example 3" $ do
-        shouldStderr (L.runStateT p3 0) s3 stderr3
-        prs (L.runStateT p3 0) s3 `shouldParse` r3
-      it "example 4" $ do
-        shouldStderr (L.runStateT p4 0) s4 stderr4
-        prs (L.runStateT p4 0) s4 `shouldParse` r4
+      it "example 3" $
+        checkDbg (L.runStateT p3 0) s3 stderr3 r3
+      it "example 4" $
+        checkDbg (L.runStateT p4 0) s4 stderr4 r4
     context "Strict StateT instance of MonadParsecDbg" $ do
-      it "example 3" $ do
-        shouldStderr (S.runStateT p3 0) s3 stderr3
-        prs (S.runStateT p3 0) s3 `shouldParse` r3
-      it "example 4" $ do
-        shouldStderr (S.runStateT p4 0) s4 stderr4
-        prs (S.runStateT p4 0) s4 `shouldParse` r4
+      it "example 3" $
+        checkDbg (S.runStateT p3 0) s3 stderr3 r3
+      it "example 4" $
+        checkDbg (S.runStateT p4 0) s4 stderr4 r4
     let p5 :: (MonadParsecDbg Void String m, MonadRWS () [Int] Int m) => m ()
         p5 = do
           tell [0]
@@ -190,28 +182,39 @@ spec = around_ (void . captureStderr) $ do
         r6 = (((), 2), [0, 1])
         r7 = (((), [0, 1]), 2)
     context "Lazy RWST instance of MonadParsecDbg" $ do
-      it "example 5" $ do
-        shouldStderr (L.runRWST p5 () 0) s5 stderr5
-        prs (L.runRWST p5 () 0) s5 `shouldParse` r5
-      it "example 6" $ do
-        shouldStderr (L.runWriterT (L.runStateT p6 0)) s5 stderr5
-        prs (L.runWriterT (L.runStateT p6 0)) s5 `shouldParse` r6
-      it "example 7" $ do
-        shouldStderr (L.runStateT (L.runWriterT p6) 0) s5 stderr7
-        prs (L.runStateT (L.runWriterT p6) 0) s5 `shouldParse` r7
+      it "example 5" $
+        checkDbg (L.runRWST p5 () 0) s5 stderr5 r5
+      it "example 6" $
+        checkDbg (L.runWriterT (L.runStateT p6 0)) s5 stderr5 r6
+      it "example 7" $
+        checkDbg (L.runStateT (L.runWriterT p6) 0) s5 stderr7 r7
     context "Strict RWST instance of MonadParsecDbg" $ do
-      it "example 5" $ do
-        shouldStderr (S.runRWST p5 () 0) s5 stderr5
-        prs (S.runRWST p5 () 0) s5 `shouldParse` r5
-      it "example 6" $ do
-        shouldStderr (S.runWriterT (S.runStateT p6 0)) s5 stderr5
-        prs (S.runWriterT (S.runStateT p6 0)) s5 `shouldParse` r6
-      it "example 7" $ do
-        shouldStderr (S.runStateT (S.runWriterT p6) 0) s5 stderr7
-        prs (S.runStateT (S.runWriterT p6) 0) s5 `shouldParse` r7
+      it "example 5" $
+        checkDbg (S.runRWST p5 () 0) s5 stderr5 r5
+      it "example 6" $
+        checkDbg (S.runWriterT (S.runStateT p6 0)) s5 stderr5 r6
+      it "example 7" $
+        checkDbg (S.runStateT (S.runWriterT p6) 0) s5 stderr7 r7
 
 ----------------------------------------------------------------------------
 -- Helpers
+
+-- | Check that the parser prints the expected debugging output and
+-- produces the expected result.
+checkDbg ::
+  (HasCallStack, Eq a, Show a) =>
+  -- | The parser to test
+  Parser a ->
+  -- | Input for the parser
+  String ->
+  -- | The expected 'stderr' output
+  String ->
+  -- | The expected result
+  a ->
+  Expectation
+checkDbg p s expectedStderr r = do
+  shouldStderr p s expectedStderr
+  prs p s `shouldParse` r
 
 -- | Check that running the given parser on the input prints the expected
 -- string to the 'stderr'.
