@@ -19,13 +19,16 @@ import Control.Monad.Except (catchError, throwError)
 import Control.Monad.Fix (MonadFix)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Identity (runIdentity)
+import Control.Monad.RWS.Class (MonadRWS)
 import qualified Control.Monad.RWS.Lazy as L
 import qualified Control.Monad.RWS.Strict as S
 import Control.Monad.Reader (Reader, ask, asks, local, runReader, runReaderT)
+import Control.Monad.State.Class (MonadState, get, modify, put)
 import qualified Control.Monad.State.Lazy as L
 import qualified Control.Monad.State.Strict as S
 import Control.Monad.Trans.Accum (Accum, evalAccum)
 import Control.Monad.Trans.Except (Except, runExcept)
+import Control.Monad.Writer.Class (MonadWriter, censor, tell)
 import qualified Control.Monad.Writer.Lazy as L
 import qualified Control.Monad.Writer.Strict as S
 import Data.Char (isLetter, toUpper)
@@ -1592,311 +1595,23 @@ spec = do
               prs (runReaderT p 'a') s
                 `shouldFailWith` err a (ueof <> etok 'a')
 
-  describe "MonadParsec instance of lazy StateT" $ do
-    describe "(<|>)" $
-      it "generally works" $
-        property $ \n -> do
-          let p =
-                L.put n
-                  >> ((L.modify (* 2) >> void (string "xxx")) <|> return ())
-                  >> L.get
-          prs (L.evalStateT p 0) "" `shouldParse` (n :: Integer)
+  describe "MonadParsec instance of lazy StateT" $
+    describeStateT L.runStateT
 
-    describe "lookAhead" $
-      it "generally works" $
-        property $ \n -> do
-          let p = L.put n >> lookAhead (L.modify (* 2) >> eof) >> S.get
-          prs (L.evalStateT p 0) "" `shouldParse` (n :: Integer)
+  describe "MonadParsec instance of strict StateT" $
+    describeStateT S.runStateT
 
-    describe "notFollowedBy" $
-      it "generally works" $
-        property $ \n -> do
-          let p = do
-                L.put n
-                let notEof = notFollowedBy (L.modify (* 2) >> eof)
-                some (try (anySingle <* notEof)) <* char 'x'
-          prs (L.runStateT p 0) "abx" `shouldParse` ("ab", n :: Integer)
+  describe "MonadParsec instance of lazy WriterT" $
+    describeWriterT L.runWriterT
 
-    describe "observing" $ do
-      context "when inner parser succeeds" $
-        it "can affect state" $
-          property $ \m n -> do
-            let p = do
-                  L.put m
-                  observing (L.modify (+ n))
-            prs (L.execStateT p 0) "" `shouldParse` (m + n :: Integer)
-      context "when inner parser fails" $
-        it "cannot affect state" $
-          property $ \m n -> do
-            let p = do
-                  L.put m
-                  observing (L.modify (+ n) <* empty)
-            prs (L.execStateT p 0) "" `shouldParse` (m :: Integer)
+  describe "MonadParsec instance of strict WriterT" $
+    describeWriterT S.runWriterT
 
-  describe "MonadParsec instance of strict StateT" $ do
-    describe "(<|>)" $
-      it "generally works" $
-        property $ \n -> do
-          let p =
-                S.put n
-                  >> ((S.modify (* 2) >> void (string "xxx")) <|> return ())
-                  >> S.get
-          prs (S.evalStateT p 0) "" `shouldParse` (n :: Integer)
+  describe "MonadParsec instance of lazy RWST" $
+    describeRWST L.runRWST
 
-    describe "lookAhead" $
-      it "generally works" $
-        property $ \n -> do
-          let p = S.put n >> lookAhead (S.modify (* 2) >> eof) >> S.get
-          prs (S.evalStateT p 0) "" `shouldParse` (n :: Integer)
-
-    describe "notFollowedBy" $
-      it "generally works" $
-        property $ \n -> do
-          let p = do
-                S.put n
-                let notEof = notFollowedBy (S.modify (* 2) >> eof)
-                some (try (anySingle <* notEof)) <* char 'x'
-          prs (S.runStateT p 0) "abx" `shouldParse` ("ab", n :: Integer)
-
-    describe "observing" $ do
-      context "when inner parser succeeds" $
-        it "can affect state" $
-          property $ \m n -> do
-            let p = do
-                  S.put m
-                  observing (L.modify (+ n))
-            prs (S.execStateT p 0) "" `shouldParse` (m + n :: Integer)
-      context "when inner parser fails" $
-        it "cannot affect state" $
-          property $ \m n -> do
-            let p = do
-                  S.put m
-                  observing (L.modify (+ n) <* empty)
-            prs (S.execStateT p 0) "" `shouldParse` (m :: Integer)
-
-  describe "MonadParsec instance of lazy WriterT" $ do
-    it "generally works" $
-      property $ \pre post -> do
-        let loggedLetter = letterChar >>= \x -> L.tell [x] >> return x
-            loggedEof = eof >> L.tell "EOF"
-            p = do
-              L.tell pre
-              cs <-
-                L.censor (fmap toUpper) $
-                  some (try (loggedLetter <* notFollowedBy loggedEof))
-              L.tell post
-              void loggedLetter
-              return cs
-        prs (L.runWriterT p) "abx"
-          `shouldParse` ("ab", pre ++ "AB" ++ post ++ "x")
-
-    describe "lookAhead" $
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = lookAhead (L.tell [w])
-          prs (L.runWriterT p) "" `shouldParse` ((), mempty :: [Int])
-
-    describe "notFollowedBy" $
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = notFollowedBy (L.tell [w] <* char 'a')
-          prs (L.runWriterT p) "" `shouldParse` ((), mempty :: [Int])
-
-    describe "observing" $ do
-      context "when inner parser succeeds" $
-        it "can affect log" $
-          property $ \n -> do
-            let p = observing (L.tell $ Sum n)
-            prs (L.execWriterT p) "" `shouldParse` (Sum n :: Sum Integer)
-      context "when inner parser fails" $
-        it "cannot affect log" $
-          property $ \n -> do
-            let p = observing (L.tell (Sum n) <* empty)
-            prs (L.execWriterT p) "" `shouldParse` (mempty :: Sum Integer)
-
-  describe "MonadParsec instance of strict WriterT" $ do
-    it "generally works" $
-      property $ \pre post -> do
-        let loggedLetter = letterChar >>= \x -> S.tell [x] >> return x
-            loggedEof = eof >> S.tell "EOF"
-            p = do
-              S.tell pre
-              cs <-
-                L.censor (fmap toUpper) $
-                  some (try (loggedLetter <* notFollowedBy loggedEof))
-              S.tell post
-              void loggedLetter
-              return cs
-        prs (S.runWriterT p) "abx"
-          `shouldParse` ("ab", pre ++ "AB" ++ post ++ "x")
-
-    describe "lookAhead" $
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = lookAhead (S.tell [w])
-          prs (S.runWriterT p) "" `shouldParse` ((), mempty :: [Int])
-
-    describe "notFollowedBy" $
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = notFollowedBy (S.tell [w] <* char 'a')
-          prs (S.runWriterT p) "" `shouldParse` ((), mempty :: [Int])
-
-    describe "observing" $ do
-      context "when inner parser succeeds" $
-        it "can affect log" $
-          property $ \n -> do
-            let p = observing (S.tell $ Sum n)
-            prs (S.execWriterT p) "" `shouldParse` (Sum n :: Sum Integer)
-      context "when inner parser fails" $
-        it "cannot affect log" $
-          property $ \n -> do
-            let p = observing (S.tell (Sum n) <* empty)
-            prs (S.execWriterT p) "" `shouldParse` (mempty :: Sum Integer)
-
-  describe "MonadParsec instance of lazy RWST" $ do
-    describe "label" $
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = label "a" ((,) <$> L.ask <*> L.get)
-          prs (L.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-
-    describe "try" $
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = try ((,) <$> L.ask <*> L.get)
-          prs (L.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-
-    describe "lookAhead" $ do
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = lookAhead ((,) <$> L.ask <*> L.get)
-          prs (L.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = lookAhead (L.tell [w])
-          prs (L.runRWST p (0 :: Int) (0 :: Int)) ""
-            `shouldParse` ((), 0, mempty :: [Int])
-      it "does not allow to influence state outside it" $
-        property $ \s0 s1 ->
-          (s0 /= s1) ==> do
-            let p = lookAhead (L.put s1)
-            prs (L.runRWST p (0 :: Int) (s0 :: Int)) ""
-              `shouldParse` ((), s0, mempty :: [Int])
-
-    describe "notFollowedBy" $ do
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = notFollowedBy (L.tell [w] <* char 'a')
-          prs (L.runRWST p (0 :: Int) (0 :: Int)) ""
-            `shouldParse` ((), 0, mempty :: [Int])
-      it "does not allow to influence state outside it" $
-        property $ \s0 s1 ->
-          (s0 /= s1) ==> do
-            let p = notFollowedBy (L.put s1 <* char 'a')
-            prs (L.runRWST p (0 :: Int) (s0 :: Int)) ""
-              `shouldParse` ((), s0, mempty :: [Int])
-
-    describe "withRecovery" $ do
-      it "allows main parser to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = withRecovery (const empty) ((,) <$> L.ask <*> L.get)
-          prs (L.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-      it "allows recovering parser to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = withRecovery (\_ -> (,) <$> L.ask <*> L.get) empty
-          prs (L.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-
-    describe "observing" $ do
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = observing ((,) <$> L.ask <*> L.get)
-          prs (L.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` (Right (r, s), s, mempty :: [Int])
-      context "when the inner parser fails" $
-        it "backtracks state" $
-          property $ \r s0 s1 ->
-            (s0 /= s1) ==> do
-              let p = observing (L.put s1 <* empty)
-              prs (L.runRWST p (r :: Int) (s0 :: Int)) ""
-                `shouldParse` (Left (err 0 mempty), s0, mempty :: [Int])
-
-  describe "MonadParsec instance of strict RWST" $ do
-    describe "label" $
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = label "a" ((,) <$> S.ask <*> S.get)
-          prs (S.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-
-    describe "try" $
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = try ((,) <$> S.ask <*> S.get)
-          prs (S.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-
-    describe "lookAhead" $ do
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = lookAhead ((,) <$> S.ask <*> S.get)
-          prs (S.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = lookAhead (S.tell [w])
-          prs (S.runRWST p (0 :: Int) (0 :: Int)) ""
-            `shouldParse` ((), 0, mempty :: [Int])
-      it "does not allow to influence state outside it" $
-        property $ \s0 s1 ->
-          (s0 /= s1) ==> do
-            let p = lookAhead (S.put s1)
-            prs (S.runRWST p (0 :: Int) (s0 :: Int)) ""
-              `shouldParse` ((), s0, mempty :: [Int])
-
-    describe "notFollowedBy" $ do
-      it "discards what writer tells inside it" $
-        property $ \w -> do
-          let p = notFollowedBy (S.tell [w] <* char 'a')
-          prs (S.runRWST p (0 :: Int) (0 :: Int)) ""
-            `shouldParse` ((), 0, mempty :: [Int])
-      it "does not allow to influence state outside it" $
-        property $ \s0 s1 ->
-          (s0 /= s1) ==> do
-            let p = notFollowedBy (S.put s1 <* char 'a')
-            prs (S.runRWST p (0 :: Int) (s0 :: Int)) ""
-              `shouldParse` ((), s0, mempty :: [Int])
-
-    describe "withRecovery" $ do
-      it "allows main parser to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = withRecovery (const empty) ((,) <$> S.ask <*> S.get)
-          prs (S.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-      it "allows recovering parser to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = withRecovery (\_ -> (,) <$> S.ask <*> S.get) empty
-          prs (S.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` ((r, s), s, mempty :: [Int])
-
-    describe "observing" $ do
-      it "allows to access reader context and state inside it" $
-        property $ \r s -> do
-          let p = observing ((,) <$> S.ask <*> S.get)
-          prs (S.runRWST p (r :: Int) (s :: Int)) ""
-            `shouldParse` (Right (r, s), s, mempty :: [Int])
-      context "when the inner parser fails" $
-        it "backtracks state" $
-          property $ \r s0 s1 ->
-            (s0 /= s1) ==> do
-              let p = observing (S.put s1 <* empty)
-              prs (S.runRWST p (r :: Int) (s0 :: Int)) ""
-                `shouldParse` (Left (err 0 mempty), s0, mempty :: [Int])
+  describe "MonadParsec instance of strict RWST" $
+    describeRWST S.runRWST
 
 ----------------------------------------------------------------------------
 -- Helpers
@@ -1950,6 +1665,152 @@ altBranch :: AltBranch -> Parser Char
 altBranch = \case
   AltAt c -> char c
   AltAhead c -> try (char 'a' >> char c)
+
+-- | Tests of the 'MonadParsec' instance of a state monad transformer.
+describeStateT ::
+  (MonadParsec Void String m, MonadState Integer m) =>
+  -- | How to run the transformer given the initial state
+  (forall a. m a -> Integer -> Parser (a, Integer)) ->
+  Spec
+describeStateT run = do
+  describe "(<|>)" $
+    it "generally works" $
+      property $ \n -> do
+        let p =
+              put n
+                >> ((modify (* 2) >> void (string "xxx")) <|> return ())
+                >> get
+        prs (fst <$> run p 0) "" `shouldParse` n
+  describe "lookAhead" $
+    it "generally works" $
+      property $ \n -> do
+        let p = put n >> lookAhead (modify (* 2) >> eof) >> get
+        prs (fst <$> run p 0) "" `shouldParse` n
+  describe "notFollowedBy" $
+    it "generally works" $
+      property $ \n -> do
+        let p = do
+              put n
+              let notEof = notFollowedBy (modify (* 2) >> eof)
+              some (try (anySingle <* notEof)) <* char 'x'
+        prs (run p 0) "abx" `shouldParse` ("ab", n)
+  describe "observing" $ do
+    context "when inner parser succeeds" $
+      it "can affect state" $
+        property $ \m n -> do
+          let p = put m >> observing (modify (+ n))
+          prs (snd <$> run p 0) "" `shouldParse` (m + n)
+    context "when inner parser fails" $
+      it "cannot affect state" $
+        property $ \m n -> do
+          let p = put m >> observing (modify (+ n) <* empty)
+          prs (snd <$> run p 0) "" `shouldParse` m
+
+-- | Tests of the 'MonadParsec' instance of a writer monad transformer.
+describeWriterT ::
+  (MonadParsec Void String m, MonadWriter String m) =>
+  -- | How to run the transformer
+  (forall a. m a -> Parser (a, String)) ->
+  Spec
+describeWriterT run = do
+  it "generally works" $
+    property $ \pre post -> do
+      let loggedLetter = letterChar >>= \x -> tell [x] >> return x
+          loggedEof = eof >> tell "EOF"
+          p = do
+            tell pre
+            cs <-
+              censor (fmap toUpper) $
+                some (try (loggedLetter <* notFollowedBy loggedEof))
+            tell post
+            void loggedLetter
+            return cs
+      prs (run p) "abx" `shouldParse` ("ab", pre ++ "AB" ++ post ++ "x")
+  describe "lookAhead" $
+    it "discards what writer tells inside it" $
+      property $ \w -> do
+        let p = lookAhead (tell [w])
+        prs (run p) "" `shouldParse` ((), "")
+  describe "notFollowedBy" $
+    it "discards what writer tells inside it" $
+      property $ \w -> do
+        let p = notFollowedBy (tell [w] <* char 'a')
+        prs (run p) "" `shouldParse` ((), "")
+  describe "observing" $ do
+    context "when inner parser succeeds" $
+      it "can affect log" $
+        property $ \w -> do
+          let p = observing (tell w)
+          prs (snd <$> run p) "" `shouldParse` w
+    context "when inner parser fails" $
+      it "cannot affect log" $
+        property $ \w -> do
+          let p = observing (tell w <* empty)
+          prs (snd <$> run p) "" `shouldParse` ""
+
+-- | Tests of the 'MonadParsec' instance of a reader-writer-state monad
+-- transformer.
+describeRWST ::
+  (MonadParsec Void String m, MonadRWS Int [Int] Int m) =>
+  -- | How to run the transformer given the context and the initial state
+  (forall a. m a -> Int -> Int -> Parser (a, Int, [Int])) ->
+  Spec
+describeRWST run = do
+  describe "label" $
+    it "allows to access reader context and state inside it" $
+      property $ \r s -> do
+        let p = label "a" ((,) <$> ask <*> get)
+        prs (run p r s) "" `shouldParse` ((r, s), s, [])
+  describe "try" $
+    it "allows to access reader context and state inside it" $
+      property $ \r s -> do
+        let p = try ((,) <$> ask <*> get)
+        prs (run p r s) "" `shouldParse` ((r, s), s, [])
+  describe "lookAhead" $ do
+    it "allows to access reader context and state inside it" $
+      property $ \r s -> do
+        let p = lookAhead ((,) <$> ask <*> get)
+        prs (run p r s) "" `shouldParse` ((r, s), s, [])
+    it "discards what writer tells inside it" $
+      property $ \w -> do
+        let p = lookAhead (tell [w])
+        prs (run p 0 0) "" `shouldParse` ((), 0, [])
+    it "does not allow to influence state outside it" $
+      property $ \s0 s1 ->
+        (s0 /= s1) ==> do
+          let p = lookAhead (put s1)
+          prs (run p 0 s0) "" `shouldParse` ((), s0, [])
+  describe "notFollowedBy" $ do
+    it "discards what writer tells inside it" $
+      property $ \w -> do
+        let p = notFollowedBy (tell [w] <* char 'a')
+        prs (run p 0 0) "" `shouldParse` ((), 0, [])
+    it "does not allow to influence state outside it" $
+      property $ \s0 s1 ->
+        (s0 /= s1) ==> do
+          let p = notFollowedBy (put s1 <* char 'a')
+          prs (run p 0 s0) "" `shouldParse` ((), s0, [])
+  describe "withRecovery" $ do
+    it "allows main parser to access reader context and state inside it" $
+      property $ \r s -> do
+        let p = withRecovery (const empty) ((,) <$> ask <*> get)
+        prs (run p r s) "" `shouldParse` ((r, s), s, [])
+    it "allows recovering parser to access reader context and state inside it" $
+      property $ \r s -> do
+        let p = withRecovery (\_ -> (,) <$> ask <*> get) empty
+        prs (run p r s) "" `shouldParse` ((r, s), s, [])
+  describe "observing" $ do
+    it "allows to access reader context and state inside it" $
+      property $ \r s -> do
+        let p = observing ((,) <$> ask <*> get)
+        prs (run p r s) "" `shouldParse` (Right (r, s), s, [])
+    context "when the inner parser fails" $
+      it "backtracks state" $
+        property $ \r s0 s1 ->
+          (s0 /= s1) ==> do
+            let p = observing (put s1 <* empty)
+            prs (run p r s0) ""
+              `shouldParse` (Left (err 0 mempty), s0, [])
 
 -- | A description of a parser that, depending on the input, may succeed or
 -- fail, with or without consuming input, and may leave hints.
