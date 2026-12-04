@@ -16,7 +16,7 @@ import qualified Control.Monad.Writer.Lazy as L
 import qualified Control.Monad.Writer.Strict as S
 import Data.Void
 import GHC.IO.Handle
-import System.IO (stderr)
+import System.IO (readFile', stderr)
 import System.IO.Temp
 import Test.Hspec
 
@@ -27,7 +27,7 @@ import Text.Megaparsec.Debug
 import Text.Megaparsec.Error.Builder
 
 spec :: Spec
-spec = do
+spec = around_ (void . captureStderr) $ do
   describe "dbg" $ do
     context "when inner parser succeeds consuming input" $ do
       it "has no effect on how parser works" $ do
@@ -224,15 +224,20 @@ shouldStderr ::
   -- | The expected 'stderr' output
   String ->
   Expectation
-shouldStderr p s expectedStderr = do
+shouldStderr p s expectedStderr =
+  captureStderr (void (evaluate (parse p "" s)))
+    `shouldReturn` expectedStderr
+
+-- | Run the action and return what it prints to the 'stderr'.
+captureStderr :: IO () -> IO String
+captureStderr action = do
   hFlush stderr
   withSystemTempFile "megaparsec-dbg-tests" $ \tempPath tempHandle -> do
     bracket (hDuplicate stderr) restore $ \_ -> do
       hDuplicateTo tempHandle stderr
-      void (evaluate (parse p "" s))
+      action
       hFlush stderr
     hClose tempHandle
-    capturedStderr <- readFile tempPath
-    capturedStderr `shouldBe` expectedStderr
+    readFile' tempPath
   where
     restore h = hDuplicateTo h stderr >> hClose h
