@@ -54,7 +54,7 @@ testParser ::
   (Arbitrary a, Show a, Eq a) =>
   -- | The parser to test
   (forall s. (Stream s, BinaryChunk (Tokens s)) => Parsec Void s a) ->
-  -- | Builder for the values that the parer consumes
+  -- | Builder for the values that the parser consumes
   (a -> BB.Builder) ->
   SpecWith ()
 testParser parser serializer = do

@@ -17,7 +17,7 @@ spec = do
   describe "newline" $
     checkStrLit "newline" "\n" (pure <$> newline)
 
-  describe "csrf" $
+  describe "crlf" $
     checkStrLit "crlf newline" "\r\n" crlf
 
   describe "eol" $ do
@@ -104,7 +104,7 @@ spec = do
   describe "hspace1" $ do
     context "when stream does not start with a space character" $
       it "signals correct parse error" $
-        property $ \ch s' ->
+        property . forAll (oneof [elements "\n\r", arbitrary]) $ \ch s' ->
           not (isHSpace ch) ==> do
             let (s0, s1) = partition isHSpace s'
                 s = ch : s0 ++ s1

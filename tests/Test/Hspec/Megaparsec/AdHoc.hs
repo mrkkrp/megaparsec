@@ -396,13 +396,17 @@ instance
   arbitrary =
     oneof
       [ TrivialError
-          <$> (getNonNegative <$> arbitrary)
+          <$> offset
           <*> arbitrary
           <*> (E.fromList <$> scaleDown arbitrary),
         FancyError
-          <$> (getNonNegative <$> arbitrary)
+          <$> offset
           <*> (E.fromList <$> scaleDown arbitrary)
       ]
+    where
+      -- Errors at the same offset are merged, which is the interesting
+      -- case, so collisions should be common.
+      offset = choose (0, 3)
 
 instance Arbitrary s => Arbitrary (State s e) where
   arbitrary = do
