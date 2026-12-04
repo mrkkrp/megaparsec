@@ -11,60 +11,37 @@ develop/maintain Megaparsec.
 
 ## Building and testing
 
-The repository is a `cabal` project that consists of two packages:
-`megaparsec` itself, along with its test suite, and `parsers-bench` with
-benchmarks comparing Megaparsec to Attoparsec. To build everything and run
-the tests:
+The repository is a `cabal` project with a single package, `megaparsec`,
+which has a test suite and a benchmark. To build everything and run the
+tests:
 
 ```console
 $ cabal build all
 $ cabal test all
 ```
 
-`cabal.project` enables the `dev` flag of the packages, which turns on
-additional warnings and makes them errors.
-
-## Checking dependent packages
-
-Megaparsec's own tests are usually not enough to gain confidence in
-non-trivial changes. It is wise to also build and test packages that depend
-on Megaparsec against the working copy. For example, to do so with `mmark`,
-unpack its source:
-
-```console
-$ cabal get mmark
-```
-
-and add its directory to `cabal.project.local`:
-
-```cabal
-packages: mmark-*/
-```
-
-Then `cabal test pkg:mmark` will build and test it with the version of
-Megaparsec from the working copy. If the working copy has a major version
-that the package does not accept yet, also add `allow-newer: megaparsec` to
-`cabal.project.local`.
-
-Good targets for this sort of testing are packages that are known to be
-high-quality, well-tested, and non-trivial: `hspec-megaparsec`,
-`parser-combinators-tests`, `cachix`, `cassava-megaparsec`, `cue-sheet`,
-`dhall`, `hledger`, `idris`, `mmark`, `modern-uri`, `replace-megaparsec`,
-`stache`, and `tomland`.
-
-When you introduce a breaking change, some packages may stop compiling.
-Usually it's easy enough to make them compile with the current dev version
-of Megaparsec by editing the unpacked source.
-
 ## Benchmarks
 
-Both `megaparsec` and `parsers-bench` have `bench-speed` and
-`bench-memory` benchmarks:
+The benchmarks are built with [Lynceus][lynceus] and measure both
+allocations and the instructions retired in user space. Both metrics are
+reproducible and much more reliable than measuring time. The current record
+is kept in `bench/bench.record` and checked like a golden test. The whole
+run takes about a second:
 
 ```console
-$ cabal bench pkg:megaparsec
-$ cabal bench pkg:parsers-bench
+$ cabal bench
 ```
+
+A run fails where a benchmark allocates or retires 0.5% more or less than
+the record says, or where all the benchmarks of a group together do 0.05%
+more or less. If the change is intended, write the record again and review
+the change to it like any other:
+
+```console
+$ LYNCEUS_ACCEPT=1 cabal bench
+```
+
+[lynceus]: https://github.com/mrkkrp/lynceus
 
 ## Regenerating the Unicode tables
 
@@ -103,7 +80,7 @@ To release a new version of Megaparsec, follow these steps:
 * Generate the distribution tarball by running:
 
   ```console
-  $ cabal sdist pkg:megaparsec
+  $ cabal sdist
   ```
 
   This will write `megaparsec-X.Y.Z.tar.gz` to `dist-newstyle/sdist/`.
@@ -119,6 +96,6 @@ To release a new version of Megaparsec, follow these steps:
   there:
 
   ```console
-  $ cabal haddock --haddock-for-hackage pkg:megaparsec
+  $ cabal haddock --haddock-for-hackage
   $ cabal upload --documentation --publish dist-newstyle/megaparsec-X.Y.Z-docs.tar.gz
   ```

@@ -154,15 +154,6 @@ Log (Megaparsec)  |       337.8 μs | 1,246,496 |        10,912
 JSON (Attoparsec) |       18.20 μs |   128,368 |         9,032
 JSON (Megaparsec) |       25.45 μs |   203,824 |         9,176
 
-You can run the benchmarks yourself by executing:
-
-```
-$ cabal bench pkg:parsers-bench
-```
-
-More information about benchmarking and development can be found
-[here][hacking].
-
 ## Comparison with other solutions
 
 There are quite a few libraries that can be used for parsing in Haskell.
