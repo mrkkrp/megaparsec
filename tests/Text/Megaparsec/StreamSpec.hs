@@ -1,18 +1,23 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Text.Megaparsec.StreamSpec (spec) where
 
 import Control.Monad
+import Data.Bifunctor (bimap)
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Lazy as BL
-import Data.Char (chr, isControl, isLetter, isSpace)
+import Data.Char (chr, isControl, isSpace)
+import Data.Foldable (toList)
 import qualified Data.List
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Proxy
-import Data.String (IsString)
+import Data.Sequence (Seq)
+import qualified Data.Sequence as Seq
+import Data.String (IsString, fromString)
 import qualified Data.Text as T
 import qualified Data.Text.Lazy as TL
 import Data.Word (Word8)
@@ -26,108 +31,13 @@ import qualified Text.Megaparsec.Unicode as Unicode
 spec :: Spec
 spec = do
   describe "String instance of Stream" $ do
-    describe "tokenToChunk" $
-      it "produces the same result as singleton with tokensToChunk" $
-        property $ \ch ->
-          tokenToChunk sproxy ch === tokensToChunk sproxy [ch]
-    describe "tokensToChunk" $
-      it "list of tokens is isomorphic to chunk" $
-        property $ \ts ->
-          chunkToTokens sproxy (tokensToChunk sproxy ts) === ts
-    describe "chunkToTokens" $
-      it "chunk is isomorphic to list of tokens" $
-        property $ \chk ->
-          tokensToChunk sproxy (chunkToTokens sproxy chk) === chk
-    describe "chunkLength" $
-      it "returns correct length of given chunk" $
-        property $ \chk ->
-          chunkLength sproxy chk === length chk
-    describe "chunkEmpty" $
-      it "only true when chunkLength returns 0" $
-        property $ \chk ->
-          chunkEmpty sproxy chk === (chunkLength sproxy chk <= 0)
-    describe "take1_" $ do
-      context "when input is empty"
-        $ it "returns Nothing"
-        $ take1_ ("" :: String) === Nothing
-      context "when input is not empty" $
-        it "unconses a token" $
-          property $ \s ->
-            not (null s) ==>
-              take1_ (s :: String) === Just (head s, tail s)
-    describe "takeN_" $ do
-      context "requested length is 0" $
-        it "returns Just empty chunk and original stream" $
-          property $ \s ->
-            takeN_ 0 (s :: String) === Just ("", s)
-      context "requested length is greater than 0" $ do
-        context "stream is empty" $
-          it "returns Nothing" $
-            property $ \(Positive n) ->
-              takeN_ n ("" :: String) === Nothing
-        context "stream is not empty" $
-          it "returns a chunk of correct length and rest of the stream" $
-            property $ \(Positive n) s ->
-              not (null s) ==>
-                takeN_ n (s :: String) === Just (splitAt n s)
-    describe "takeWhile_" $
-      it "extracts a chunk that is a prefix consisting of matching tokens" $
-        property $ \s ->
-          takeWhile_ isLetter s === span isLetter s
+    describeStream sproxy id id
     describeShowTokens sproxy quotedCharGen
     describeReachOffset sproxy
     describeReachOffsetNoLine sproxy
 
   describe "ByteString instance of Stream" $ do
-    describe "tokenToChunk" $
-      it "produces the same result as singleton with tokensToChunk" $
-        property $ \ch ->
-          tokenToChunk bproxy ch === tokensToChunk bproxy [ch]
-    describe "tokensToChunk" $
-      it "list of tokens is isomorphic to chunk" $
-        property $ \ts ->
-          chunkToTokens bproxy (tokensToChunk bproxy ts) === ts
-    describe "chunkToTokens" $
-      it "chunk is isomorphic to list of tokens" $
-        property $ \chk ->
-          tokensToChunk bproxy (chunkToTokens bproxy chk) === chk
-    describe "chunkLength" $
-      it "returns correct length of given chunk" $
-        property $ \chk ->
-          chunkLength bproxy chk === B.length chk
-    describe "chunkEmpty" $
-      it "only true when chunkLength returns 0" $
-        property $ \chk ->
-          chunkEmpty bproxy chk === (chunkLength bproxy chk <= 0)
-    describe "take1_" $ do
-      context "when input is empty"
-        $ it "returns Nothing"
-        $ take1_ ("" :: B.ByteString) === Nothing
-      context "when input is not empty" $
-        it "unconses a token" $
-          property $ \s ->
-            not (B.null s) ==>
-              take1_ (s :: B.ByteString) === B.uncons s
-    describe "takeN_" $ do
-      context "requested length is 0" $
-        it "returns Just empty chunk and original stream" $
-          property $ \s ->
-            takeN_ 0 (s :: B.ByteString) === Just ("", s)
-      context "requested length is greater than 0" $ do
-        context "stream is empty" $
-          it "returns Nothing" $
-            property $ \(Positive n) ->
-              takeN_ n ("" :: B.ByteString) === Nothing
-        context "stream is not empty" $
-          it "returns a chunk of correct length and rest of the stream" $
-            property $ \(Positive n) s ->
-              not (B.null s) ==>
-                takeN_ n (s :: B.ByteString) === Just (B.splitAt n s)
-    describe "takeWhile_" $
-      it "extracts a chunk that is a prefix consisting of matching tokens" $
-        property $ \s ->
-          let f = isLetter . chr . fromIntegral
-           in takeWhile_ f s === B.span f s
+    describeStream bproxy B.pack B.unpack
     describeShowTokens bproxy quotedWordGen
     describeReachOffset bproxy
     describeReachOffsetNoLine bproxy
@@ -147,168 +57,132 @@ spec = do
             `shouldBe` (w, 1 + Unicode.charLength (chr (fromIntegral w)))
 
   describe "Lazy ByteString instance of Stream" $ do
-    describe "tokenToChunk" $
-      it "produces the same result as singleton with tokensToChunk" $
-        property $ \ch ->
-          tokenToChunk blproxy ch === tokensToChunk blproxy [ch]
-    describe "tokensToChunk" $
-      it "list of tokens is isomorphic to chunk" $
-        property $ \ts ->
-          chunkToTokens blproxy (tokensToChunk blproxy ts) === ts
-    describe "chunkToTokens" $
-      it "chunk is isomorphic to list of tokens" $
-        property $ \chk ->
-          tokensToChunk blproxy (chunkToTokens blproxy chk) === chk
-    describe "chunkLength" $
-      it "returns correct length of given chunk" $
-        property $ \chk ->
-          chunkLength blproxy chk === fromIntegral (BL.length chk)
-    describe "chunkEmpty" $
-      it "only true when chunkLength returns 0" $
-        property $ \chk ->
-          chunkEmpty blproxy chk === (chunkLength blproxy chk <= 0)
-    describe "take1_" $ do
-      context "when input is empty"
-        $ it "returns Nothing"
-        $ take1_ ("" :: BL.ByteString) === Nothing
-      context "when input is not empty" $
-        it "unconses a token" $
-          property $ \s ->
-            not (BL.null s) ==>
-              take1_ (s :: BL.ByteString) === BL.uncons s
-    describe "takeN_" $ do
-      context "requested length is 0" $
-        it "returns Just empty chunk and original stream" $
-          property $ \s ->
-            takeN_ 0 (s :: BL.ByteString) === Just ("", s)
-      context "requested length is greater than 0" $ do
-        context "stream is empty" $
-          it "returns Nothing" $
-            property $ \(Positive n) ->
-              takeN_ n ("" :: BL.ByteString) === Nothing
-        context "stream is not empty" $
-          it "returns a chunk of correct length and rest of the stream" $
-            property $ \(Positive n) s ->
-              not (BL.null s) ==>
-                takeN_ n (s :: BL.ByteString)
-                  === Just (BL.splitAt (fromIntegral n) s)
-    describe "takeWhile_" $
-      it "extracts a chunk that is a prefix consisting of matching tokens" $
-        property $ \s ->
-          let f = isLetter . chr . fromIntegral
-           in takeWhile_ f s === BL.span f s
+    describeStream blproxy BL.pack BL.unpack
     describeShowTokens blproxy quotedWordGen
     describeReachOffset blproxy
     describeReachOffsetNoLine blproxy
 
   describe "Text instance of Stream" $ do
-    describe "tokenToChunk" $
-      it "produces the same result as singleton with tokensToChunk" $
-        property $ \ch ->
-          tokenToChunk tproxy ch === tokensToChunk tproxy [ch]
-    describe "tokensToChunk" $
-      it "list of tokens is isomorphic to chunk" $
-        property $ \ts ->
-          chunkToTokens tproxy (tokensToChunk tproxy ts) === ts
-    describe "chunkToTokens" $
-      it "chunk is isomorphic to list of tokens" $
-        property $ \chk ->
-          tokensToChunk tproxy (chunkToTokens tproxy chk) === chk
-    describe "chunkLength" $
-      it "returns correct length of given chunk" $
-        property $ \chk ->
-          chunkLength tproxy chk === T.length chk
-    describe "chunkEmpty" $
-      it "only true when chunkLength returns 0" $
-        property $ \chk ->
-          chunkEmpty tproxy chk === (chunkLength tproxy chk <= 0)
-    describe "take1_" $ do
-      context "when input is empty"
-        $ it "returns Nothing"
-        $ take1_ ("" :: T.Text) === Nothing
-      context "when input is not empty" $
-        it "unconses a token" $
-          property $ \s ->
-            not (T.null s) ==>
-              take1_ (s :: T.Text) === T.uncons s
-    describe "takeN_" $ do
-      context "requested length is 0" $
-        it "returns Just empty chunk and original stream" $
-          property $ \s ->
-            takeN_ 0 (s :: T.Text) === Just ("", s)
-      context "requested length is greater than 0" $ do
-        context "stream is empty" $
-          it "returns Nothing" $
-            property $ \(Positive n) ->
-              takeN_ n ("" :: T.Text) === Nothing
-        context "stream is not empty" $
-          it "returns a chunk of correct length and rest of the stream" $
-            property $ \(Positive n) s ->
-              not (T.null s) ==>
-                takeN_ n (s :: T.Text) === Just (T.splitAt n s)
-    describe "takeWhile_" $
-      it "extracts a chunk that is a prefix consisting of matching tokens" $
-        property $ \s ->
-          takeWhile_ isLetter s === T.span isLetter s
+    describeStream tproxy T.pack T.unpack
     describeShowTokens tproxy quotedCharGen
     describeReachOffset tproxy
     describeReachOffsetNoLine tproxy
 
   describe "Lazy Text instance of Stream" $ do
-    describe "tokenToChunk" $
-      it "produces the same result as singleton with tokensToChunk" $
-        property $ \ch ->
-          tokenToChunk tlproxy ch === tokensToChunk tlproxy [ch]
-    describe "tokensToChunk" $
-      it "list of tokens is isomorphic to chunk" $
-        property $ \ts ->
-          chunkToTokens tlproxy (tokensToChunk tlproxy ts) === ts
-    describe "chunkToTokens" $
-      it "chunk is isomorphic to list of tokens" $
-        property $ \chk ->
-          tokensToChunk tlproxy (chunkToTokens tlproxy chk) === chk
-    describe "chunkLength" $
-      it "returns correct length of given chunk" $
-        property $ \chk ->
-          chunkLength tlproxy chk === fromIntegral (TL.length chk)
-    describe "chunkEmpty" $
-      it "only true when chunkLength returns 0" $
-        property $ \chk ->
-          chunkEmpty tlproxy chk === (chunkLength tlproxy chk <= 0)
-    describe "take1_" $ do
-      context "when input is empty"
-        $ it "returns Nothing"
-        $ take1_ ("" :: TL.Text) === Nothing
-      context "when input is not empty" $
-        it "unconses a token" $
-          property $ \s ->
-            not (TL.null s) ==>
-              take1_ (s :: TL.Text) === TL.uncons s
-    describe "takeN_" $ do
-      context "requested length is 0" $
-        it "returns Just empty chunk and original stream" $
-          property $ \s ->
-            takeN_ 0 (s :: TL.Text) === Just ("", s)
-      context "requested length is greater than 0" $ do
-        context "stream is empty" $
-          it "returns Nothing" $
-            property $ \(Positive n) ->
-              takeN_ n ("" :: TL.Text) === Nothing
-        context "stream is not empty" $
-          it "returns a chunk of correct length and rest of the stream" $
-            property $ \(Positive n) s ->
-              not (TL.null s) ==>
-                takeN_ n (s :: TL.Text) === Just (TL.splitAt (fromIntegral n) s)
-    describe "takeWhile_" $
-      it "extracts a chunk that is a prefix consisting of matching tokens" $
-        property $ \s ->
-          takeWhile_ isLetter s === TL.span isLetter s
+    describeStream tlproxy TL.pack TL.unpack
     describeShowTokens tlproxy quotedCharGen
     describeReachOffset tlproxy
     describeReachOffsetNoLine tlproxy
 
+  describe "Seq instance of Stream" $
+    describeStream (Proxy @(Seq Char)) Seq.fromList toList
+
+  describe "ShareInput instances of Stream" $ do
+    describe "ByteString" $
+      describeStream
+        (Proxy @(ShareInput B.ByteString))
+        (ShareInput . B.pack)
+        (B.unpack . unShareInput)
+    describe "Lazy ByteString" $
+      describeStream
+        (Proxy @(ShareInput BL.ByteString))
+        (ShareInput . BL.pack)
+        (BL.unpack . unShareInput)
+    describe "Text" $
+      describeStream
+        (Proxy @(ShareInput T.Text))
+        (ShareInput . T.pack)
+        (T.unpack . unShareInput)
+    describe "Lazy Text" $
+      describeStream
+        (Proxy @(ShareInput TL.Text))
+        (ShareInput . TL.pack)
+        (TL.unpack . unShareInput)
+
+  describe "NoShareInput instances of Stream" $ do
+    describe "ByteString" $
+      describeStream
+        (Proxy @(NoShareInput B.ByteString))
+        (NoShareInput . B.pack)
+        (B.unpack . unNoShareInput)
+    describe "Lazy ByteString" $
+      describeStream
+        (Proxy @(NoShareInput BL.ByteString))
+        (NoShareInput . BL.pack)
+        (BL.unpack . unNoShareInput)
+    describe "Text" $
+      describeStream
+        (Proxy @(NoShareInput T.Text))
+        (NoShareInput . T.pack)
+        (T.unpack . unNoShareInput)
+    describe "Lazy Text" $
+      describeStream
+        (Proxy @(NoShareInput TL.Text))
+        (NoShareInput . TL.pack)
+        (TL.unpack . unNoShareInput)
+
 ----------------------------------------------------------------------------
 -- Helpers
+
+-- | Generic block of tests for the methods of 'Stream', which are checked
+-- against the corresponding operations on lists of tokens.
+describeStream ::
+  forall s.
+  ( Stream s,
+    Arbitrary (Token s),
+    CoArbitrary (Token s),
+    Function (Token s),
+    Show (Token s),
+    Arbitrary (Tokens s),
+    Show (Tokens s)
+  ) =>
+  -- | 'Proxy' that clarifies the type of stream
+  Proxy s ->
+  -- | How to construct a stream from a list of tokens
+  ([Token s] -> s) ->
+  -- | How to convert a stream back to a list of tokens
+  (s -> [Token s]) ->
+  Spec
+describeStream pxy fromTokens toTokens = do
+  describe "tokenToChunk" $
+    it "produces the same result as singleton with tokensToChunk" $
+      property $ \t ->
+        tokenToChunk pxy t === tokensToChunk pxy [t]
+  describe "tokensToChunk" $
+    it "list of tokens is isomorphic to chunk" $
+      property $ \ts ->
+        chunkToTokens pxy (tokensToChunk pxy ts) === ts
+  describe "chunkToTokens" $
+    it "chunk is isomorphic to list of tokens" $
+      property $ \chk ->
+        tokensToChunk pxy (chunkToTokens pxy chk) === chk
+  describe "chunkLength" $
+    it "returns correct length of given chunk" $
+      property $ \chk ->
+        chunkLength pxy chk === length (chunkToTokens pxy chk)
+  describe "chunkEmpty" $
+    it "only true when chunkLength returns 0" $
+      property $ \chk ->
+        chunkEmpty pxy chk === (chunkLength pxy chk <= 0)
+  describe "take1_" $
+    it "unconses a token" $
+      property $ \ts ->
+        fmap (fmap toTokens) (take1_ (fromTokens ts)) === Data.List.uncons ts
+  describe "takeN_" $
+    it "returns a chunk of the requested length and the rest" $
+      property $ \n ts ->
+        fmap (bimap (chunkToTokens pxy) toTokens) (takeN_ n (fromTokens ts))
+          === takeN n ts
+  describe "takeWhile_" $
+    it "extracts a chunk that is a prefix consisting of matching tokens" $
+      property $ \(Fn f) ts ->
+        bimap (chunkToTokens pxy) toTokens (takeWhile_ f (fromTokens ts))
+          === span f ts
+  where
+    takeN n ts
+      | n <= 0 = Just ([], ts)
+      | null ts = Nothing
+      | otherwise = Just (splitAt n ts)
 
 -- | Generic block of tests for the 'showTokens' method.
 describeShowTokens ::
@@ -327,114 +201,8 @@ describeShowTokens pxy quotedTokGen =
   describe "showTokens" $ do
     let f :: Tokens s -> String -> Expectation
         f x y = showTokens pxy (NE.fromList $ chunkToTokens pxy x) `shouldBe` y
-    it
-      "shows CRLF newline correctly"
-      (f "\r\n" "crlf newline")
-    it
-      "shows null byte correctly"
-      (f "\NUL" "null")
-    it
-      "shows start of heading correctly"
-      (f "\SOH" "start of heading")
-    it
-      "shows start of text correctly"
-      (f "\STX" "start of text")
-    it
-      "shows end of text correctly"
-      (f "\ETX" "end of text")
-    it
-      "shows end of transmission correctly"
-      (f "\EOT" "end of transmission")
-    it
-      "shows enquiry correctly"
-      (f "\ENQ" "enquiry")
-    it
-      "shows acknowledge correctly"
-      (f "\ACK" "acknowledge")
-    it
-      "shows bell correctly"
-      (f "\BEL" "bell")
-    it
-      "shows backspace correctly"
-      (f "\BS" "backspace")
-    it
-      "shows tab correctly"
-      (f "\t" "tab")
-    it
-      "shows newline correctly"
-      (f "\n" "newline")
-    it
-      "shows vertical tab correctly"
-      (f "\v" "vertical tab")
-    it
-      "shows form feed correctly"
-      (f "\f" "form feed")
-    it
-      "shows carriage return correctly"
-      (f "\r" "carriage return")
-    it
-      "shows shift out correctly"
-      (f "\SO" "shift out")
-    it
-      "shows shift in correctly"
-      (f "\SI" "shift in")
-    it
-      "shows data link escape correctly"
-      (f "\DLE" "data link escape")
-    it
-      "shows device control one correctly"
-      (f "\DC1" "device control one")
-    it
-      "shows device control two correctly"
-      (f "\DC2" "device control two")
-    it
-      "shows device control three correctly"
-      (f "\DC3" "device control three")
-    it
-      "shows device control four correctly"
-      (f "\DC4" "device control four")
-    it
-      "shows negative acknowledge correctly"
-      (f "\NAK" "negative acknowledge")
-    it
-      "shows synchronous idle correctly"
-      (f "\SYN" "synchronous idle")
-    it
-      "shows end of transmission block correctly"
-      (f "\ETB" "end of transmission block")
-    it
-      "shows cancel correctly"
-      (f "\CAN" "cancel")
-    it
-      "shows end of medium correctly"
-      (f "\EM" "end of medium")
-    it
-      "shows substitute correctly"
-      (f "\SUB" "substitute")
-    it
-      "shows escape correctly"
-      (f "\ESC" "escape")
-    it
-      "shows file separator correctly"
-      (f "\FS" "file separator")
-    it
-      "shows group separator correctly"
-      (f "\GS" "group separator")
-    it
-      "shows record separator correctly"
-      (f "\RS" "record separator")
-    it
-      "shows unit separator correctly"
-      (f "\US" "unit separator")
-    it
-      "shows delete correctly"
-      (f "\DEL" "delete")
-    it
-      "shows space correctly"
-      (f " " "space")
-    it
-      "shows non-breaking space correctly"
-      (f "\160" "non-breaking space")
+    forM_ namedTokens $ \(x, name) ->
+      it ("shows " ++ name ++ " correctly") (f (fromString x) name)
     it "shows other single characters in single quotes" $
       property $
         forAll quotedTokGen $ \x -> do
@@ -447,9 +215,49 @@ describeShowTokens pxy quotedTokGen =
         when (r == "crlf newline") discard
         head r `shouldBe` '\"'
         last r `shouldBe` '\"'
-    it
-      "shows control characters in long strings property"
-      (f "{\n" "\"{<newline>\"")
+    it "shows control characters in longer strings in angle brackets" $
+      f "{\n" "\"{<newline>\""
+
+-- | Tokens that 'showTokens' renders by name.
+namedTokens :: [(String, String)]
+namedTokens =
+  [ ("\r\n", "crlf newline"),
+    ("\NUL", "null"),
+    ("\SOH", "start of heading"),
+    ("\STX", "start of text"),
+    ("\ETX", "end of text"),
+    ("\EOT", "end of transmission"),
+    ("\ENQ", "enquiry"),
+    ("\ACK", "acknowledge"),
+    ("\BEL", "bell"),
+    ("\BS", "backspace"),
+    ("\t", "tab"),
+    ("\n", "newline"),
+    ("\v", "vertical tab"),
+    ("\f", "form feed"),
+    ("\r", "carriage return"),
+    ("\SO", "shift out"),
+    ("\SI", "shift in"),
+    ("\DLE", "data link escape"),
+    ("\DC1", "device control one"),
+    ("\DC2", "device control two"),
+    ("\DC3", "device control three"),
+    ("\DC4", "device control four"),
+    ("\NAK", "negative acknowledge"),
+    ("\SYN", "synchronous idle"),
+    ("\ETB", "end of transmission block"),
+    ("\CAN", "cancel"),
+    ("\EM", "end of medium"),
+    ("\SUB", "substitute"),
+    ("\ESC", "escape"),
+    ("\FS", "file separator"),
+    ("\GS", "group separator"),
+    ("\RS", "record separator"),
+    ("\US", "unit separator"),
+    ("\DEL", "delete"),
+    (" ", "space"),
+    ("\160", "non-breaking space")
+  ]
 
 -- | Generic block of tests for the 'reachOffset' method.
 describeReachOffset ::
@@ -555,7 +363,6 @@ describeReachOffset Proxy =
 describeReachOffsetNoLine ::
   forall s.
   ( TraversableStream s,
-    IsString s,
     Eq s,
     Show s,
     Arbitrary s
@@ -565,47 +372,12 @@ describeReachOffsetNoLine ::
   Spec
 describeReachOffsetNoLine Proxy =
   describe "reachOffsetNoLine" $ do
-    it "returns correct SourcePos (newline)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "\n" :: s
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos (reachOffsetNoLine o pst)
-            SourcePos n l _ = pstateSourcePos pst
-        r `shouldBe` SourcePos n (l <> pos1) pos1
-    it "returns correct SourcePos (tab)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "\t" :: s
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos (reachOffsetNoLine o pst)
-            SourcePos n l c = pstateSourcePos pst
-            w = pstateTabWidth pst
-        r `shouldBe` SourcePos n l (toNextTab w c)
-    it "returns correct SourcePos (zero-width)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "\173" :: s -- soft hyphen
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos (reachOffsetNoLine o pst)
-            SourcePos n l c = pstateSourcePos pst
-        r `shouldBe` SourcePos n l c
-    it "returns correct SourcePos (other)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "a" :: s
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos (reachOffsetNoLine o pst)
-            SourcePos n l c = pstateSourcePos pst
-        r `shouldBe` SourcePos n l (c <> pos1)
+    it "agrees with reachOffset except for the line prefix" $
+      property $ \(pst :: PosState s) (NonNegative d) -> do
+        let o = pstateOffset pst + d
+            pst' = snd (reachOffset o pst)
+        reachOffsetNoLine o pst
+          `shouldBe` pst'{pstateLinePrefix = pstateLinePrefix pst}
     it "works incrementally" $
       property $ \(pst :: PosState s) os' (NonNegative d) -> do
         let os = (+ pstateOffset pst) . getNonNegative <$> os'
