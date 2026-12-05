@@ -202,7 +202,7 @@ error              7709488      12044179  errorBundlePretty Text
 error              7825264      11426088  errorBundlePretty fancy
 error              8417200      10500543  errorBundlePretty lazy ByteString
 error              7614000      11983634  errorBundlePretty lazy Text
-error              6770656      10693000  errorBundlePrettyForGhcPreProcessors
+error              7051856      10991096  errorBundlePrettyForGhcPreProcessors
 error              2807728       4561906  errorBundlePrettyWith
 error               272032       1088037  mapParseError
 error              2928032       9329437  mergeError

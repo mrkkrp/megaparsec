@@ -266,6 +266,14 @@ spec = do
         parseErrorTextPretty (x :: PE)
           `shouldSatisfy` ("\n" `isSuffixOf`)
 
+  describe "errorBundlePrettyForGhcPreProcessors" $
+    it "indents every line of the messages by one space" $ do
+      let pe0 = err 1 (utok 'b' <> etok 'd') :: PE
+          pe1 = errFancy 5 (fancy (ErrorFail "oops")) :: PE
+          pst = initialPosState "foo.hs" ("abc\ngood\n" :: String)
+      errorBundlePrettyForGhcPreProcessors (ParseErrorBundle (pe0 :| [pe1]) pst)
+        `shouldBe` "foo.hs:1:2: unexpected 'b'\n expecting 'd'\nfoo.hs:2:2: oops\n"
+
   describe "displayException" $
     it "produces the same result as parseErrorPretty" $
       property $ \x ->
