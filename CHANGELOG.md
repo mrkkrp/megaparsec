@@ -30,6 +30,11 @@
   its output with a newline. [PR
   626](https://github.com/mrkkrp/megaparsec/pull/626).
 
+* Added `VisualStream` and `TraversableStream` instances for `ShareInput`,
+  `NoShareInput`, and `Seq Char`, so that errors from parsers of these
+  streams can be pretty-printed. [PR
+  630](https://github.com/mrkkrp/megaparsec/pull/630).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
