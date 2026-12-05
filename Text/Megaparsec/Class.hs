@@ -178,7 +178,9 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
   -- | The parser @'tokens' test chk@ parses a chunk of input @chk@ and
   -- returns it. The supplied predicate @test@ is used to check equality of
   -- given and parsed chunks after a candidate chunk of correct length is
-  -- fetched from the stream.
+  -- fetched from the stream. At the end of input the candidate can be
+  -- shorter, and @test@ must reject it, because on success the offset
+  -- always advances by the length of @chk@.
   --
   -- This can be used, for example, to write 'Text.Megaparsec.chunk':
   --
