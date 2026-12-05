@@ -317,6 +317,14 @@ instance Stream (NoShareInput B.ByteString) where
         -- Ditto.
         unSharedResult = B.copy result
      in (unSharedResult, NoShareInput rest)
+  {-# INLINE tokenToChunk #-}
+  {-# INLINE tokensToChunk #-}
+  {-# INLINE chunkToTokens #-}
+  {-# INLINE chunkLength #-}
+  {-# INLINE chunkEmpty #-}
+  {-# INLINE take1_ #-}
+  {-# INLINE takeN_ #-}
+  {-# INLINE takeWhile_ #-}
 
 instance Stream (NoShareInput BL.ByteString) where
   type Token (NoShareInput BL.ByteString) = Word8
@@ -340,6 +348,14 @@ instance Stream (NoShareInput BL.ByteString) where
         -- Ditto.
         unSharedResult = BL.copy result
      in (unSharedResult, NoShareInput rest)
+  {-# INLINE tokenToChunk #-}
+  {-# INLINE tokensToChunk #-}
+  {-# INLINE chunkToTokens #-}
+  {-# INLINE chunkLength #-}
+  {-# INLINE chunkEmpty #-}
+  {-# INLINE take1_ #-}
+  {-# INLINE takeN_ #-}
+  {-# INLINE takeWhile_ #-}
 
 instance Stream (NoShareInput T.Text) where
   type Token (NoShareInput T.Text) = Char
@@ -362,6 +378,14 @@ instance Stream (NoShareInput T.Text) where
     let (result, rest) = T.span p s
         unSharedResult = T.copy result
      in (unSharedResult, NoShareInput rest)
+  {-# INLINE tokenToChunk #-}
+  {-# INLINE tokensToChunk #-}
+  {-# INLINE chunkToTokens #-}
+  {-# INLINE chunkLength #-}
+  {-# INLINE chunkEmpty #-}
+  {-# INLINE take1_ #-}
+  {-# INLINE takeN_ #-}
+  {-# INLINE takeWhile_ #-}
 
 instance Stream (NoShareInput TL.Text) where
   type Token (NoShareInput TL.Text) = Char
@@ -384,6 +408,14 @@ instance Stream (NoShareInput TL.Text) where
     let (result, rest) = TL.span p s
         unSharedResult = tlCopy result
      in (unSharedResult, NoShareInput rest)
+  {-# INLINE tokenToChunk #-}
+  {-# INLINE tokensToChunk #-}
+  {-# INLINE chunkToTokens #-}
+  {-# INLINE chunkLength #-}
+  {-# INLINE chunkEmpty #-}
+  {-# INLINE take1_ #-}
+  {-# INLINE takeN_ #-}
+  {-# INLINE takeWhile_ #-}
 
 -- | Create an independent copy of a TL.Text, akin to BL.copy.
 tlCopy :: TL.Text -> TL.Text

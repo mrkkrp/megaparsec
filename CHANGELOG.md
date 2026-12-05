@@ -20,6 +20,11 @@
   independent of `hspec-megaparsec`. The `megaparsec-tests` package is
   discontinued.
 
+* Added `INLINE` pragmas to the `Stream` instances for `NoShareInput`, as
+  the other instances for `Text` and `ByteString` have had since 9.8.3.
+  Parsers of `NoShareInput` streams allocate up to 82% less. [PR
+  627](https://github.com/mrkkrp/megaparsec/pull/627).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
