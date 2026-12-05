@@ -1,7 +1,10 @@
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE UndecidableInstances #-}
 
 module Text.Megaparsec.StreamSpec (spec) where
 
@@ -10,6 +13,7 @@ import Data.Bifunctor (bimap)
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Lazy as BL
 import Data.Char (chr, isControl, isSpace)
+import Data.Coerce (coerce)
 import Data.Foldable (toList)
 import qualified Data.List
 import Data.List.NonEmpty (NonEmpty (..))
@@ -20,12 +24,15 @@ import qualified Data.Sequence as Seq
 import Data.String (IsString, fromString)
 import qualified Data.Text as T
 import qualified Data.Text.Lazy as TL
+import Data.Void
 import Data.Word (Word8)
 import Test.Hspec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
+import Text.Megaparsec.Error.Builder
+import Text.Megaparsec.State (initialPosState)
 import qualified Text.Megaparsec.Unicode as Unicode
 
 spec :: Spec
@@ -120,6 +127,26 @@ spec = do
         (Proxy @(NoShareInput TL.Text))
         (NoShareInput . TL.pack)
         (TL.unpack . unNoShareInput)
+
+  describe "default methods of TraversableStream" $ do
+    describe "reachOffsetNoLine" $
+      it "is the second component of reachOffset" $
+        property $ \(pst :: PosState String) (NonNegative d) -> do
+          let o = pstateOffset pst + d
+          reachOffsetNoLine o (coerce pst :: PosState ReachOffsetOnly)
+            `shouldBe` coerce (snd (reachOffset o pst))
+    describe "reachOffset" $ do
+      it "returns no line and the result of reachOffsetNoLine" $
+        property $ \(pst :: PosState String) (NonNegative d) -> do
+          let o = pstateOffset pst + d
+          reachOffset o (coerce pst :: PosState ReachOffsetNoLineOnly)
+            `shouldBe` (Nothing, coerce (reachOffsetNoLine o pst))
+      it "makes errorBundlePretty omit the offending line" $ do
+        let s = ReachOffsetNoLineOnly "abc"
+            pe = err 1 (utok 'b' <> etok 'd')
+        errorBundlePretty
+          (ParseErrorBundle (pe :| []) (initialPosState "" s) :: PEB)
+          `shouldBe` "1:2:\nunexpected 'b'\nexpecting 'd'\n"
 
 ----------------------------------------------------------------------------
 -- Helpers
@@ -384,6 +411,26 @@ describeReachOffsetNoLine Proxy =
             o = maximum (pstateOffset pst : os) + d
             pst' = Data.List.foldl' (flip reachOffsetNoLine) pst os
         reachOffsetNoLine o pst `shouldBe` reachOffsetNoLine o pst'
+
+-- | A 'String' whose 'TraversableStream' instance defines only
+-- 'reachOffset'.
+newtype ReachOffsetOnly = ReachOffsetOnly String
+  deriving newtype (Eq, Show, Stream)
+
+instance TraversableStream ReachOffsetOnly where
+  reachOffset o pst = coerce (reachOffset o (coerce pst :: PosState String))
+
+-- | A 'String' whose 'TraversableStream' instance defines only
+-- 'reachOffsetNoLine'.
+newtype ReachOffsetNoLineOnly = ReachOffsetNoLineOnly String
+  deriving newtype (Eq, Show, Stream, VisualStream)
+
+instance TraversableStream ReachOffsetNoLineOnly where
+  reachOffsetNoLine o pst =
+    coerce (reachOffsetNoLine o (coerce pst :: PosState String))
+
+-- | A parse error bundle for 'ReachOffsetNoLineOnly'.
+type PEB = ParseErrorBundle ReachOffsetNoLineOnly Void
 
 -- | Get the next tab position given the tab width and the current column.
 toNextTab ::
