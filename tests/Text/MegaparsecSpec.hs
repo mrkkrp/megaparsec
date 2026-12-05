@@ -41,6 +41,7 @@ import qualified Data.Set as E
 import Data.String
 import qualified Data.Text as T
 import Data.Void
+import System.IO (stdout)
 import Test.Hspec
 import Test.QuickCheck hiding (label)
 import Prelude hiding (concat, span)
@@ -1569,6 +1570,45 @@ spec = do
         property $ \st s -> do
           let p = string s
           runIdentity (runParserT' p st) `shouldBe` emulateStrParsing st s
+
+    describe "parseTest" $ do
+      context "when the parser succeeds"
+        $ it "prints the result"
+        $ captureHandle stdout (parseTest (char 'a' :: Parser Char) "ab")
+          `shouldReturn` "'a'\n"
+      context "when the parser fails"
+        $ it "prints the parse error"
+        $ captureHandle stdout (parseTest (char 'a' :: Parser Char) "b")
+          `shouldReturn` "1:1:\n  |\n1 | b\n  | ^\nunexpected 'b'\nexpecting 'a'\n"
+
+    describe "withParsecT" $ do
+      it "passes results and consumption of the inner parser through" $ do
+        let p :: Parsec Int String Char
+            p = Internal.withParsecT (* 2) (char 'a')
+        let (st, r) = runParser' p (initialState "" "ab")
+        (stateInput st, stateOffset st, r) `shouldBe` ("b", 1, Right 'a')
+        parse (p <|> pure 'z') "" "b" `shouldBe` Right 'z'
+        let q :: Parsec Int String Char
+            q = Internal.withParsecT (* 2) (char 'a' *> char 'b')
+        parse (q <|> pure 'z') "" "ac"
+          `shouldFailWith` err 1 (utok 'c' <> etok 'b')
+      it "maps the parse error of the inner parser" $
+        parse
+          (Internal.withParsecT (* 2) (customFailure 3) :: Parsec Int String ())
+          ""
+          ""
+          `shouldFailWith` errFancy 0 (fancy (ErrorCustom 6))
+      it "maps only the delayed parse errors of the inner parser" $ do
+        let p :: Parsec Int String ()
+            p = do
+              registerFancyFailure (E.singleton (ErrorCustom 1))
+              Internal.withParsecT (* 2) $
+                registerFancyFailure (E.singleton (ErrorCustom 3))
+        either (Just . bundleErrors) (const Nothing) (parse p "" "")
+          `shouldBe` Just
+            ( errFancy 0 (fancy (ErrorCustom 6))
+                NE.:| [errFancy 0 (fancy (ErrorCustom 1))]
+            )
 
   describe "MonadParsec instance of ReaderT" $ do
     describe "try" $

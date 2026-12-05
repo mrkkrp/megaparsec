@@ -68,7 +68,26 @@ spec = do
           TrivialError pos us ps <> FancyError pos xs
             `shouldBe` (FancyError pos xs :: PE)
 
-  -- NOTE 'errorOffset' and 'setErrorOffset' are trivial.
+  describe "mapParseError" $ do
+    it "maps custom components of fancy errors" $
+      mapParseError
+        (* 2)
+        ( FancyError 1 (E.fromList [ErrorCustom 3, ErrorFail "x"]) ::
+            ParseError String Int
+        )
+        `shouldBe` FancyError 1 (E.fromList [ErrorCustom 6, ErrorFail "x"])
+    it "leaves trivial errors unchanged" $
+      property $ \o us ps ->
+        mapParseError (* 2) (TrivialError o us ps :: ParseError String Int)
+          `shouldBe` TrivialError o us ps
+
+  describe "setErrorOffset" $ do
+    it "sets the offset" $
+      property $ \o (e :: PE) ->
+        errorOffset (setErrorOffset o e) === o
+    it "changes nothing else" $
+      property $ \(e :: PE) ->
+        setErrorOffset (errorOffset e) e === e
 
   describe "attachSourcePos" $
     it "attaches the positions correctly" $
@@ -248,6 +267,15 @@ spec = do
               str = mkBundlePE (TL.unpack s) pe'
           mkBundlePE (TL.toStrict s) (retype pe') `shouldBe` str
           mkBundlePE s (retype pe') `shouldBe` str
+
+  describe "errorBundlePrettyWith" $
+    it "passes the line and the position of each error to the formatter" $ do
+      let pe0 = err 1 (utok 'b' <> etok 'd') :: PE
+          pe1 = err 5 (utok 'g' <> etok 'y') :: PE
+          pst = initialPosState "foo.hs" ("abc\ngood\n" :: String)
+          format ml pos _ = sourcePosPretty pos ++ " " ++ show ml ++ "\n"
+      errorBundlePrettyWith format (ParseErrorBundle (pe0 :| [pe1]) pst)
+        `shouldBe` "foo.hs:1:2 Just \"abc\"\nfoo.hs:2:2 Just \"good\"\n"
 
   describe "parseErrorPretty" $ do
     it "shows unknown ParseError correctly" $

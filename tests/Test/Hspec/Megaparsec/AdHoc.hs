@@ -33,6 +33,7 @@ module Test.Hspec.Megaparsec.AdHoc
     failsLeaving,
 
     -- * Other
+    captureHandle,
     nes,
     abcRow,
     rightOrder,
@@ -54,6 +55,7 @@ module Test.Hspec.Megaparsec.AdHoc
   )
 where
 
+import Control.Exception (bracket)
 import Control.Monad (unless)
 import qualified Control.Monad.RWS.Lazy as L
 import qualified Control.Monad.RWS.Strict as S
@@ -74,6 +76,9 @@ import qualified Data.Text as T
 import qualified Data.Text.Lazy as TL
 import Data.Void
 import Data.Word (Word8)
+import GHC.IO.Handle (hDuplicate, hDuplicateTo)
+import System.IO (Handle, hClose, hFlush, readFile')
+import System.IO.Temp (withSystemTempFile)
 import Test.Hspec
 import Test.QuickCheck
 
@@ -273,6 +278,20 @@ failsLeaving ::
 
 ----------------------------------------------------------------------------
 -- Other
+
+-- | Run the action and return what it prints to the given handle.
+captureHandle :: Handle -> IO () -> IO String
+captureHandle h action = do
+  hFlush h
+  withSystemTempFile "megaparsec-tests" $ \tempPath tempHandle -> do
+    bracket (hDuplicate h) restore $ \_ -> do
+      hDuplicateTo tempHandle h
+      action
+      hFlush h
+    hClose tempHandle
+    readFile' tempPath
+  where
+    restore h' = hDuplicateTo h' h >> hClose h'
 
 -- | Make a singleton non-empty list from a value.
 nes :: a -> NonEmpty a
