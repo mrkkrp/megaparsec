@@ -2,7 +2,6 @@ module Text.Megaparsec.CharSpec (spec) where
 
 import Control.Applicative (empty)
 import Control.Monad
-import qualified Data.CaseInsensitive as CI
 import Data.Char
 import Data.List (isPrefixOf, nub, partition)
 import Test.Hspec
@@ -259,6 +258,12 @@ spec = do
           prs (char' ch) st `shouldParse` toTitle ch
           prs' (char' ch) sl `succeedsLeaving` s
           prs' (char' ch) su `succeedsLeaving` s
+          prs' (char' ch) st `succeedsLeaving` s
+      it "matches every case variant of a character in both directions" $
+        forM_ casedChars $ \ch ->
+          forM_ [toLower ch, toUpper ch, toTitle ch] $ \ch' -> do
+            prs (char' ch) [ch'] `shouldParse` ch'
+            prs (char' ch') [ch] `shouldParse` ch
       context "when the character is not upper or lower" $
         -- See https://ghc.haskell.org/trac/ghc/ticket/14589
         it "matches it against a form obtained via one of the conversion functions" $
@@ -313,8 +318,6 @@ spec = do
         property $ \str s ->
           forAll (fuzzyCase str) $ \str' -> do
             let s' = str' ++ s
-            -- Rare tricky cases we don't want to deal with.
-            when (CI.mk str /= CI.mk str') discard
             prs (string' str) s' `shouldParse` str'
             prs' (string' str) s' `succeedsLeaving` s
     context "when stream is not prefixed with given string" $
@@ -323,6 +326,17 @@ spec = do
           not (str `isPrefixOfI` s) ==> do
             let us = take (length str) s
             prs (string' str) s `shouldFailWith` err 0 (utoks us <> etoks str)
+    it "matches characters one at a time in the same way as char'" $
+      forM_ casedChars $ \ch ->
+        forM_ [toLower ch, toUpper ch, toTitle ch] $ \ch' -> do
+          prs (string' [ch]) [ch'] `shouldParse` [ch']
+          prs (string' [ch']) [ch] `shouldParse` [ch]
+    context "when a character folds to several characters" $
+      it "does not match them" $ do
+        prs (string' "ss") "\223"
+          `shouldFailWith` err 0 (utoks "\223" <> etoks "ss")
+        prs (string' "\223") "ss"
+          `shouldFailWith` err 0 (utoks "s" <> etoks "\223")
 
 ----------------------------------------------------------------------------
 -- Helpers
@@ -387,14 +401,17 @@ fuzzyCase s = zipWith f s <$> vector (length s)
 isPrefixOfI :: String -> String -> Bool
 isPrefixOfI [] _ = True
 isPrefixOfI _ [] = False
-isPrefixOfI (x : xs) (y : ys) = x `casei` y && isPrefixOf xs ys
+isPrefixOfI (x : xs) (y : ys) = x `casei` y && isPrefixOfI xs ys
 
 -- | Case-insensitive equality test for characters.
 casei :: Char -> Char -> Bool
-casei x y =
-  x == toLower y
-    || x == toUpper y
-    || x == toTitle y
+casei x y = toLower (toUpper x) == toLower (toUpper y)
+
+-- | Characters that 'toLower', 'toUpper', or 'toTitle' change.
+casedChars :: [Char]
+casedChars = filter isCased [minBound .. maxBound]
+  where
+    isCased x = any (/= x) [toLower x, toUpper x, toTitle x]
 
 -- | Is it a horizontal space character?
 isHSpace :: Char -> Bool

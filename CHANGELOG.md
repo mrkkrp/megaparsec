@@ -35,6 +35,20 @@
   streams can be pretty-printed. [PR
   630](https://github.com/mrkkrp/megaparsec/pull/630).
 
+* `char'` and `string'` of `Text.Megaparsec.Char`, and so `symbol'` of
+  `Text.Megaparsec.Char.Lexer`, now consider two characters equal when
+  `toLower . toUpper` maps them to the same character. Previously `char'`
+  was not symmetric: `char'` of the Kelvin sign accepted `'k'`, but `char'
+  'k'` rejected the Kelvin sign. `string'` used full case folding, so
+  `string' "ss"` matched `"ß"` but not `"ßx"`, and reported a wrong offset
+  when it did match. `char'` is now up to 5 times faster. [PR
+  628](https://github.com/mrkkrp/megaparsec/pull/628).
+
+* `string'` and `symbol'` now require `Token s ~ Char` in the `Char`
+  modules and `Token s ~ Word8` in the `Byte` modules instead of `FoldCase
+  (Tokens s)`. Megaparsec no longer depends on `case-insensitive`. [PR
+  628](https://github.com/mrkkrp/megaparsec/pull/628).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

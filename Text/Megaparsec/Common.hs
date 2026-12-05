@@ -1,5 +1,6 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE Safe #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 
 -- |
 -- Module      :  Text.Megaparsec.Common
@@ -16,12 +17,11 @@
 -- @since 7.0.0
 module Text.Megaparsec.Common
   ( string,
-    string',
+    stringBy,
   )
 where
 
-import qualified Data.CaseInsensitive as CI
-import Data.Function (on)
+import Data.Proxy
 
 import Text.Megaparsec
 
@@ -30,14 +30,19 @@ string :: MonadParsec e s m => Tokens s -> m (Tokens s)
 string = chunk
 {-# INLINE string #-}
 
--- | The same as 'string', but case-insensitive. On success returns the
--- string cased as the parsed input.
---
--- >>> parseTest (string' "foobar") "foObAr"
--- "foObAr"
-string' ::
-  (MonadParsec e s m, CI.FoldCase (Tokens s)) =>
+-- | A version of 'string' that compares tokens after mapping them with the
+-- given function.
+stringBy ::
+  forall e s m.
+  MonadParsec e s m =>
+  (Token s -> Token s) ->
   Tokens s ->
   m (Tokens s)
-string' = tokens ((==) `on` CI.mk)
-{-# INLINE string' #-}
+stringBy f tts = tokens (const matches) tts
+  where
+    pxy = Proxy :: Proxy s
+    expected = f <$> chunkToTokens pxy tts
+    matches x = foldr g null (chunkToTokens pxy x) expected
+    g t k (e : es) = f t == e && k es
+    g _ _ [] = False
+{-# INLINE stringBy #-}

@@ -19,11 +19,8 @@ module Text.Megaparsec.Lexer
     space,
     lexeme,
     symbol,
-    symbol',
   )
 where
-
-import qualified Data.CaseInsensitive as CI
 
 import Text.Megaparsec
 import Text.Megaparsec.Common
@@ -111,15 +108,3 @@ symbol ::
   m (Tokens s)
 symbol spc = lexeme spc . string
 {-# INLINEABLE symbol #-}
-
--- | A case-insensitive version of 'symbol'. This may be helpful if you're
--- working with case-insensitive languages.
-symbol' ::
-  (MonadParsec e s m, CI.FoldCase (Tokens s)) =>
-  -- | How to consume white space after the lexeme
-  m () ->
-  -- | Symbol to parse (case-insensitive)
-  Tokens s ->
-  m (Tokens s)
-symbol' spc = lexeme spc . string'
-{-# INLINEABLE symbol' #-}
