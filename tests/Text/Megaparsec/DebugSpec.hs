@@ -101,6 +101,20 @@ spec = around_ (void . captureHandle stderr) $ do
           "empty> IN: \"abc\"\nempty> MATCH (EERR): <EMPTY>\nempty> ERROR:\nempty> offset=0:\nempty> unknown parse error\n\n"
         grs p s (`shouldFailWith` err 0 mempty)
         grs' p s (`failsLeaving` s)
+    context "when the stream is long" $
+      it "shows only its beginning" $ do
+        let as = replicate 39 'a'
+        shouldStderr
+          (dbg "many" (many (char 'a')))
+          (replicate 50 'a')
+          ( "many> IN: \""
+              ++ as
+              ++ " <…>\nmany> MATCH (COK): \""
+              ++ as
+              ++ " <…>\nmany> VALUE: \""
+              ++ replicate 50 'a'
+              ++ "\"\nmany> HINTS: ['a']\n\n"
+          )
     context "with dbg'"
       $ it "does not show the value"
       $ shouldStderr

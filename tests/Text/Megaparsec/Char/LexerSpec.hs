@@ -67,14 +67,21 @@ spec = do
       prs p s `shouldFailWith` err (length s) (elabel "character")
       prs' p s `failsLeaving` ""
 
-  describe "skipBlockComment" $
+  describe "skipBlockComment" $ do
     it "skips a simple block comment" $ do
       let p = skipBlockComment "/*" "*/"
           s = "/* here we go */foo!"
       prs p s `shouldParse` ()
       prs' p s `succeedsLeaving` "foo!"
+    it "fails on an unclosed comment" $
+      prs (skipBlockComment "/*" "*/") "/* abc"
+        `shouldFailWith` err 6 (ueof <> etoks "*/")
 
-  describe "skipBlockCommentNested" $
+  describe "skipBlockCommentNested" $ do
+    context "when the comment is not closed"
+      $ it "signals correct parse error"
+      $ prs (skipBlockCommentNested "/*" "*/") "/* a /* b */ c"
+        `shouldFailWith` err 14 (ueof <> etoks "*/" <> etoks "/*")
     context "when it runs into nested block comments" $
       it "parses them all right" $ do
         let p =
