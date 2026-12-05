@@ -1,4 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
 
 module Text.Megaparsec.ErrorSpec (spec) where
 
@@ -8,6 +11,7 @@ import Data.Functor.Identity
 import Data.List (isInfixOf, isSuffixOf, sort)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.Set as E
+import qualified Data.Text.Lazy as TL
 import Data.Void
 import Test.Hspec
 import Test.QuickCheck
@@ -230,6 +234,20 @@ spec = do
           bundle = ParseErrorBundle (pe0 :| [pe1]) (initialPosState "" s)
       errorBundlePretty bundle
         `shouldBe` "1:3:\n  |\n1 | something\n  |   ^\nunexpected 'm'\nexpecting 'x'\n\n2:1:\n  |\n2 | good\n  | ^\nunexpected 'g'\nexpecting 'y'\n"
+    it "shows failures from fail" $
+      mkBundlePE ("abc" :: String) (errFancy 1 (fancy (ErrorFail "oops")) :: PE)
+        `shouldBe` "1:2:\n  |\n1 | abc\n  |  ^\noops\n"
+    it "shows indentation errors" $ do
+      let pe = errFancy 1 (fancy (ErrorIndentation GT pos1 (mkPos 2))) :: PE
+      mkBundlePE ("abc" :: String) pe
+        `shouldBe` "1:2:\n  |\n1 | abc\n  |  ^\nincorrect indentation (got 2, should be greater than 1)\n"
+    it "shows strict and lazy Text the same way as String" $
+      property $ \s (pe :: PE) ->
+        forAll (choose (0, TL.length s)) $ \o -> do
+          let pe' = setErrorOffset (fromIntegral o) pe
+              str = mkBundlePE (TL.unpack s) pe'
+          mkBundlePE (TL.toStrict s) (retype pe') `shouldBe` str
+          mkBundlePE s (retype pe') `shouldBe` str
 
   describe "parseErrorPretty" $ do
     it "shows unknown ParseError correctly" $
@@ -298,6 +316,11 @@ contains g r e = property (all f (g e))
   where
     rendered = parseErrorPretty e
     f x = r x `isInfixOf` rendered
+
+-- | Change the type of stream of a parse error between streams of 'Char'.
+retype :: Token s ~ Char => PE -> ParseError s Void
+retype (TrivialError o us ps) = TrivialError o us ps
+retype (FancyError o xs) = FancyError o xs
 
 -- | Render a parse error in the given input with 'errorBundlePretty'.
 mkBundlePE ::
