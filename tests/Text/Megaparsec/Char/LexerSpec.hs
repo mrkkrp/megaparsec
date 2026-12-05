@@ -7,7 +7,6 @@
 module Text.Megaparsec.Char.LexerSpec (spec) where
 
 import Control.Monad
-import qualified Data.CaseInsensitive as CI
 import Data.Char hiding (ord)
 import Data.List (isInfixOf)
 import Data.Maybe
@@ -49,8 +48,6 @@ spec = do
             let p = symbol' scn y'
                 y' = toUpper <$> y
                 y = takeWhile (not . isSpace) s
-            -- Rare tricky cases we don't want to deal with.
-            when (CI.mk y' /= CI.mk y) discard
             prs p s `shouldParse` y
             prs' p s `succeedsLeaving` ""
 

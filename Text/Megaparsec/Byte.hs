@@ -218,6 +218,25 @@ char' c =
 {-# INLINE char' #-}
 
 ----------------------------------------------------------------------------
+-- Sequence of bytes
+
+-- | The same as 'string', but case-insensitive in the same way as 'char''.
+-- On success returns the string cased as the parsed input.
+--
+-- >>> parseTest (string' "foobar") "foObAr"
+-- "foObAr"
+--
+-- __Note__: the type signature of the function was changed in version
+-- /10.0.0/.
+string' ::
+  forall e s m.
+  (MonadParsec e s m, Token s ~ Word8) =>
+  Tokens s ->
+  m (Tokens s)
+string' = stringBy toLower
+{-# INLINE string' #-}
+
+----------------------------------------------------------------------------
 -- Helpers
 
 -- | 'Word8'-specialized version of 'Data.Char.isSpace'.

@@ -64,6 +64,7 @@ import Control.Applicative
 import Data.Char
 import Data.Functor (void)
 import Data.Proxy
+import qualified Data.Set as E
 
 import Text.Megaparsec
 import Text.Megaparsec.Common
@@ -293,8 +294,9 @@ char :: (MonadParsec e s m, Token s ~ Char) => Token s -> m (Token s)
 char = single
 {-# INLINE char #-}
 
--- | The same as 'char' but case-insensitive. This parser returns the
--- actually parsed character preserving its case.
+-- | The same as 'char' but case-insensitive: two characters match when
+-- @'toLower' . 'toUpper'@ maps them to the same character. This parser
+-- returns the actually parsed character preserving its case.
 --
 -- >>> parseTest (char' 'e') "E"
 -- 'E'
@@ -303,16 +305,43 @@ char = single
 -- unexpected 'G'
 -- expecting 'E' or 'e'
 char' :: (MonadParsec e s m, Token s ~ Char) => Token s -> m (Token s)
-char' c =
-  choice
-    [ char (toLower c),
-      char (toUpper c),
-      char (toTitle c)
-    ]
+char' c = token test expected
+  where
+    c' = foldCase c
+    test x = if foldCase x == c' then Just x else Nothing
+    expected =
+      E.fromList (Tokens . pure <$> [toLower c, toUpper c, toTitle c])
 {-# INLINE char' #-}
 
 ----------------------------------------------------------------------------
+-- Sequence of characters
+
+-- | The same as 'string', but case-insensitive in the same way as 'char''.
+-- On success returns the string cased as the parsed input.
+--
+-- >>> parseTest (string' "foobar") "foObAr"
+-- "foObAr"
+--
+-- __Note__: the type signature of the function was changed in version
+-- /10.0.0/.
+string' ::
+  forall e s m.
+  (MonadParsec e s m, Token s ~ Char) =>
+  Tokens s ->
+  m (Tokens s)
+string' = stringBy foldCase
+{-# INLINE string' #-}
+
+----------------------------------------------------------------------------
 -- Helpers
+
+-- | Map a character to the one that represents its case-insensitive class.
+foldCase :: Char -> Char
+foldCase x
+  | isAsciiUpper x = chr (ord x + 32)
+  | isAscii x = x
+  | otherwise = toLower (toUpper x)
+{-# INLINE foldCase #-}
 
 -- | Is it a horizontal space character?
 isHSpace :: Char -> Bool

@@ -87,6 +87,21 @@ import Text.Megaparsec.Lexer
 ----------------------------------------------------------------------------
 -- White space
 
+-- | A case-insensitive version of 'symbol'. This may be helpful if you're
+-- working with case-insensitive languages.
+--
+-- __Note__: the type signature of the function was changed in version
+-- /10.0.0/.
+symbol' ::
+  (MonadParsec e s m, Token s ~ Char) =>
+  -- | How to consume white space after the lexeme
+  m () ->
+  -- | Symbol to parse (case-insensitive)
+  Tokens s ->
+  m (Tokens s)
+symbol' spc = lexeme spc . C.string'
+{-# INLINEABLE symbol' #-}
+
 -- | Given a comment prefix, this function returns a parser that skips line
 -- comments. Note that it stops just before the newline character but
 -- doesn't consume the newline. The newline is supposed to be either consumed

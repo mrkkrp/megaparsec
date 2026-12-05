@@ -38,7 +38,7 @@ byte                 20488        153599  space
 byte                110488        184315  space1
 byte                160408        246681  spaceChar
 byte                160392        288424  string
-byte                479960       1584257  string'
+byte                560376       1202281  string'
 byte                160488        275349  tab
 byte                160408        655036  upperChar
 byte-binary        1344592        939638  ByteString int16be
@@ -86,12 +86,12 @@ byte-lexer         3476760       3197502  space block comment
 byte-lexer         1651920       1203575  space line comment
 byte-lexer         6888536       5349617  space nested comment
 byte-lexer         4500264       3068958  symbol
-byte-lexer         4738096       4032210  symbol'
+byte-lexer         5058504       4266947  symbol'
 char                480216       1017239  alphaNumChar
 char                480408        424510  asciiChar
 char                480408        474516  binDigitChar
 char                480424        434513  char
-char               4841488       3377881  char'
+char                480448        651694  char'
 char                480216        990691  charCategory
 char                480408        899495  controlChar
 char                400376       1492423  crlf
@@ -114,7 +114,7 @@ char                506992       1166742  space
 char                520328       1242033  space1
 char                480216        815526  spaceChar
 char                267016       1058260  string
-char                791408       2995246  string'
+char               1146952       2249879  string'
 char                480264        959522  symbolChar
 char                480424        434513  tab
 char                480216        955717  upperChar
@@ -122,7 +122,7 @@ char-lexer          900632       2509392  binary
 char-lexer         4404912       7394898  charLiteral
 char-lexer          960632       2619185  decimal
 char-lexer         1868152       2340437  decimal Integer
-char-lexer         3265208       5367209  float
+char-lexer         2917128       5360284  float
 char-lexer          907208       2506752  hexadecimal
 char-lexer         1120424        848197  incorrectIndent
 char-lexer         8689152      12563089  indentBlock many
@@ -134,7 +134,7 @@ char-lexer         4384120       5755608  lexeme
 char-lexer         4019840       5431714  lineFold
 char-lexer         4385440       5722773  nonIndented
 char-lexer          960632       2619185  octal
-char-lexer         2898520       3607335  scientific
+char-lexer         2746216       3596775  scientific
 char-lexer         3804336       4392600  signed
 char-lexer         4338640       7220165  skipBlockComment
 char-lexer         7909584      11072712  skipBlockCommentNested
@@ -144,7 +144,7 @@ char-lexer         4844152       7360591  space block comment
 char-lexer         2157952       2846036  space line comment
 char-lexer         7707640      10482147  space nested comment
 char-lexer         5080184       6364655  symbol
-char-lexer         5471256       7781100  symbol'
+char-lexer         6017992       8161849  symbol'
 combinator         1280304       1150756  between
 combinator        16387960       9325599  choice
 combinator         2800384       2344900  count
@@ -294,8 +294,8 @@ primitive          3360648       2790847  withRecovery consumed
 primitive          3264104       3346588  withRecovery error
 primitive          4000576       2424570  withRecovery failure
 program            9732784       9143085  CSV
-program           13296480      15864513  JSON
-program           14535104      17684990  JSON failure
+program           13056480      15756560  JSON
+program           14294592      17576845  JSON failure
 program           21094448      25191434  expressions
 program           10401976      13803216  indentation
 program           10804408      14416249  indentation failure
