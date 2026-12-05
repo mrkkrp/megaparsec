@@ -74,21 +74,31 @@ spec = do
   describe "tab" $
     checkStrLit "tab" "\t" (tokenToChunk bproxy <$> tab)
 
-  describe "space" $
+  describe "space" $ do
     it "consumes space up to first non-space character" $
       property $ \s' -> do
         let (s0, s1) = B.partition isSpace s'
             s = s0 <> s1
         prs space s `shouldParse` ()
         prs' space s `succeedsLeaving` s1
+    it "leaves a hint where it stops" $
+      property $ \s' -> do
+        let (s0, s1) = B.partition isSpace s'
+        prs (space <* empty) (s0 <> s1)
+          `shouldFailWith` err (B.length s0) (elabel "white space")
 
-  describe "hspace" $
+  describe "hspace" $ do
     it "consumes space up to first non-space character" $
       property $ \s' -> do
         let (s0, s1) = B.partition isHSpace s'
             s = s0 <> s1
         prs hspace s `shouldParse` ()
         prs' hspace s `succeedsLeaving` s1
+    it "leaves a hint where it stops" $
+      property $ \s' -> do
+        let (s0, s1) = B.partition isHSpace s'
+        prs (hspace <* empty) (s0 <> s1)
+          `shouldFailWith` err (B.length s0) (elabel "white space")
 
   describe "space1" $ do
     context "when stream does not start with a space character" $

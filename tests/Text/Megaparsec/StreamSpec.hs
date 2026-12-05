@@ -4,6 +4,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 module Text.Megaparsec.StreamSpec (spec) where
@@ -127,6 +128,12 @@ spec = do
         (Proxy @(NoShareInput TL.Text))
         (NoShareInput . TL.fromChunks . fmap T.pack . chunked)
         (TL.unpack . unNoShareInput)
+
+  describe "default methods of Stream" $
+    describeStream
+      (Proxy @MinimalStream)
+      MinimalStream
+      (\(MinimalStream s) -> s)
 
   describe "default methods of TraversableStream" $ do
     describe "reachOffsetNoLine" $
@@ -419,6 +426,20 @@ chunked = go 1
   where
     go _ [] = []
     go n xs = take n xs : go (n `mod` 3 + 1) (drop n xs)
+
+-- | A 'String' whose 'Stream' instance defines only the methods that have
+-- no default implementation.
+newtype MinimalStream = MinimalStream String
+
+instance Stream MinimalStream where
+  type Token MinimalStream = Char
+  type Tokens MinimalStream = String
+  tokensToChunk Proxy = id
+  chunkToTokens Proxy = id
+  chunkLength Proxy = length
+  take1_ (MinimalStream s) = coerce (take1_ s)
+  takeN_ n (MinimalStream s) = coerce (takeN_ n s)
+  takeWhile_ f (MinimalStream s) = coerce (takeWhile_ f s)
 
 -- | A 'String' whose 'TraversableStream' instance defines only
 -- 'reachOffset'.
