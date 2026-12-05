@@ -28,7 +28,7 @@ import qualified Control.Monad.State.Lazy as L
 import qualified Control.Monad.State.Strict as S
 import Control.Monad.Trans.Accum (Accum, evalAccum)
 import Control.Monad.Trans.Except (Except, runExcept)
-import Control.Monad.Writer.Class (MonadWriter, censor, tell)
+import Control.Monad.Writer.Class (MonadWriter, censor, listen, pass, tell)
 import qualified Control.Monad.Writer.Lazy as L
 import qualified Control.Monad.Writer.Strict as S
 import Data.Char (isLetter, toUpper)
@@ -421,6 +421,71 @@ spec = do
             let p :: ParsecT Void String (L.State Integer) ()
                 p = optional (char a) *> L.put n' <* hidden eof
             L.evalState (runParserT p "" [b]) n
+              `shouldFailWith` err 0 (utok b <> etok a)
+
+  describe "ParsecT MonadWriter instance" $ do
+    describe "tell" $ do
+      it "appends to the log" $
+        property $ \w w' -> do
+          let p :: ParsecT Void String (L.Writer [Integer]) ()
+              p = tell w *> tell w'
+          L.runWriter (runParserT p "" "") `shouldBe` (Right (), w ++ w')
+      it "preserves hints" $
+        property $ \a b (w :: [Integer]) ->
+          a /= b ==> do
+            let p :: ParsecT Void String (L.Writer [Integer]) ()
+                p = optional (char a) *> tell w <* hidden eof
+            fst (L.runWriter (runParserT p "" [b]))
+              `shouldFailWith` err 0 (utok b <> etok a)
+
+    describe "listen" $ do
+      it "returns the log of the inner parser" $
+        property $ \a w w' -> do
+          let p :: ParsecT Void String (L.Writer [Integer]) (Char, [Integer])
+              p = tell w *> listen (tell w' *> char a)
+          L.runWriter (runParserT p "" [a])
+            `shouldBe` (Right (a, w'), w ++ w')
+      it "reports parse errors of the inner parser" $
+        property $ \a b c ->
+          b /= c ==> do
+            let p :: ParsecT Void String (L.Writer [Integer]) (Char, [Integer])
+                p = listen (char a *> char b)
+            fst (L.runWriter (runParserT p "" [a, c]))
+              `shouldFailWith` err 1 (utok c <> etok b)
+      it "preserves hints" $
+        property $ \a b ->
+          a /= b ==> do
+            let p ::
+                  ParsecT
+                    Void
+                    String
+                    (L.Writer [Integer])
+                    (Maybe Char, [Integer])
+                p = listen (optional (char a)) <* hidden eof
+            fst (L.runWriter (runParserT p "" [b]))
+              `shouldFailWith` err 0 (utok b <> etok a)
+
+    describe "pass" $ do
+      it "applies the function to the log of the inner parser" $
+        property $ \a w w' -> do
+          let p :: ParsecT Void String (L.Writer [Integer]) Char
+              p = tell w *> pass ((,reverse) <$> (tell w' *> char a))
+          L.runWriter (runParserT p "" [a])
+            `shouldBe` (Right a, w ++ reverse w')
+      it "leaves the log alone when the inner parser fails" $
+        property $ \a b c w ->
+          b /= c ==> do
+            let p :: ParsecT Void String (L.Writer [Integer]) Char
+                p = pass ((,reverse) <$> (tell w *> char a *> char b))
+                (r, w') = L.runWriter (runParserT p "" [a, c])
+            r `shouldFailWith` err 1 (utok c <> etok b)
+            w' `shouldBe` w
+      it "preserves hints" $
+        property $ \a b ->
+          a /= b ==> do
+            let p :: ParsecT Void String (L.Writer [Integer]) (Maybe Char)
+                p = pass ((,id) <$> optional (char a)) <* hidden eof
+            fst (L.runWriter (runParserT p "" [b]))
               `shouldFailWith` err 0 (utok b <> etok a)
 
   describe "ParsecT MonadAccum instance" $ do
