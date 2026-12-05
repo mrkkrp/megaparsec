@@ -16,7 +16,7 @@ import Control.Monad (ap, forM_, guard, unless, void, when)
 import Control.Monad.Accum (accum, add, look)
 import Control.Monad.Cont (Cont, callCC, runCont)
 import Control.Monad.Except (catchError, throwError)
-import Control.Monad.Fix (MonadFix)
+import Control.Monad.Fix (MonadFix, mfix)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Identity (runIdentity)
 import Control.Monad.RWS.Class (MonadRWS)
@@ -36,6 +36,7 @@ import Data.Foldable (asum)
 import Data.List (isPrefixOf)
 import qualified Data.List as DL
 import qualified Data.List.NonEmpty as NE
+import Data.Maybe (fromMaybe)
 import Data.Semigroup
 import qualified Data.Set as E
 import Data.String
@@ -543,6 +544,14 @@ spec = do
               p = callCC $ \e -> when (a > b) (e a) >> return b
           runCont (runParserT p "" "") id `shouldBe` Right (max a b)
 
+  describe "parse errors in operations of the underlying monad" $ do
+    describe "catchError" $
+      describeLifted (`catchError` absurd) (either absurd id . runExcept)
+    describe "callCC" $
+      describeLifted (\p -> callCC (const p)) (`runCont` id)
+    describe "mfix" $
+      describeLifted (\p -> mfix (const p)) runIdentity
+
   describe "ParsecT MonadError instance" $ do
     describe "throwError" $
       it "throws the error" $
@@ -627,6 +636,13 @@ spec = do
                       label lbl (optional (char a) *> optional (char b))
                         <* empty
                 grs p "" (`shouldFailWith` err 0 (elabel lbl))
+      context "when inner parser fails with a fancy error" $
+        it "reports the error without modification" $
+          property $ \lbl msg ->
+            not (null lbl) ==> do
+              let p :: MonadParsec Void String m => m ()
+                  p = label lbl (fancyFailure (E.singleton (ErrorFail msg)))
+              grs p "" (`shouldFailWith` errFancy 0 (fancy (ErrorFail msg)))
     describe "hidden" $ do
       context "when inner parser succeeds consuming input" $ do
         context "inner parser does not produce any hints" $
@@ -1323,7 +1339,7 @@ spec = do
               grs p s (`shouldFailWith` pe)
               grs' p s (`failsLeaving` drop n s)
 
-    describe "mkParsec" $
+    describe "mkParsec" $ do
       it "enables defining new primitives" $ do
         -- This example lifts breakOn from text, although in order to reuse
         -- the machinery that we have here it parses String, hence
@@ -1341,7 +1357,27 @@ spec = do
                         else Internal.Consumed
                     )
                     (Internal.OK mempty (T.unpack pre))
-        prs (breakOn "x") "abxcd" `shouldParse` "ab"
+            p :: MonadParsec Void String m => m String
+            p = breakOn "x"
+        grs p "abxcd" (`shouldParse` "ab")
+        grs' p "abxcd" (`succeedsLeaving` "xcd")
+      it "respects the consumption that the primitive reports" $ do
+        let reply ::
+              MonadParsec Void String m =>
+              Internal.Consumption ->
+              Internal.Result String Void Char ->
+              m Char
+            reply c result = mkParsec $ \st -> Internal.Reply st c result
+            failed = Internal.Error (err 0 mempty)
+            p, q, r :: MonadParsec Void String m => m Char
+            p = (reply Internal.NotConsumed failed <|> pure 'z') <* eof
+            q = reply Internal.Consumed failed <|> pure 'z'
+            r =
+              (reply Internal.NotConsumed (Internal.OK mempty 'x') *> empty)
+                <|> pure 'z'
+        grs p "" (`shouldParse` 'z')
+        grs q "" (`shouldFailWith` err 0 mempty)
+        grs r "" (`shouldParse` 'z')
 
   describe "signaling parse errors" $ do
     describe "failure" $
@@ -1770,6 +1806,30 @@ altBranch :: AltBranch -> Parser Char
 altBranch = \case
   AltAt c -> char c
   AltAhead c -> try (char 'a' >> char c)
+
+-- | Tests of how an operation of the underlying monad that runs a parser
+-- reports its parse errors.
+describeLifted ::
+  Monad m =>
+  -- | The operation
+  (ParsecT Void String m Char -> ParsecT Void String m Char) ->
+  -- | How to run the underlying monad
+  (m (Either (ParseErrorBundle String Void) Char) -> Either (ParseErrorBundle String Void) Char) ->
+  Spec
+describeLifted f run = do
+  it "keeps the next alternative from running after consuming input" $
+    run (runParserT (f (char 'a' *> char 'b') <|> pure 'z') "" "ac")
+      `shouldFailWith` err 1 (utok 'c' <> etok 'b')
+  it "lets the next alternative run without consuming input" $
+    run (runParserT (f (char 'a') <|> char 'b') "" "b") `shouldParse` 'b'
+  it "preserves hints" $
+    run
+      ( runParserT
+          (f (fromMaybe 'z' <$> optional (char 'a')) <* hidden eof)
+          ""
+          "b"
+      )
+      `shouldFailWith` err 0 (utok 'b' <> etok 'a')
 
 -- | Tests of the 'MonadParsec' instance of a state monad transformer.
 describeStateT ::
