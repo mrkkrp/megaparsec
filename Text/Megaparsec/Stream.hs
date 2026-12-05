@@ -8,6 +8,7 @@
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 -- |
@@ -543,6 +544,33 @@ instance VisualStream TL.Text where
   showTokens Proxy = stringPretty
   tokensLength Proxy = Unicode.stringLength
 
+-- | @since 10.0.0
+instance VisualStream (S.Seq Char) where
+  showTokens Proxy = stringPretty
+  tokensLength Proxy = Unicode.stringLength
+
+-- | @since 10.0.0
+instance
+  ( VisualStream a,
+    Stream (ShareInput a),
+    Token (ShareInput a) ~ Token a
+  ) =>
+  VisualStream (ShareInput a)
+  where
+  showTokens Proxy = showTokens (Proxy :: Proxy a)
+  tokensLength Proxy = tokensLength (Proxy :: Proxy a)
+
+-- | @since 10.0.0
+instance
+  ( VisualStream a,
+    Stream (NoShareInput a),
+    Token (NoShareInput a) ~ Token a
+  ) =>
+  VisualStream (NoShareInput a)
+  where
+  showTokens Proxy = showTokens (Proxy :: Proxy a)
+  tokensLength Proxy = tokensLength (Proxy :: Proxy a)
+
 -- | Type class for inputs that can also be used for error reporting.
 --
 -- @since 9.0.0
@@ -663,8 +691,56 @@ instance TraversableStream TL.Text where
   reachOffsetNoLine o pst =
     reachOffsetNoLine' splitAtTL TL.foldl' ('\n', '\t') charInc o pst
 
+-- | @since 10.0.0
+instance TraversableStream (S.Seq Char) where
+  -- NOTE Do not eta-reduce (breaks inlining of reachOffset').
+  reachOffset o pst =
+    reachOffset'
+      S.splitAt
+      Data.List.foldl'
+      toList
+      id
+      ('\n', '\t')
+      charInc
+      o
+      pst
+  reachOffsetNoLine o pst =
+    reachOffsetNoLine' S.splitAt Data.List.foldl' ('\n', '\t') charInc o pst
+
+-- | @since 10.0.0
+instance
+  (TraversableStream a, Stream (ShareInput a)) =>
+  TraversableStream (ShareInput a)
+  where
+  reachOffset o pst =
+    second
+      (mapInput ShareInput)
+      (reachOffset o (mapInput unShareInput pst))
+  reachOffsetNoLine o pst =
+    mapInput
+      ShareInput
+      (reachOffsetNoLine o (mapInput unShareInput pst))
+
+-- | @since 10.0.0
+instance
+  (TraversableStream a, Stream (NoShareInput a)) =>
+  TraversableStream (NoShareInput a)
+  where
+  reachOffset o pst =
+    second
+      (mapInput NoShareInput)
+      (reachOffset o (mapInput unNoShareInput pst))
+  reachOffsetNoLine o pst =
+    mapInput
+      NoShareInput
+      (reachOffsetNoLine o (mapInput unNoShareInput pst))
+
 ----------------------------------------------------------------------------
 -- Helpers
+
+-- | Apply a function to the input of a 'PosState'.
+mapInput :: (s -> s') -> PosState s -> PosState s'
+mapInput f pst = pst{pstateInput = f (pstateInput pst)}
 
 -- | An internal helper state type combining a difference 'String' and an
 -- unboxed 'SourcePos'.
