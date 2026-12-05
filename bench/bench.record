@@ -314,30 +314,30 @@ stream              160472        234086  ByteString satisfy
 stream               20472         23586  ByteString takeP
 stream              120432        183288  ByteString takeWhileP
 stream               60408        192900  ByteString tokens
-stream             1150768       2798257  NoShareInput ByteString decimal
-stream              970848       1583635  NoShareInput ByteString eol
+stream              860616       2111444  NoShareInput ByteString decimal
+stream              515736        844762  NoShareInput ByteString eol
 stream              160472        234086  NoShareInput ByteString satisfy
-stream              410296        518776  NoShareInput ByteString takeP
-stream              560568       1084443  NoShareInput ByteString takeWhileP
-stream              410288        623908  NoShareInput ByteString tokens
-stream             2500832       4529608  NoShareInput Text decimal
-stream             2115944       3130964  NoShareInput Text eol
-stream             2640408       2821169  NoShareInput Text satisfy
-stream              350376        771006  NoShareInput Text takeP
-stream             1920744       2786318  NoShareInput Text takeWhileP
-stream              350376        689793  NoShareInput Text tokens
+stream              120328        293253  NoShareInput ByteString takeP
+stream              180392        380497  NoShareInput ByteString takeWhileP
+stream              120320        417887  NoShareInput ByteString tokens
+stream              990632       2808900  NoShareInput Text decimal
+stream              585800       1263626  NoShareInput Text eol
+stream              480408        381588  NoShareInput Text satisfy
+stream              130376        570120  NoShareInput Text takeP
+stream              410600        910830  NoShareInput Text takeWhileP
+stream              130376        469883  NoShareInput Text tokens
 stream             1722416       3289530  NoShareInput lazy ByteString decimal
-stream             1167048       1839399  NoShareInput lazy ByteString eol
+stream             1077048       1729848  NoShareInput lazy ByteString eol
 stream              560040        542609  NoShareInput lazy ByteString satisfy
-stream              582408        852794  NoShareInput lazy ByteString takeP
+stream              402408        599992  NoShareInput lazy ByteString takeP
 stream              662104       1133419  NoShareInput lazy ByteString takeWhileP
-stream              582384        942808  NoShareInput lazy ByteString tokens
-stream             1952768       4461412  NoShareInput lazy Text decimal
-stream             1722480       3164534  NoShareInput lazy Text eol
-stream             1920040       1984742  NoShareInput lazy Text satisfy
-stream              482664        982376  NoShareInput lazy Text takeP
-stream             1252576       2499925  NoShareInput lazy Text takeWhileP
-stream              482664        908679  NoShareInput lazy Text tokens
+stream              402384        729299  NoShareInput lazy ByteString tokens
+stream             1672648       3932529  NoShareInput lazy Text decimal
+stream             1387352       2620225  NoShareInput lazy Text eol
+stream              720040        645293  NoShareInput lazy Text satisfy
+stream              302648        775971  NoShareInput lazy Text takeP
+stream             1132560       2078853  NoShareInput lazy Text takeWhileP
+stream              302664        712280  NoShareInput lazy Text tokens
 stream             2096528       4212752  Seq decimal
 stream             1754544       2753268  Seq eol
 stream             1889816       1811136  Seq satisfy
