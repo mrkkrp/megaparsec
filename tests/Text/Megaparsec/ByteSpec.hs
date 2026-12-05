@@ -6,6 +6,7 @@ import Control.Monad
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as B
 import Data.Char hiding (isSpace)
+import Data.Either (isRight)
 import Data.Maybe (fromMaybe)
 import Data.Void
 import Data.Word (Word8)
@@ -132,30 +133,53 @@ spec = do
       $ prs hspace1 "" `shouldFailWith` err 0 (ueof <> elabel "white space")
 
   describe "controlChar" $
-    checkCharPred "control character" (isControl . toChar) controlChar
+    checkByteClass "control character" (isControl . toChar) controlChar
 
   describe "spaceChar" $
-    checkCharRange "white space" [9, 10, 11, 12, 13, 32, 160] spaceChar
+    checkByteClass "white space" isSpace spaceChar
+
+  describe "upperChar" $
+    checkByteClass "uppercase letter" (isUpper . toChar) upperChar
+
+  describe "lowerChar" $
+    checkByteClass "lowercase letter" (isLower . toChar) lowerChar
+
+  describe "letterChar" $
+    checkByteClass "letter" (isLetter . toChar) letterChar
+
+  describe "alphaNumChar" $
+    checkByteClass "alphanumeric character" (isAlphaNum . toChar) alphaNumChar
 
   describe "printChar" $
-    checkCharPred "printable character" (isPrint . toChar) printChar
+    checkByteClass "printable character" (isPrint . toChar) printChar
 
   describe "digitChar" $
-    checkCharRange "digit" [48 .. 57] digitChar
+    checkByteClass "digit" (`elem` [48 .. 57]) digitChar
 
   describe "binDigitChar" $
-    checkCharRange "binary digit" [48 .. 49] binDigitChar
+    checkByteClass "binary digit" (`elem` [48, 49]) binDigitChar
 
   describe "octDigitChar" $
-    checkCharRange "octal digit" [48 .. 55] octDigitChar
+    checkByteClass "octal digit" (`elem` [48 .. 55]) octDigitChar
 
   describe "hexDigitChar" $
-    checkCharRange
+    checkByteClass
       "hexadecimal digit"
-      ([48 .. 57] ++ [97 .. 102] ++ [65 .. 70])
+      (`elem` ([48 .. 57] ++ [97 .. 102] ++ [65 .. 70]))
       hexDigitChar
 
+  describe "asciiChar" $
+    checkByteClass "ASCII character" (< 128) asciiChar
+
   describe "char'" $ do
+    it "accepts exactly the byte and its counterparts in the other case" $
+      [ (c, w)
+      | c <- [minBound .. maxBound],
+        w <- [minBound .. maxBound],
+        let expected = w == liftChar toLower c || w == liftChar toUpper c,
+        isRight (prs (char' c) (B.singleton w)) /= expected
+      ]
+        `shouldBe` []
     context "when stream begins with the character specified as argument" $
       it "parses the character" $
         property $ \ch s -> do
@@ -186,6 +210,21 @@ spec = do
                 ueof <> etok (liftChar toLower ch) <> etok (liftChar toUpper ch)
           prs (char' ch) "" `shouldFailWith` err 0 ms
 
+  describe "string'" $ do
+    context "when stream is prefixed with given string" $
+      it "parses the string" $
+        property $ \str s ->
+          forAll (fuzzyCase str) $ \str' -> do
+            let s' = str' <> s
+            prs (string' str) s' `shouldParse` str'
+            prs' (string' str) s' `succeedsLeaving` s
+    context "when stream is not prefixed with given string" $
+      it "signals correct parse error" $
+        property $ \str s ->
+          not (str `isPrefixOfI` s) ==> do
+            let us = B.take (B.length str) s
+            prs (string' str) s `shouldFailWith` err 0 (utoks us <> etoks str)
+
 ----------------------------------------------------------------------------
 -- Helpers
 
@@ -209,38 +248,32 @@ checkStrLit name ts p = do
     $ it "signals correct parse error"
     $ prs p "" `shouldFailWith` err 0 (ueof <> etoks ts)
 
-checkCharPred :: String -> (Word8 -> Bool) -> Parser Word8 -> SpecWith ()
-checkCharPred name f p = do
-  context ("when stream begins with " ++ name) $
-    it ("parses the " ++ name) $
-      property $ \ch s ->
-        f ch ==> do
-          let s' = B.singleton ch <> s
-          prs p s' `shouldParse` ch
-          prs' p s' `succeedsLeaving` s
-  context ("when stream does not begin with " ++ name) $
-    it "signals correct parse error" $
-      property $ \ch s ->
-        not (f ch) ==> do
-          let s' = B.singleton ch <> s
-          prs p s' `shouldFailWith` err 0 (utok ch <> elabel name)
-          prs' p s' `failsLeaving` s'
+-- | Check that a parser of a class of bytes accepts exactly the bytes that
+-- satisfy the predicate.
+checkByteClass :: String -> (Word8 -> Bool) -> Parser Word8 -> Spec
+checkByteClass name f p = do
+  it "accepts exactly the bytes of the class" $
+    forM_ [minBound .. maxBound] $ \w -> do
+      let s = B.pack [w, w]
+      if f w
+        then prs' p s `succeedsLeaving` B.singleton w
+        else prs p s `shouldFailWith` err 0 (utok w <> elabel name)
   context "when stream is empty"
     $ it "signals correct parse error"
     $ prs p "" `shouldFailWith` err 0 (ueof <> elabel name)
 
-checkCharRange :: String -> [Word8] -> Parser Word8 -> SpecWith ()
-checkCharRange name tchs p = do
-  forM_ tchs $ \tch ->
-    context ("when stream begins with " ++ showTokens bproxy (nes tch)) $
-      it ("parses the " ++ showTokens bproxy (nes tch)) $
-        property $ \s -> do
-          let s' = B.singleton tch <> s
-          prs p s' `shouldParse` tch
-          prs' p s' `succeedsLeaving` s
-  context "when stream is empty"
-    $ it "signals correct parse error"
-    $ prs p "" `shouldFailWith` err 0 (ueof <> elabel name)
+-- | Randomly change the case of bytes in the given string.
+fuzzyCase :: ByteString -> Gen ByteString
+fuzzyCase s = B.pack . zipWith f (B.unpack s) <$> vector (B.length s)
+  where
+    f w True =
+      if isLower (toChar w) then liftChar toUpper w else liftChar toLower w
+    f w False = w
+
+-- | Whether the first string is a prefix of the second one, ignoring case.
+isPrefixOfI :: ByteString -> ByteString -> Bool
+isPrefixOfI x y =
+  B.map (liftChar toLower) x `B.isPrefixOf` B.map (liftChar toLower) y
 
 prs ::
   -- | Parser to run

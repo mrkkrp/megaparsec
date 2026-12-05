@@ -8,7 +8,6 @@ import Test.Hspec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
-import Text.Megaparsec
 import Text.Megaparsec.Char
 import Text.Megaparsec.Error.Builder
 
@@ -123,55 +122,59 @@ spec = do
       $ prs hspace1 "" `shouldFailWith` err 0 (ueof <> elabel "white space")
 
   describe "controlChar" $
-    checkCharPred "control character" isControl controlChar
+    checkCharClass "control character" isControl "" controlChar
 
   describe "spaceChar" $
-    checkCharRange "white space" " \160\t\n\r\f\v" spaceChar
+    checkCharClass "white space" isSpace " \160\t\n\r\f\v" spaceChar
 
   describe "upperChar" $
-    checkCharPred "uppercase letter" isUpper upperChar
+    checkCharClass "uppercase letter" isUpper "" upperChar
 
   describe "lowerChar" $
-    checkCharPred "lowercase letter" isLower lowerChar
+    checkCharClass "lowercase letter" isLower "" lowerChar
 
   describe "letterChar" $
-    checkCharPred "letter" isAlpha letterChar
+    checkCharClass "letter" isAlpha "" letterChar
+
+  describe "alphaNumChar" $
+    checkCharClass "alphanumeric character" isAlphaNum "" alphaNumChar
 
   describe "printChar" $
-    checkCharPred "printable character" isPrint printChar
+    checkCharClass "printable character" isPrint "" printChar
 
   describe "digitChar" $
-    checkCharRange "digit" ['0' .. '9'] digitChar
+    checkCharClass "digit" (`elem` digits) digits digitChar
 
   describe "binDigitChar" $
-    checkCharRange "binary digit" ['0' .. '1'] binDigitChar
+    checkCharClass "binary digit" (`elem` binDigits) binDigits binDigitChar
 
   describe "octDigitChar" $
-    checkCharRange "octal digit" ['0' .. '7'] octDigitChar
+    checkCharClass "octal digit" (`elem` octDigits) octDigits octDigitChar
 
   describe "hexDigitChar" $
-    checkCharRange
-      "hexadecimal digit"
-      (['0' .. '9'] ++ ['a' .. 'f'] ++ ['A' .. 'F'])
-      hexDigitChar
+    checkCharClass "hexadecimal digit" (`elem` hexDigits) hexDigits hexDigitChar
 
   describe "markChar" $
-    checkCharRange "mark character" "\71229\7398" markChar
+    checkCharClass "mark character" isMark "\71229\7398" markChar
 
   describe "numberChar" $
-    let xs = "\185\178\179\188\189\190" ++ ['0' .. '9']
-     in checkCharRange "numeric character" xs numberChar
+    checkCharClass
+      "numeric character"
+      isNumber
+      ("\185\178\179\188\189\190" ++ digits)
+      numberChar
 
   describe "punctuationChar" $
-    checkCharPred "punctuation" isPunctuation punctuationChar
+    checkCharClass "punctuation" isPunctuation "" punctuationChar
 
   describe "symbolChar" $
-    checkCharRange "symbol" "<>$£`~|×÷^®°¸¯=¬+¤±¢¨´©¥¦" symbolChar
+    checkCharClass "symbol" isSymbol "<>$£`~|×÷^®°¸¯=¬+¤±¢¨´©¥¦" symbolChar
+
   describe "separatorChar" $
-    checkCharRange "separator" " \160" separatorChar
+    checkCharClass "separator" isSeparator " \160" separatorChar
 
   describe "asciiChar" $
-    checkCharPred "ASCII character" isAscii asciiChar
+    checkCharClass "ASCII character" isAscii "" asciiChar
 
   describe "latin1Char" $ do
     context "when stream begins with Latin-1 character" $
@@ -333,38 +336,32 @@ checkStrLit name ts p = do
     $ it "signals correct parse error"
     $ prs p "" `shouldFailWith` err 0 (ueof <> etoks ts)
 
-checkCharPred :: String -> (Char -> Bool) -> Parser Char -> SpecWith ()
-checkCharPred name f p = do
-  context ("when stream begins with " ++ name) $
-    it ("parses the " ++ name) $
-      property $ \ch s ->
-        f ch ==> do
-          let s' = ch : s
-          prs p s' `shouldParse` ch
-          prs' p s' `succeedsLeaving` s
-  context ("when stream does not begin with " ++ name) $
-    it "signals correct parse error" $
-      property $ \ch s ->
-        not (f ch) ==> do
-          let s' = ch : s
-          prs p s' `shouldFailWith` err 0 (utok ch <> elabel name)
-          prs' p s' `failsLeaving` s'
+-- | Check that a parser of a class of characters accepts exactly the
+-- characters that satisfy the predicate, trying the given members of the
+-- class as well as arbitrary characters.
+checkCharClass :: String -> (Char -> Bool) -> String -> Parser Char -> Spec
+checkCharClass name f members p = do
+  it "accepts exactly the characters of the class" $
+    property . forAll (oneof (arbitrary : [elements members | not (null members)])) $
+      \ch s -> do
+        let s' = ch : s
+        if f ch
+          then do
+            prs p s' `shouldParse` ch
+            prs' p s' `succeedsLeaving` s
+          else do
+            prs p s' `shouldFailWith` err 0 (utok ch <> elabel name)
+            prs' p s' `failsLeaving` s'
   context "when stream is empty"
     $ it "signals correct parse error"
     $ prs p "" `shouldFailWith` err 0 (ueof <> elabel name)
 
-checkCharRange :: String -> String -> Parser Char -> SpecWith ()
-checkCharRange name tchs p = do
-  forM_ tchs $ \tch ->
-    context ("when stream begins with " ++ showTokens sproxy (nes tch)) $
-      it ("parses the " ++ showTokens sproxy (nes tch)) $
-        property $ \s -> do
-          let s' = tch : s
-          prs p s' `shouldParse` tch
-          prs' p s' `succeedsLeaving` s
-  context "when stream is empty"
-    $ it "signals correct parse error"
-    $ prs p "" `shouldFailWith` err 0 (ueof <> elabel name)
+-- | Characters of the classes of digits.
+digits, binDigits, octDigits, hexDigits :: String
+digits = ['0' .. '9']
+binDigits = "01"
+octDigits = ['0' .. '7']
+hexDigits = digits ++ ['a' .. 'f'] ++ ['A' .. 'F']
 
 -- | Randomly change the case in the given string.
 fuzzyCase :: String -> Gen String
