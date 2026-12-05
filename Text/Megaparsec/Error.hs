@@ -49,7 +49,6 @@ module Text.Megaparsec.Error
   )
 where
 
-import Control.Arrow ((>>>))
 import Control.DeepSeq
 import Control.Exception
 import Control.Monad.State.Strict
@@ -443,7 +442,8 @@ errorBundlePretty = drop 1 . errorBundlePrettyWith format
 -- be pretty-printed in order by doing a single pass over the input stream.
 --
 -- The rendered format is suitable for custom GHC pre-processors (as can be
--- specified with -F -pgmF).
+-- specified with -F -pgmF). The rendered 'String' always ends with a
+-- newline.
 --
 -- @since 9.7.0
 errorBundlePrettyForGhcPreProcessors ::
@@ -466,13 +466,7 @@ errorBundlePrettyForGhcPreProcessors = errorBundlePrettyWith format
     format _msline epos e =
       sourcePosPretty epos
         <> ":"
-        <> indent (parseErrorTextPretty e)
-
-    indent :: String -> String
-    indent =
-      lines >>> \case
-        [err] -> err
-        err -> intercalate "\n" $ map (" " <>) err
+        <> (unlines . fmap (' ' :) . lines) (parseErrorTextPretty e)
 
 -- | Pretty-print a 'ParseError'. The rendered 'String' always ends with a
 -- newline.

@@ -25,6 +25,11 @@
   Parsers of `NoShareInput` streams allocate up to 82% less. [PR
   627](https://github.com/mrkkrp/megaparsec/pull/627).
 
+* `errorBundlePrettyForGhcPreProcessors` now separates errors, puts a
+  space after the position of errors with single-line messages, and ends
+  its output with a newline. [PR
+  626](https://github.com/mrkkrp/megaparsec/pull/626).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
