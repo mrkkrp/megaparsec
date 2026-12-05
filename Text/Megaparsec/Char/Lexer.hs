@@ -262,11 +262,7 @@ indentBlock sc r = do
     IndentSome indent f p -> do
       pos <- C.eol *> indentGuard sc GT ref
       let lvl = fromMaybe pos indent
-      x <-
-        if
-          | pos <= ref -> incorrectIndent GT ref pos
-          | pos == lvl -> p
-          | otherwise -> incorrectIndent EQ lvl pos
+      x <- if pos == lvl then p else incorrectIndent EQ lvl pos
       xs <- indentedItems ref lvl sc p
       f (x : xs)
 {-# INLINEABLE indentBlock #-}
