@@ -438,10 +438,10 @@ instance Arbitrary T.Text where
   arbitrary = T.pack <$> arbitrary
 
 instance Arbitrary TL.Text where
-  arbitrary = TL.pack <$> arbitrary
+  arbitrary = TL.fromChunks <$> scaleDown arbitrary
 
 instance Arbitrary B.ByteString where
   arbitrary = B.pack <$> arbitrary
 
 instance Arbitrary BL.ByteString where
-  arbitrary = BL.pack <$> arbitrary
+  arbitrary = BL.fromChunks <$> scaleDown arbitrary

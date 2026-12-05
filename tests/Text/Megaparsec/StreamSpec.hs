@@ -64,7 +64,7 @@ spec = do
             `shouldBe` (w, 1 + Unicode.charLength (chr (fromIntegral w)))
 
   describe "Lazy ByteString instance of Stream" $ do
-    describeStream blproxy BL.pack BL.unpack
+    describeStream blproxy (BL.fromChunks . fmap B.pack . chunked) BL.unpack
     describeShowTokens blproxy quotedWordGen
     describeReachOffset blproxy
     describeReachOffsetNoLine blproxy
@@ -76,7 +76,7 @@ spec = do
     describeReachOffsetNoLine tproxy
 
   describe "Lazy Text instance of Stream" $ do
-    describeStream tlproxy TL.pack TL.unpack
+    describeStream tlproxy (TL.fromChunks . fmap T.pack . chunked) TL.unpack
     describeShowTokens tlproxy quotedCharGen
     describeReachOffset tlproxy
     describeReachOffsetNoLine tlproxy
@@ -93,7 +93,7 @@ spec = do
     describe "Lazy ByteString" $
       describeStream
         (Proxy @(ShareInput BL.ByteString))
-        (ShareInput . BL.pack)
+        (ShareInput . BL.fromChunks . fmap B.pack . chunked)
         (BL.unpack . unShareInput)
     describe "Text" $
       describeStream
@@ -103,7 +103,7 @@ spec = do
     describe "Lazy Text" $
       describeStream
         (Proxy @(ShareInput TL.Text))
-        (ShareInput . TL.pack)
+        (ShareInput . TL.fromChunks . fmap T.pack . chunked)
         (TL.unpack . unShareInput)
 
   describe "NoShareInput instances of Stream" $ do
@@ -115,7 +115,7 @@ spec = do
     describe "Lazy ByteString" $
       describeStream
         (Proxy @(NoShareInput BL.ByteString))
-        (NoShareInput . BL.pack)
+        (NoShareInput . BL.fromChunks . fmap B.pack . chunked)
         (BL.unpack . unNoShareInput)
     describe "Text" $
       describeStream
@@ -125,7 +125,7 @@ spec = do
     describe "Lazy Text" $
       describeStream
         (Proxy @(NoShareInput TL.Text))
-        (NoShareInput . TL.pack)
+        (NoShareInput . TL.fromChunks . fmap T.pack . chunked)
         (TL.unpack . unNoShareInput)
 
   describe "default methods of TraversableStream" $ do
@@ -411,6 +411,14 @@ describeReachOffsetNoLine Proxy =
             o = maximum (pstateOffset pst : os) + d
             pst' = Data.List.foldl' (flip reachOffsetNoLine) pst os
         reachOffsetNoLine o pst `shouldBe` reachOffsetNoLine o pst'
+
+-- | Split a list into chunks of 1, 2, and 3 elements in turn, so that a
+-- lazy stream made of them has chunk boundaries everywhere.
+chunked :: [a] -> [[a]]
+chunked = go 1
+  where
+    go _ [] = []
+    go n xs = take n xs : go (n `mod` 3 + 1) (drop n xs)
 
 -- | A 'String' whose 'TraversableStream' instance defines only
 -- 'reachOffset'.
