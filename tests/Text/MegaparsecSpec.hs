@@ -215,6 +215,13 @@ spec = do
                   try (char 'a' >> char 'b')
                     <|> try (char 'a' >> char 'd' >> char 'e')
             prs p "adx" `shouldFailWith` err 2 (utok 'x' <> etok 'e')
+      context "when the first branch fails further ahead than the second" $
+        it "keeps the state of the first branch" $ do
+          let p, q :: Parser Char
+              p = (setOffset 5 *> empty) <|> empty
+              q = (setOffset 5 *> empty) <|> (char 'a' *> char 'x')
+          stateOffset (fst (prs' p "ab")) `shouldBe` 5
+          stateOffset (fst (prs' q "ab")) `shouldBe` 5
       it "is associative no matter where the branches fail" $
         property $ \b1 b2 b3 -> do
           let p = altBranch b1
@@ -1683,6 +1690,14 @@ spec = do
           `shouldReturn` "1:1:\n  |\n1 | b\n  | ^\nunexpected 'b'\nexpecting 'a'\n"
 
     describe "withParsecT" $ do
+      it "preserves the hints of an inner parser that consumes nothing" $
+        parse
+          ( Internal.withParsecT (* 2) (optional (char 'a')) <* empty ::
+              Parsec Int String (Maybe Char)
+          )
+          ""
+          "b"
+          `shouldFailWith` err 0 (etok 'a')
       it "passes results and consumption of the inner parser through" $ do
         let p :: Parsec Int String Char
             p = Internal.withParsecT (* 2) (char 'a')

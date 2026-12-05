@@ -5,7 +5,7 @@
 
 module Text.Megaparsec.ErrorSpec (spec) where
 
-import Control.Exception (Exception (..))
+import Control.Exception (Exception (..), evaluate)
 import qualified Data.ByteString as B
 import Data.Functor.Identity
 import Data.List (isInfixOf, isSuffixOf, sort)
@@ -320,10 +320,22 @@ spec = do
       errorBundlePrettyForGhcPreProcessors (ParseErrorBundle (pe0 :| [pe1]) pst)
         `shouldBe` "foo.hs:1:2: unexpected 'b'\n expecting 'd'\nfoo.hs:2:2: oops\n"
 
-  describe "displayException" $
+  describe "displayException" $ do
     it "produces the same result as parseErrorPretty" $
       property $ \x ->
         displayException x `shouldBe` parseErrorPretty (x :: PE)
+    it "produces the same result as errorBundlePretty for bundles" $
+      property $ \s (pe :: PE) -> do
+        let b = ParseErrorBundle (pe :| []) (initialPosState "" (s :: String))
+        displayException b `shouldBe` errorBundlePretty b
+
+  describe "ulabel"
+    $ it "rejects the empty label"
+    $ evaluate (ulabel "" :: ET String) `shouldThrow` anyErrorCall
+
+  describe "elabel"
+    $ it "rejects the empty label"
+    $ evaluate (elabel "" :: ET String) `shouldThrow` anyErrorCall
 
 ----------------------------------------------------------------------------
 -- Helpers

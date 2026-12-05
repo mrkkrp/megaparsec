@@ -1,5 +1,6 @@
 module Text.Megaparsec.CharSpec (spec) where
 
+import Control.Applicative (empty)
 import Control.Monad
 import qualified Data.CaseInsensitive as CI
 import Data.Char
@@ -63,21 +64,31 @@ spec = do
   describe "tab" $
     checkStrLit "tab" "\t" (pure <$> tab)
 
-  describe "space" $
+  describe "space" $ do
     it "consumes space up to first non-space character" $
       property $ \s' -> do
         let (s0, s1) = partition isSpace s'
             s = s0 ++ s1
         prs space s `shouldParse` ()
         prs' space s `succeedsLeaving` s1
+    it "leaves a hint where it stops" $
+      property $ \s' -> do
+        let (s0, s1) = partition isSpace s'
+        prs (space <* empty) (s0 ++ s1)
+          `shouldFailWith` err (length s0) (elabel "white space")
 
-  describe "hspace" $
+  describe "hspace" $ do
     it "consumes space up to first non-space character" $
       property $ \s' -> do
         let (s0, s1) = partition isHSpace s'
             s = s0 ++ s1
         prs hspace s `shouldParse` ()
         prs' hspace s `succeedsLeaving` s1
+    it "leaves a hint where it stops" $
+      property $ \s' -> do
+        let (s0, s1) = partition isHSpace s'
+        prs (hspace <* empty) (s0 ++ s1)
+          `shouldFailWith` err (length s0) (elabel "white space")
 
   describe "space1" $ do
     context "when stream does not start with a space character" $
