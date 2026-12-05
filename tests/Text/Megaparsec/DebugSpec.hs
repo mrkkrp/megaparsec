@@ -3,7 +3,7 @@
 
 module Text.Megaparsec.DebugSpec (spec) where
 
-import Control.Exception (bracket, evaluate)
+import Control.Exception (evaluate)
 import Control.Monad
 import Control.Monad.RWS (MonadRWS)
 import qualified Control.Monad.RWS.Lazy as L
@@ -15,9 +15,7 @@ import Control.Monad.Writer (MonadWriter (..))
 import qualified Control.Monad.Writer.Lazy as L
 import qualified Control.Monad.Writer.Strict as S
 import Data.Void
-import GHC.IO.Handle
-import System.IO (readFile', stderr)
-import System.IO.Temp
+import System.IO (stderr)
 import Test.Hspec
 
 import Test.Hspec.Megaparsec.AdHoc
@@ -27,7 +25,7 @@ import Text.Megaparsec.Debug
 import Text.Megaparsec.Error.Builder
 
 spec :: Spec
-spec = around_ (void . captureStderr) $ do
+spec = around_ (void . captureHandle stderr) $ do
   describe "dbg" $ do
     context "when inner parser succeeds consuming input" $ do
       it "has no effect on how parser works" $ do
@@ -103,6 +101,12 @@ spec = around_ (void . captureStderr) $ do
           "empty> IN: \"abc\"\nempty> MATCH (EERR): <EMPTY>\nempty> ERROR:\nempty> offset=0:\nempty> unknown parse error\n\n"
         grs p s (`shouldFailWith` err 0 mempty)
         grs' p s (`failsLeaving` s)
+    context "with dbg'"
+      $ it "does not show the value"
+      $ shouldStderr
+        (dbg' "char" (char 'a'))
+        "ab"
+        "char> IN: \"ab\"\nchar> MATCH (COK): 'a'\nchar> VALUE: NOT SHOWN\nchar> HINTS: []\n\n"
     let p1, p2 :: (MonadParsecDbg Void String m, MonadWriter [Int] m) => m ()
         p1 = tell [0] >> dbg "a" (single 'a' >> tell [1])
         p2 = do
@@ -228,19 +232,5 @@ shouldStderr ::
   String ->
   Expectation
 shouldStderr p s expectedStderr =
-  captureStderr (void (evaluate (parse p "" s)))
+  captureHandle stderr (void (evaluate (parse p "" s)))
     `shouldReturn` expectedStderr
-
--- | Run the action and return what it prints to the 'stderr'.
-captureStderr :: IO () -> IO String
-captureStderr action = do
-  hFlush stderr
-  withSystemTempFile "megaparsec-dbg-tests" $ \tempPath tempHandle -> do
-    bracket (hDuplicate stderr) restore $ \_ -> do
-      hDuplicateTo tempHandle stderr
-      action
-      hFlush stderr
-    hClose tempHandle
-    readFile' tempPath
-  where
-    restore h = hDuplicateTo h stderr >> hClose h
