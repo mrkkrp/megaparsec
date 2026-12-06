@@ -1,10 +1,9 @@
 # Megaparsec
 
-[![License FreeBSD](https://img.shields.io/badge/license-FreeBSD-brightgreen.svg)](http://opensource.org/licenses/BSD-2-Clause)
+[![License FreeBSD](https://img.shields.io/badge/license-FreeBSD-brightgreen.svg)](https://opensource.org/licenses/BSD-2-Clause)
 [![Hackage](https://img.shields.io/hackage/v/megaparsec.svg?style=flat)](https://hackage.haskell.org/package/megaparsec)
-[![Stackage Nightly](http://stackage.org/package/megaparsec/badge/nightly)](http://stackage.org/nightly/package/megaparsec)
-[![Stackage LTS](http://stackage.org/package/megaparsec/badge/lts)](http://stackage.org/lts/package/megaparsec)
-[![CI](https://github.com/mrkkrp/megaparsec/actions/workflows/ci.yaml/badge.svg)](https://github.com/mrkkrp/megaparsec/actions/workflows/ci.yaml)
+[![Stackage Nightly](https://www.stackage.org/package/megaparsec/badge/nightly)](https://www.stackage.org/nightly/package/megaparsec)
+[![Stackage LTS](https://www.stackage.org/package/megaparsec/badge/lts)](https://www.stackage.org/lts/package/megaparsec)
 
 * [Features](#features)
     * [Core features](#core-features)
