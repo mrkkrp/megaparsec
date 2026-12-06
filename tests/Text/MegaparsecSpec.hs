@@ -1793,26 +1793,35 @@ spec = do
   describe "generated parsers" $ do
     it "advance the offset by the number of tokens they consume" $
       property $ \d ->
-        forAll generatedInput $ \s -> do
+        forAll (genInput d) $ \s -> do
           let Internal.Reply st _ _ = runDesc d s
               o = stateOffset st
           stateInput st `shouldBe` drop o s
           length (stateInput st) `shouldBe` length s - o
     it "report consumption if and only if they advance the offset" $
-      property $ \d ->
-        forAll generatedInput $ \s -> do
-          let Internal.Reply st consumption _ = runDesc d s
+      checkCoverage . property $ \d ->
+        forAll (genInput d) $ \s ->
+          let Internal.Reply st consumption result = runDesc d s
+              o = stateOffset st
               consumed = case consumption of
                 Internal.Consumed -> True
                 Internal.NotConsumed -> False
-          consumed `shouldBe` stateOffset st > 0
+              failed = case result of
+                Internal.OK _ _ -> False
+                Internal.Error _ -> True
+              delayed = not (null (stateParseErrors st))
+           in cover 5 (consumed && failed) "fail after consuming"
+                . cover 10 (consumed && not failed) "succeed consuming"
+                . cover 10 (0 < o && o < length s) "stop partway"
+                . cover 4 delayed "delay errors"
+                $ consumed === (o > 0)
     it "behave the same in every monad transformer" $
       property $ \d ->
-        forAll generatedInput $ \s ->
+        forAll (genInput d) $ \s ->
           grs' (fromDesc d) s (`shouldBe` prs' (fromDesc d) s)
     it "behave the same on every stream" $
       property $ \d ->
-        forAll generatedInput $ \s ->
+        forAll (genInput d) $ \s ->
           forAll (splits s) $ \chunks -> do
             let text = T.pack s
                 lazy = TL.fromChunks (T.pack <$> chunks)
@@ -2082,7 +2091,11 @@ data ParserDesc
 instance Arbitrary ParserDesc where
   arbitrary = sized go
     where
-      go n = oneof (leaves ++ if n > 0 then nodes (go (n `div` 2)) else [])
+      go n =
+        frequency
+          [ (3, oneof leaves),
+            (n, frequency (nodes (go (n `div` 2))))
+          ]
       leaves =
         [ DPure <$> arbitrary,
           DChar <$> c,
@@ -2098,15 +2111,15 @@ instance Arbitrary ParserDesc where
           pure DFail
         ]
       nodes d =
-        [ DTry <$> d,
-          DLookAhead <$> d,
-          DNotFollowedBy <$> d,
-          DLabel <$> d,
-          DHidden <$> d,
-          DObserving <$> d,
-          DRecovery <$> d,
-          DSeq <$> d <*> d,
-          DAlt <$> d <*> d
+        [ (1, DTry <$> d),
+          (1, DLookAhead <$> d),
+          (1, DNotFollowedBy <$> d),
+          (1, DLabel <$> d),
+          (1, DHidden <$> d),
+          (1, DObserving <$> d),
+          (1, DRecovery <$> d),
+          (6, DSeq <$> d <*> d),
+          (3, DAlt <$> d <*> d)
         ]
       c = genChar
       cs = choose (0, 3) >>= (`vectorOf` c)
@@ -2160,10 +2173,50 @@ fromDesc = go
 genChar :: Gen Char
 genChar = frequency [(3, elements "ab"), (1, elements "\n\t")]
 
--- | Inputs for generated parsers.
-generatedInput :: Gen String
-generatedInput =
-  scaleDown (listOf (frequency [(8, genChar), (1, pure 'A')]))
+-- | Generate an input for a 'ParserDesc': mostly one that the parser may
+-- accept, cut short, changed in one place, or extended, and sometimes a
+-- random one.
+genInput :: ParserDesc -> Gen String
+genInput d =
+  frequency
+    [ (1, randomInput),
+      (4, accepted d >>= perturb)
+    ]
+  where
+    inputChar = frequency [(8, genChar), (1, pure 'A')]
+    randomInput = scaleDown (listOf inputChar)
+    perturb x =
+      oneof
+        [ pure x,
+          (`take` x) <$> choose (0, length x),
+          (x ++) <$> randomInput,
+          do
+            i <- choose (0, length x)
+            c <- inputChar
+            pure (take i x ++ c : drop (i + 1) x)
+        ]
+    accepted = \case
+      DPure _ -> pure ""
+      DChar c -> pure [c]
+      DOptional c -> elements ["", [c]]
+      DMany c -> (`replicate` c) <$> choose (0, 3)
+      DChunk x -> pure x
+      DChunk' x -> traverse (\c -> elements [c, toUpper c]) x
+      DTakeWhile c -> (`replicate` c) <$> choose (0, 3)
+      DTakeWhile1 c -> (`replicate` c) <$> choose (1, 3)
+      DTakeP n -> vectorOf n inputChar
+      DEof -> pure ""
+      DEmpty -> pure ""
+      DFail -> pure ""
+      DTry d' -> accepted d'
+      DLookAhead d' -> accepted d'
+      DNotFollowedBy _ -> pure ""
+      DLabel d' -> accepted d'
+      DHidden d' -> accepted d'
+      DObserving d' -> accepted d'
+      DRecovery d' -> accepted d'
+      DSeq d0 d1 -> (++) <$> accepted d0 <*> accepted d1
+      DAlt d0 d1 -> oneof [accepted d0, accepted d1]
 
 -- | Run a 'ParserDesc' on a 'String' and return the 'Internal.Reply'.
 runDesc :: ParserDesc -> String -> Internal.Reply Void String Int
