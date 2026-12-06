@@ -230,7 +230,7 @@ spec = do
             prs' (string' str) s' `succeedsLeaving` s
     context "when stream is not prefixed with given string" $
       it "signals correct parse error" $
-        property $ \str s ->
+        property $ \(AB str) (AB s) ->
           not (str `isPrefixOfI` s) ==> do
             let us = B.take (B.length str) s
             prs (string' str) s `shouldFailWith` err 0 (utoks us <> etoks str)
