@@ -291,7 +291,7 @@ primitive          6720520       5431959  try consumed
 primitive           480368        344812  updateParserState
 primitive          1120424        848197  withRecovery
 primitive          3360648       2790847  withRecovery consumed
-primitive          3264104       3346588  withRecovery error
+primitive          3232104       3331114  withRecovery error
 primitive          4000576       2424570  withRecovery failure
 program            9732784       9143085  CSV
 program           13056480      15756560  JSON
@@ -300,7 +300,7 @@ program           21094448      25191434  expressions
 program           10401976      13803216  indentation
 program           10804408      14416249  indentation failure
 program            7418008       9045659  log
-program            6084680       7903442  recovery
+program            6066256       7897844  recovery
 run                3360032       3314338  parse
 run                5120032       7302165  parse failure
 run                7600032       5874086  parseMaybe
