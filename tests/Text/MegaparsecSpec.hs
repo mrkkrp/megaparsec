@@ -8,6 +8,7 @@
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TupleSections #-}
 {-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
 module Text.MegaparsecSpec (spec) where
@@ -31,16 +32,20 @@ import Control.Monad.Trans.Except (Except, runExcept)
 import Control.Monad.Writer.Class (MonadWriter, censor, listen, pass, tell)
 import qualified Control.Monad.Writer.Lazy as L
 import qualified Control.Monad.Writer.Strict as S
+import Data.Bifunctor (first)
 import Data.Char (isLetter, toUpper)
 import Data.Foldable (asum)
 import Data.List (isPrefixOf)
 import qualified Data.List as DL
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (fromMaybe)
+import Data.Proxy
 import Data.Semigroup
+import qualified Data.Sequence as Seq
 import qualified Data.Set as E
 import Data.String
 import qualified Data.Text as T
+import qualified Data.Text.Lazy as TL
 import Data.Void
 import System.IO (stdout)
 import Test.Hspec
@@ -1785,6 +1790,46 @@ spec = do
   describe "MonadParsec instance of strict RWST" $
     describeRWST S.runRWST
 
+  describe "generated parsers" $ do
+    it "advance the offset by the number of tokens they consume" $
+      property $ \d ->
+        forAll generatedInput $ \s -> do
+          let Internal.Reply st _ _ = runDesc d s
+              o = stateOffset st
+          stateInput st `shouldBe` drop o s
+          length (stateInput st) `shouldBe` length s - o
+    it "report consumption if and only if they advance the offset" $
+      property $ \d ->
+        forAll generatedInput $ \s -> do
+          let Internal.Reply st consumption _ = runDesc d s
+              consumed = case consumption of
+                Internal.Consumed -> True
+                Internal.NotConsumed -> False
+          consumed `shouldBe` stateOffset st > 0
+    it "behave the same in every monad transformer" $
+      property $ \d ->
+        forAll generatedInput $ \s ->
+          grs' (fromDesc d) s (`shouldBe` prs' (fromDesc d) s)
+    it "behave the same on every stream" $
+      property $ \d ->
+        forAll generatedInput $ \s ->
+          forAll (splits s) $ \chunks -> do
+            let text = T.pack s
+                lazy = TL.fromChunks (T.pack <$> chunks)
+                expected = outcome d s
+            conjoin
+              [ counterexample name (r === expected)
+              | (name, r) <-
+                  [ ("Text", outcome d text),
+                    ("lazy Text", outcome d lazy),
+                    ("ShareInput Text", outcome d (ShareInput text)),
+                    ("ShareInput lazy", outcome d (ShareInput lazy)),
+                    ("NoShareInput Text", outcome d (NoShareInput text)),
+                    ("NoShareInput lazy", outcome d (NoShareInput lazy)),
+                    ("Seq", outcome d (Seq.fromList s))
+                  ]
+              ]
+
 ----------------------------------------------------------------------------
 -- Helpers
 
@@ -2013,42 +2058,144 @@ describeRWST run = do
 data ParserDesc
   = DPure Int
   | DChar Char
-  | DChars Char Char
   | DOptional Char
+  | DMany Char
+  | DChunk String
+  | DChunk' String
+  | DTakeWhile Char
+  | DTakeWhile1 Char
+  | DTakeP Int
+  | DEof
   | DEmpty
+  | DFail
   | DTry ParserDesc
+  | DLookAhead ParserDesc
+  | DNotFollowedBy ParserDesc
+  | DLabel ParserDesc
+  | DHidden ParserDesc
+  | DObserving ParserDesc
+  | DRecovery ParserDesc
+  | DSeq ParserDesc ParserDesc
   | DAlt ParserDesc ParserDesc
   deriving (Show)
 
 instance Arbitrary ParserDesc where
   arbitrary = sized go
     where
-      go n =
-        oneof $
-          [ DPure <$> arbitrary,
-            DChar <$> ab,
-            DChars <$> ab <*> ab,
-            DOptional <$> ab,
-            pure DEmpty
-          ]
-            ++ [DTry <$> go (n `div` 2) | n > 0]
-            ++ [DAlt <$> go (n `div` 2) <*> go (n `div` 2) | n > 0]
-      ab = elements "ab"
+      go n = oneof (leaves ++ if n > 0 then nodes (go (n `div` 2)) else [])
+      leaves =
+        [ DPure <$> arbitrary,
+          DChar <$> c,
+          DOptional <$> c,
+          DMany <$> c,
+          DChunk <$> cs,
+          DChunk' <$> cs,
+          DTakeWhile <$> c,
+          DTakeWhile1 <$> c,
+          DTakeP <$> choose (0, 2),
+          pure DEof,
+          pure DEmpty,
+          pure DFail
+        ]
+      nodes d =
+        [ DTry <$> d,
+          DLookAhead <$> d,
+          DNotFollowedBy <$> d,
+          DLabel <$> d,
+          DHidden <$> d,
+          DObserving <$> d,
+          DRecovery <$> d,
+          DSeq <$> d <*> d,
+          DAlt <$> d <*> d
+        ]
+      c = genChar
+      cs = choose (0, 3) >>= (`vectorOf` c)
   shrink = \case
     DTry d -> [d]
+    DLookAhead d -> [d]
+    DNotFollowedBy d -> [d]
+    DLabel d -> [d]
+    DHidden d -> [d]
+    DObserving d -> [d]
+    DRecovery d -> [d]
+    DSeq d0 d1 -> [d0, d1]
     DAlt d0 d1 -> [d0, d1]
     _ -> []
 
--- | Interpret a 'ParserDesc'.
-fromDesc :: ParserDesc -> Parser Int
-fromDesc = \case
-  DPure n -> pure n
-  DChar c -> fromEnum <$> char c
-  DChars c0 c1 -> fromEnum <$> (char c0 *> char c1)
-  DOptional c -> maybe 0 fromEnum <$> optional (char c)
-  DEmpty -> empty
-  DTry d -> try (fromDesc d)
-  DAlt d0 d1 -> fromDesc d0 <|> fromDesc d1
+-- | Interpret a 'ParserDesc' in any monad and for any stream of 'Char's.
+fromDesc ::
+  forall s m.
+  (MonadParsec Void s m, Token s ~ Char) =>
+  ParserDesc ->
+  m Int
+fromDesc = go
+  where
+    go = \case
+      DPure n -> pure n
+      DChar c -> fromEnum <$> char c
+      DOptional c -> maybe 0 fromEnum <$> optional (char c)
+      DMany c -> length <$> many (char c)
+      DChunk x -> len <$> chunk (tokensToChunk pxy x)
+      DChunk' x -> len <$> string' (tokensToChunk pxy x)
+      DTakeWhile c -> len <$> takeWhileP (Just ("many " ++ [c])) (== c)
+      DTakeWhile1 c -> len <$> takeWhile1P (Just ("some " ++ [c])) (== c)
+      DTakeP n -> len <$> takeP (Just "any") n
+      DEof -> 0 <$ eof
+      DEmpty -> empty
+      DFail -> fancyFailure (E.singleton (ErrorFail "fail"))
+      DTry d -> try (go d)
+      DLookAhead d -> lookAhead (go d)
+      DNotFollowedBy d -> 0 <$ notFollowedBy (go d)
+      DLabel d -> label "label" (go d)
+      DHidden d -> hidden (go d)
+      DObserving d -> either (const (-1)) id <$> observing (go d)
+      DRecovery d -> withRecovery (\e -> -1 <$ registerParseError e) (go d)
+      DSeq d0 d1 -> (+) <$> go d0 <*> go d1
+      DAlt d0 d1 -> go d0 <|> go d1
+    pxy = Proxy :: Proxy s
+    len = chunkLength pxy
+
+-- | Characters that generated parsers match, including those that affect
+-- how parse errors are rendered.
+genChar :: Gen Char
+genChar = frequency [(3, elements "ab"), (1, elements "\n\t")]
+
+-- | Inputs for generated parsers.
+generatedInput :: Gen String
+generatedInput =
+  scaleDown (listOf (frequency [(8, genChar), (1, pure 'A')]))
+
+-- | Run a 'ParserDesc' on a 'String' and return the 'Internal.Reply'.
+runDesc :: ParserDesc -> String -> Internal.Reply Void String Int
+runDesc d = runIdentity . Internal.runParsecT (fromDesc d) . initialState ""
+
+-- | Run a 'ParserDesc' and describe the outcome in terms that do not depend
+-- on the type of the stream: the final offset with its line and position,
+-- the rest of the input, and the result with parse errors pretty-printed.
+outcome ::
+  forall s.
+  (VisualStream s, TraversableStream s, Token s ~ Char) =>
+  ParserDesc ->
+  s ->
+  (Int, Maybe String, SourcePos, String, Either String Int)
+outcome d s =
+  ( stateOffset st,
+    line,
+    pstateSourcePos pst,
+    chunkToTokens pxy (fst (takeWhile_ (const True) (stateInput st))),
+    first errorBundlePretty r
+  )
+  where
+    (st, r) = runParser' (fromDesc d) (initialState "" s)
+    (line, pst) = reachOffset (stateOffset st) (statePosState st)
+    pxy = Proxy :: Proxy s
+
+-- | Split a list into chunks of random lengths.
+splits :: [a] -> Gen [[a]]
+splits [] = pure []
+splits xs = do
+  n <- choose (1, length xs)
+  (take n xs :) <$> splits (drop n xs)
 
 -- | Interpret a 'ParserDesc' as a parser of a function of its result.
 fromDescF :: Fun (Int, Int) Int -> ParserDesc -> Parser (Int -> Int)
