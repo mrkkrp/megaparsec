@@ -49,6 +49,12 @@
   (Tokens s)`. Megaparsec no longer depends on `case-insensitive`. [PR
   628](https://github.com/mrkkrp/megaparsec/pull/628).
 
+* `withRecovery r p` now reports that it consumed input when `p` fails
+  after consuming input and `r` succeeds without consuming. Previously an
+  enclosing alternative could then be tried from where `p` started, as if
+  `p` had been wrapped in `try`. [PR
+  631](https://github.com/mrkkrp/megaparsec/pull/631).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

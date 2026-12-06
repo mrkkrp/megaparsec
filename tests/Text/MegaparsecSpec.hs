@@ -914,6 +914,22 @@ spec = do
                     s = a : c : as
                 grs p s (`shouldFailWith` err 1 (etok b))
                 grs' p s (`failsLeaving` (c : as))
+          it "reports that input is consumed" $
+            property $ \a b c as ->
+              b /= c ==> do
+                let p ::
+                      MonadParsec Void String m =>
+                      m (Either (ParseError String Void) Char)
+                    p =
+                      ( withRecovery
+                          (return . Left)
+                          (Right <$> char a <* char b)
+                          <* empty
+                      )
+                        <|> pure (Right a)
+                    s = a : c : as
+                grs p s (`shouldFailWith` err 1 (etok b))
+                grs' p s (`failsLeaving` (c : as))
         context "when recovering parser fails without consuming" $
           it "the original parse error (and state) is reported" $
             property $ \a b c as ->
