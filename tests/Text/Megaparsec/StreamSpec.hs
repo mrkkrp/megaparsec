@@ -42,14 +42,15 @@ spec = do
   describe "String instance of Stream" $ do
     describeStream sproxy id id
     describeShowTokens sproxy quotedCharGen
-    describeReachOffset sproxy
-    describeReachOffsetNoLine sproxy
+    describeReachOffset charAlphabet id id
 
   describe "ByteString instance of Stream" $ do
     describeStream bproxy B.pack B.unpack
     describeShowTokens bproxy quotedWordGen
-    describeReachOffset bproxy
-    describeReachOffsetNoLine bproxy
+    describeReachOffset
+      byteAlphabet
+      (B.pack . fmap fromChar')
+      (fmap toChar . B.unpack)
     describe "column calculation" $
       it "advances columns by the display width of the byte as Latin-1" $
         forM_ (filter (`notElem` [0x09, 0x0a]) [minBound .. maxBound]) $ \w -> do
@@ -68,26 +69,28 @@ spec = do
   describe "Lazy ByteString instance of Stream" $ do
     describeStream blproxy (BL.fromChunks . fmap B.pack . chunked) BL.unpack
     describeShowTokens blproxy quotedWordGen
-    describeReachOffset blproxy
-    describeReachOffsetNoLine blproxy
+    describeReachOffset
+      byteAlphabet
+      (BL.fromChunks . fmap (B.pack . fmap fromChar') . chunked)
+      (fmap toChar . BL.unpack)
 
   describe "Text instance of Stream" $ do
     describeStream tproxy T.pack T.unpack
     describeShowTokens tproxy quotedCharGen
-    describeReachOffset tproxy
-    describeReachOffsetNoLine tproxy
+    describeReachOffset charAlphabet T.pack T.unpack
 
   describe "Lazy Text instance of Stream" $ do
     describeStream tlproxy (TL.fromChunks . fmap T.pack . chunked) TL.unpack
     describeShowTokens tlproxy quotedCharGen
-    describeReachOffset tlproxy
-    describeReachOffsetNoLine tlproxy
+    describeReachOffset
+      charAlphabet
+      (TL.fromChunks . fmap T.pack . chunked)
+      TL.unpack
 
   describe "Seq instance of Stream" $ do
     describeStream (Proxy @(Seq Char)) Seq.fromList toList
     describeShowTokens (Proxy @(Seq Char)) quotedCharGen
-    describeReachOffset (Proxy @(Seq Char))
-    describeReachOffsetNoLine (Proxy @(Seq Char))
+    describeReachOffset charAlphabet Seq.fromList toList
 
   describe "ShareInput instances of Stream" $ do
     describe "ByteString" $ do
@@ -321,131 +324,90 @@ namedTokens =
     ("\160", "non-breaking space")
   ]
 
--- | Generic block of tests for the 'reachOffset' method.
+-- | Check 'reachOffset' and 'reachOffsetNoLine' against 'reachOffsetModel'
+-- when they are called with increasing offsets on a 'PosState' whose offset
+-- matches its input.
 describeReachOffset ::
-  forall s.
-  ( TraversableStream s,
-    IsString s,
-    Eq s,
-    Show s,
-    Arbitrary s
-  ) =>
-  -- | 'Proxy' that clarifies the type of stream
-  Proxy s ->
+  TraversableStream s =>
+  -- | Characters to build inputs from
+  String ->
+  -- | How to construct a stream from a 'String'
+  (String -> s) ->
+  -- | How to convert a stream back to a 'String'
+  (s -> String) ->
   Spec
-describeReachOffset Proxy =
-  describe "reachOffset" $ do
-    it "returns correct SourcePos (newline)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "\n" :: s
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos . snd $ reachOffset o pst
-            SourcePos n l _ = pstateSourcePos pst
-        r `shouldBe` SourcePos n (l <> pos1) pos1
-    it "returns correct SourcePos (tab)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "\t" :: s
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos . snd $ reachOffset o pst
-            SourcePos n l c = pstateSourcePos pst
-            w = pstateTabWidth pst
-        r `shouldBe` SourcePos n l (toNextTab w c)
-    it "returns correct SourcePos (zero-width)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "\173" :: s -- soft hyphen
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos . snd $ reachOffset o pst
-            SourcePos n l c = pstateSourcePos pst
-        r `shouldBe` SourcePos n l c
-    it "returns correct SourcePos (other)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "a" :: s
-                }
-            o = pstateOffset pst + 1
-            r = pstateSourcePos . snd $ reachOffset o pst
-            SourcePos n l c = pstateSourcePos pst
-        r `shouldBe` SourcePos n l (c <> pos1)
-    it "replaces empty line with <empty line>" $
-      property $ \o pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "" :: s,
-                  pstateLinePrefix = ""
-                }
-            (r, _) = reachOffset o pst
-        r `shouldBe` Just "<empty line>"
-    it "replaces tabs with spaces in returned line" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "\ta\t" :: s,
-                  pstateLinePrefix = "\t"
-                }
-            (r, _) = reachOffset (pstateOffset pst + 2) pst
-            w = unPos (pstateTabWidth pst)
-            r' = replicate (w * 2) ' ' ++ "a" ++ replicate (max 1 (w - 1)) ' '
-        r `shouldBe` Just r'
-    it "returns correct line (with line prefix)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "foo\nbar\nbaz" :: s,
-                  pstateLinePrefix = "123"
-                }
-            (r, _) = reachOffset 0 pst
-        r `shouldBe` Just "123foo"
-    it "returns correct line (without line prefix)" $
-      property $ \pst' -> do
-        let pst =
-              (pst' :: PosState s)
-                { pstateInput = "foo\nbar\nbaz" :: s,
-                  pstateOffset = 0
-                }
-            (r, _) = reachOffset 4 pst
-        r `shouldBe` Just "bar"
-    it "works incrementally" $
-      property $ \(pst :: PosState s) os' (NonNegative d) -> do
-        let os = (+ pstateOffset pst) . getNonNegative <$> os'
-            o = maximum (pstateOffset pst : os) + d
-            pst' = Data.List.foldl' (\x o' -> snd (reachOffset o' x)) pst os
-        reachOffset o pst `shouldBe` reachOffset o pst'
+describeReachOffset alphabet fromStr toStr = do
+  describe "reachOffset" $
+    it "agrees with the reference model" $
+      forAll gen $ \(pst, os) ->
+        fmap
+          (fmap (mapInput toStr))
+          (steps reachOffset (mapInput fromStr pst) os)
+          === steps reachOffsetModel pst os
+  describe "reachOffsetNoLine" $
+    it "agrees with the reference model except for the line prefix" $
+      forAll gen $ \(pst, os) ->
+        fmap (mapInput toStr) (steps' (mapInput fromStr pst) os)
+          === fmap (keepPrefix pst . snd) (steps reachOffsetModel pst os)
+  where
+    gen = do
+      pst <- arbitrary :: Gen (PosState String)
+      s <- listOf (elements alphabet)
+      let o = pstateOffset pst
+      os <- Data.List.sort <$> listOf (choose (o, o + length s + 1))
+      return (pst{pstateInput = s}, os)
+    steps f pst = drop 1 . scanl (\(_, p) o -> f o p) (Nothing, pst)
+    steps' pst = drop 1 . scanl (flip reachOffsetNoLine) pst
+    keepPrefix pst p = p{pstateLinePrefix = pstateLinePrefix pst}
 
--- | Generic block of tests for the 'reachOffsetNoLine' method.
-describeReachOffsetNoLine ::
-  forall s.
-  ( TraversableStream s,
-    Eq s,
-    Show s,
-    Arbitrary s
-  ) =>
-  -- | 'Proxy' that clarifies the type of stream
-  Proxy s ->
-  Spec
-describeReachOffsetNoLine Proxy =
-  describe "reachOffsetNoLine" $ do
-    it "agrees with reachOffset except for the line prefix" $
-      property $ \(pst :: PosState s) (NonNegative d) -> do
-        let o = pstateOffset pst + d
-            pst' = snd (reachOffset o pst)
-        reachOffsetNoLine o pst
-          `shouldBe` pst'{pstateLinePrefix = pstateLinePrefix pst}
-    it "works incrementally" $
-      property $ \(pst :: PosState s) os' (NonNegative d) -> do
-        let os = (+ pstateOffset pst) . getNonNegative <$> os'
-            o = maximum (pstateOffset pst : os) + d
-            pst' = Data.List.foldl' (flip reachOffsetNoLine) pst os
-        reachOffsetNoLine o pst `shouldBe` reachOffsetNoLine o pst'
+-- | A reference implementation of 'reachOffset' for 'String'.
+reachOffsetModel ::
+  -- | Offset to reach
+  Int ->
+  PosState String ->
+  (Maybe String, PosState String)
+reachOffsetModel o pst =
+  ( Just (if null line then "<empty line>" else line),
+    pst
+      { pstateInput = post,
+        pstateOffset = max o (pstateOffset pst),
+        pstateSourcePos = spos,
+        pstateLinePrefix = prefix
+      }
+  )
+  where
+    (pre, post) = splitAt (o - pstateOffset pst) (pstateInput pst)
+    (spos, prefix) =
+      foldl step (pstateSourcePos pst, pstateLinePrefix pst) pre
+    step (SourcePos n l c, x) ch
+      | ch == '\n' = (SourcePos n (l <> pos1) pos1, "")
+      | ch == '\t' = (SourcePos n l (toNextTab w c), x ++ [ch])
+      | otherwise = (SourcePos n l (advance c ch), x ++ [ch])
+    line = expand 0 (prefix ++ takeWhile (/= '\n') post)
+    expand _ [] = []
+    expand i ('\t' : xs) =
+      let k = unPos w - i `rem` unPos w
+       in replicate k ' ' ++ expand (i + k) xs
+    expand i (x : xs) = x : expand (i + Unicode.charLength x) xs
+    advance c ch = mkPos (unPos c + Unicode.charLength ch)
+    w = pstateTabWidth pst
+
+-- | Characters that exercise every rule of 'reachOffset': newlines, tabs,
+-- and characters that take zero, one, and two columns.
+charAlphabet :: String
+charAlphabet = "ab\n\t\173\769\28450"
+
+-- | Like 'charAlphabet', but within the range of bytes.
+byteAlphabet :: String
+byteAlphabet = "ab\n\t\7\133\173\233"
+
+-- | Apply a function to the input of a 'PosState'.
+mapInput :: (s -> s') -> PosState s -> PosState s'
+mapInput f pst = pst{pstateInput = f (pstateInput pst)}
+
+-- | Convert a 'Char' below 256 to a byte.
+fromChar' :: Char -> Word8
+fromChar' = fromIntegral . fromEnum
 
 -- | Check that a wrapper shows tokens and reaches offsets in the same way
 -- as the stream that it wraps.
