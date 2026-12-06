@@ -296,7 +296,7 @@ primitive          4000576       2424570  withRecovery failure
 program            9732784       9143085  CSV
 program           13296480      15864513  JSON
 program           14535104      17684990  JSON failure
-program           38932600      33559805  expressions
+program           21094448      25191434  expressions
 program           10401976      13803216  indentation
 program           10804408      14416249  indentation failure
 program            7418008       9045659  log
