@@ -133,7 +133,7 @@ spec = do
       context "with two strings" $ do
         context "stream begins with the first string" $
           it "parses the string" $
-            property $ \s0 s1 s ->
+            property $ \(AB s0) (AB s1) (AB s) ->
               not (s1 `isPrefixOf` s0) ==> do
                 let s' = s0 ++ s
                     p = chunk s0 <|> chunk s1
@@ -141,15 +141,15 @@ spec = do
                 prs' p s' `succeedsLeaving` s
         context "stream begins with the second string" $
           it "parses the string" $
-            property $ \s0 s1 s ->
-              not (s0 `isPrefixOf` s1) && not (s0 `isPrefixOf` s) ==> do
-                let s' = s1 ++ s
-                    p = string s0 <|> string s1
-                prs p s' `shouldParse` s1
-                prs' p s' `succeedsLeaving` s
+            property $ \(AB s0) (AB s1) (AB s) ->
+              let s' = s1 ++ s
+                  p = string s0 <|> string s1
+               in not (s0 `isPrefixOf` s') ==> do
+                    prs p s' `shouldParse` s1
+                    prs' p s' `succeedsLeaving` s
         context "when stream does not begin with either string" $
           it "signals correct error message" $
-            property $ \s0 s1 s ->
+            property $ \(AB s0) (AB s1) (AB s) ->
               not (s0 `isPrefixOf` s) && not (s1 `isPrefixOf` s) ==> do
                 let p = string s0 <|> string s1
                     z = take (max (length s0) (length s1)) s
@@ -1158,7 +1158,7 @@ spec = do
             grs' p s' (`succeedsLeaving` s)
       context "when stream is not prefixed with given string" $
         it "signals correct parse error" $
-          property $ \str s ->
+          property $ \(AB str) (AB s) ->
             not (str `isPrefixOf` s) ==> do
               let p :: MonadParsec Void String m => m String
                   p = tokens (==) str
@@ -1562,11 +1562,11 @@ spec = do
             grs' (oneOf chs) s' (`succeedsLeaving` s)
       context "when stream does not begin with any of specified characters" $
         it "signals correct parse error" $
-          property $ \chs ch s ->
-            ch `notElem` (chs :: String) ==> do
-              let s' = ch : s
-              grs (oneOf chs) s' (`shouldFailWith` err 0 (utok ch))
-              grs' (oneOf chs) s' (`failsLeaving` s')
+          property $ \(AB chs') (AB ch) s -> do
+            let chs = filter (/= ch) chs'
+                s' = ch : s
+            grs (oneOf chs) s' (`shouldFailWith` err 0 (utok ch))
+            grs' (oneOf chs) s' (`failsLeaving` s')
       context "when stream is empty" $
         it "signals correct parse error" $
           property $ \chs ->
@@ -1575,11 +1575,11 @@ spec = do
     describe "noneOf" $ do
       context "when stream does not begin with any of specified characters" $
         it "parses the character" $
-          property $ \chs ch s ->
-            ch `notElem` (chs :: String) ==> do
-              let s' = ch : s
-              grs (noneOf chs) s' (`shouldParse` ch)
-              grs' (noneOf chs) s' (`succeedsLeaving` s)
+          property $ \(AB chs') (AB ch) s -> do
+            let chs = filter (/= ch) chs'
+                s' = ch : s
+            grs (noneOf chs) s' (`shouldParse` ch)
+            grs' (noneOf chs) s' (`succeedsLeaving` s)
       context "when stream begins with one of specified characters" $
         it "signals correct parse error" $
           property $ \(NonEmpty chs) (NonNegative n) s -> do

@@ -1,4 +1,5 @@
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeFamilies #-}
@@ -18,6 +19,7 @@
 module Test.Hspec.Megaparsec.AdHoc
   ( -- * Types
     Parser,
+    AB (..),
 
     -- * Helpers to run parsers
     prs,
@@ -91,6 +93,23 @@ import Text.Megaparsec.State (initialState)
 
 -- | The type of parser that consumes a 'String'.
 type Parser = Parsec Void String
+
+-- | A wrapper whose 'Arbitrary' instances draw characters from @\"abAB\"@,
+-- so that generated strings often share prefixes and characters.
+newtype AB a = AB a
+  deriving (Show)
+
+instance Arbitrary (AB Char) where
+  arbitrary = AB <$> elements "abAB"
+
+instance Arbitrary (AB String) where
+  arbitrary = AB <$> listOf (elements "abAB")
+  shrink (AB s) = AB <$> shrinkList (const []) s
+
+instance Arbitrary (AB B.ByteString) where
+  arbitrary =
+    AB . B.pack . fmap (fromIntegral . ord) <$> listOf (elements "abAB")
+  shrink (AB s) = AB . B.pack <$> shrinkList (const []) (B.unpack s)
 
 ----------------------------------------------------------------------------
 -- Helpers to run parsers
