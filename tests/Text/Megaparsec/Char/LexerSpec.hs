@@ -340,6 +340,19 @@ spec = do
           let s = showLitChar ch ""
           prs p s `shouldParse` ch
           prs' p s `succeedsLeaving` ""
+    context "when stream begins with escapes and empty escapes" $
+      it "parses them as readLitChar does" $
+        property $
+          forAll (listOf1 (elements "\\\\&nt0x1^ASOHz")) $ \s ->
+            case listToMaybe (readLitChar (take 10 s)) of
+              Just (ch, r) -> do
+                prs p s `shouldParse` ch
+                prs' p s `succeedsLeaving` (r ++ drop 10 s)
+              Nothing ->
+                prs p s
+                  `shouldFailWith` err
+                    0
+                    (utok (head s) <> elabel "literal character")
     context "when stream does not begin with a literal character" $
       it "signals correct parse error" $
         do
