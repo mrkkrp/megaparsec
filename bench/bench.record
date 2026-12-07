@@ -69,15 +69,15 @@ byte-binary        1025456        959452  lazy ByteString word32le
 byte-binary         513648        480979  lazy ByteString word64be
 byte-binary         513648        504979  lazy ByteString word64le
 byte-binary        2560168       2941911  lazy ByteString word8
-byte-lexer          720664       1785052  binary
-byte-lexer          780664       1889964  decimal
-byte-lexer         1868040       2271987  decimal Integer
-byte-lexer         2296216       3987316  float
-byte-lexer          747256       2051905  hexadecimal
+byte-lexer          440664        537084  binary
+byte-lexer          440664        524584  decimal
+byte-lexer           99976        169359  decimal Integer
+byte-lexer         2296216       3717002  float
+byte-lexer          391736        572950  hexadecimal
 byte-lexer         3552248       2432914  lexeme
-byte-lexer          780664       1889962  octal
-byte-lexer         2205496       2220828  scientific
-byte-lexer         2844440       2924510  signed
+byte-lexer          440664        524584  octal
+byte-lexer         1992248       1751355  scientific
+byte-lexer         2728088       2206942  signed
 byte-lexer         2721264       2883959  skipBlockComment
 byte-lexer         7097584       5630309  skipBlockCommentNested
 byte-lexer           64352        137665  skipLineComment
@@ -118,12 +118,12 @@ char                267016       1630375  string'
 char                480264        959522  symbolChar
 char                480424        434513  tab
 char                480216        955717  upperChar
-char-lexer          900632       2509392  binary
+char-lexer          620632       1200301  binary
 char-lexer         4404912       7394898  charLiteral
-char-lexer          960632       2619185  decimal
-char-lexer         1868152       2340437  decimal Integer
-char-lexer         2917128       5360284  float
-char-lexer          907208       2506752  hexadecimal
+char-lexer          620632       1192801  decimal
+char-lexer          100088        222168  decimal Integer
+char-lexer         2917128       5214560  float
+char-lexer          551688       1056941  hexadecimal
 char-lexer         1120424        848197  incorrectIndent
 char-lexer         8689152      12563089  indentBlock many
 char-lexer         6514128       6075171  indentBlock none
@@ -133,9 +133,9 @@ char-lexer         3120360       4983146  indentLevel
 char-lexer         4384120       5755608  lexeme
 char-lexer         4019840       5431714  lineFold
 char-lexer         4385440       5722773  nonIndented
-char-lexer          960632       2619185  octal
-char-lexer         2746216       3596775  scientific
-char-lexer         3804336       4392600  signed
+char-lexer          620632       1192801  octal
+char-lexer         2685288       3171284  scientific
+char-lexer         3687984       3650664  signed
 char-lexer         4338640       7220165  skipBlockComment
 char-lexer         7909584      11072712  skipBlockCommentNested
 char-lexer          141016        464277  skipLineComment
@@ -294,12 +294,12 @@ primitive          3360648       2790847  withRecovery consumed
 primitive          3232104       3331114  withRecovery error
 primitive          4000576       2424570  withRecovery failure
 program            9732784       9143085  CSV
-program           13056480      15756560  JSON
-program           14294592      17576845  JSON failure
-program           21094448      25191434  expressions
+program           13026112      15569620  JSON
+program           14264144      17409633  JSON failure
+program           21094448      25028154  expressions
 program           10401976      13803216  indentation
 program           10804408      14416249  indentation failure
-program            7418008       9045659  log
+program            7156824       7663541  log
 program            6066256       7897844  recovery
 run                3360032       3314338  parse
 run                5120032       7302165  parse failure
@@ -308,61 +308,61 @@ run                8080032       4456960  parseMaybe failure
 run                3600032       4730857  runParser'
 run                6323840       9393825  runParserT
 run                6083840      10309369  runParserT'
-stream              780664       1889956  ByteString decimal
+stream              440664        524578  ByteString decimal
 stream              425816        509972  ByteString eol
 stream              160472        234086  ByteString satisfy
 stream               20472         23586  ByteString takeP
 stream              120432        183288  ByteString takeWhileP
 stream               60408        192900  ByteString tokens
-stream              860616       2111444  NoShareInput ByteString decimal
+stream              520616        763655  NoShareInput ByteString decimal
 stream              515736        844762  NoShareInput ByteString eol
 stream              160472        234086  NoShareInput ByteString satisfy
 stream              120328        293253  NoShareInput ByteString takeP
 stream              180392        380497  NoShareInput ByteString takeWhileP
 stream              120320        417887  NoShareInput ByteString tokens
-stream              990632       2808900  NoShareInput Text decimal
+stream              650632       1382516  NoShareInput Text decimal
 stream              585800       1263626  NoShareInput Text eol
 stream              480408        381588  NoShareInput Text satisfy
 stream              130376        570120  NoShareInput Text takeP
 stream              410600        910830  NoShareInput Text takeWhileP
 stream              130376        469883  NoShareInput Text tokens
-stream             1722416       3289530  NoShareInput lazy ByteString decimal
+stream             1362416       2034977  NoShareInput lazy ByteString decimal
 stream             1077048       1729848  NoShareInput lazy ByteString eol
 stream              560040        542609  NoShareInput lazy ByteString satisfy
 stream              402408        599992  NoShareInput lazy ByteString takeP
 stream              662104       1133419  NoShareInput lazy ByteString takeWhileP
 stream              402384        729299  NoShareInput lazy ByteString tokens
-stream             1672648       3932529  NoShareInput lazy Text decimal
+stream             1312648       2614498  NoShareInput lazy Text decimal
 stream             1387352       2620225  NoShareInput lazy Text eol
 stream              720040        645293  NoShareInput lazy Text satisfy
 stream              302648        775971  NoShareInput lazy Text takeP
 stream             1132560       2078853  NoShareInput lazy Text takeWhileP
 stream              302664        712280  NoShareInput lazy Text tokens
-stream             2096528       4212752  Seq decimal
+stream             1879864       3028839  Seq decimal
 stream             1754544       2753268  Seq eol
 stream             1889816       1811136  Seq satisfy
 stream              623312        841943  Seq takeP
 stream             1243000       2086880  Seq takeWhileP
 stream             1256664       1885549  Seq tokens
-stream             1850672       4061555  String decimal
+stream             1490672       2745956  String decimal
 stream             1425760       2440078  String eol
 stream              160440        443440  String satisfy
 stream             1170440       1751955  String takeP
 stream             1200400       2098936  String takeWhileP
 stream             1170440       2094511  String tokens
-stream              960632       2619179  Text decimal
+stream              620632       1192795  Text decimal
 stream              495800       1128311  Text eol
 stream              480408        381588  Text satisfy
 stream              100376        422399  Text takeP
 stream              380600        859047  Text takeWhileP
 stream              100376        335909  Text tokens
-stream             1581720       2964241  lazy ByteString decimal
+stream             1221720       1709691  lazy ByteString decimal
 stream              866504       1255483  lazy ByteString eol
 stream              560040        542609  lazy ByteString satisfy
 stream              261600        292680  lazy ByteString takeP
 stream              651464        923161  lazy ByteString takeWhileP
 stream              261576        414851  lazy ByteString tokens
-stream             1501696       3647546  lazy Text decimal
+stream             1141696       2331970  lazy Text decimal
 stream             1141536       2211760  lazy Text eol
 stream              720040        645293  lazy Text satisfy
 stream              121600        468768  lazy Text takeP

@@ -41,7 +41,6 @@ where
 
 import Control.Applicative
 import Data.Functor (void)
-import qualified Data.List
 import Data.Proxy
 import Data.Scientific (Scientific)
 import qualified Data.Scientific as Sci
@@ -139,8 +138,9 @@ decimal_ ::
 decimal_ = mkNum <$> takeWhile1P (Just "digit") isDigit
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a w = a * 10 + fromIntegral (w - 48)
+      fromInteger
+        . digitsToInteger 10 19 digitValue
+        . chunkToTokens (Proxy :: Proxy s)
 {-# INLINE decimal_ #-}
 
 -- | Parse an integer in the binary representation. The binary number is
@@ -163,8 +163,9 @@ binary =
     <?> "binary integer"
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a w = a * 2 + fromIntegral (w - 48)
+      fromInteger
+        . digitsToInteger 2 64 digitValue
+        . chunkToTokens (Proxy :: Proxy s)
     isBinDigit w = w == 48 || w == 49
 {-# INLINEABLE binary #-}
 
@@ -189,8 +190,9 @@ octal =
     <?> "octal integer"
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a w = a * 8 + fromIntegral (w - 48)
+      fromInteger
+        . digitsToInteger 8 21 digitValue
+        . chunkToTokens (Proxy :: Proxy s)
     isOctDigit w = w - 48 < 8
 {-# INLINEABLE octal #-}
 
@@ -215,11 +217,9 @@ hexadecimal =
     <?> "hexadecimal integer"
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a w
-      | w >= 48 && w <= 57 = a * 16 + fromIntegral (w - 48)
-      | w >= 97 = a * 16 + fromIntegral (w - 87)
-      | otherwise = a * 16 + fromIntegral (w - 55)
+      fromInteger
+        . digitsToInteger 16 16 hexDigitValue
+        . chunkToTokens (Proxy :: Proxy s)
     isHexDigit w =
       (w >= 48 && w <= 57)
         || (w >= 97 && w <= 102)
@@ -276,11 +276,10 @@ dotDecimal_ ::
   m SP
 dotDecimal_ pxy c' = do
   void (B.char 46)
-  let mkNum = Data.List.foldl' step (SP c' 0) . chunkToTokens pxy
-      step (SP a e') w =
-        SP
-          (a * 10 + fromIntegral (w - 48))
-          (e' - 1)
+  let mkNum ts =
+        let n = chunkLength pxy ts
+            f = digitsToInteger 10 19 digitValue (chunkToTokens pxy ts)
+         in SP (c' * 10 ^ n + f) (negate n)
   mkNum <$> takeWhile1P (Just "digit") isDigit
 {-# INLINE dotDecimal_ #-}
 
@@ -324,3 +323,16 @@ signed spc p = option id (lexeme spc sign) <*> p
 isDigit :: Word8 -> Bool
 isDigit w = w - 48 < 10
 {-# INLINE isDigit #-}
+
+-- | The value of a decimal, binary, or octal digit.
+digitValue :: Word8 -> Word
+digitValue w = fromIntegral (w - 48)
+{-# INLINE digitValue #-}
+
+-- | The value of a hexadecimal digit.
+hexDigitValue :: Word8 -> Word
+hexDigitValue w
+  | w <= 57 = fromIntegral (w - 48)
+  | w >= 97 = fromIntegral (w - 87)
+  | otherwise = fromIntegral (w - 55)
+{-# INLINE hexDigitValue #-}
