@@ -157,6 +157,8 @@ instance (Stream s, Monoid a) => Monoid (ParsecT e s m a) where
 
 instance Functor (ParsecT e s m) where
   fmap = pMap
+  x <$ p = pMap (const x) p
+  {-# INLINE (<$) #-}
 
 pMap :: (a -> b) -> ParsecT e s m a -> ParsecT e s m b
 pMap f p = ParsecT $ \s cok cerr eok eerr ->
