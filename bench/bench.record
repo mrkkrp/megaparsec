@@ -21,7 +21,7 @@ byte                160008        703150  alphaNumChar
 byte                160216        194757  asciiChar
 byte                160472        235349  binDigitChar
 byte                160488        275349  char
-byte               4361200       2554352  char'
+byte                160512        193786  char'
 byte                160472        645286  controlChar
 byte                240408        769994  crlf
 byte                160472        215178  digitChar
@@ -72,11 +72,11 @@ byte-binary        2560168       2941911  lazy ByteString word8
 byte-lexer          720664       1785052  binary
 byte-lexer          780664       1889964  decimal
 byte-lexer         1868040       2271987  decimal Integer
-byte-lexer         2785432       4137687  float
+byte-lexer         2296216       3987316  float
 byte-lexer          747256       2051905  hexadecimal
 byte-lexer         3552248       2432914  lexeme
 byte-lexer          780664       1889962  octal
-byte-lexer         2555832       2349223  scientific
+byte-lexer         2205496       2220828  scientific
 byte-lexer         2844440       2924510  signed
 byte-lexer         2721264       2883959  skipBlockComment
 byte-lexer         7097584       5630309  skipBlockCommentNested

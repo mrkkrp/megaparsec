@@ -54,6 +54,7 @@ import Control.Applicative
 import Data.Char hiding (isSpace, toLower, toUpper)
 import Data.Functor (void)
 import Data.Proxy
+import qualified Data.Set as E
 import Data.Word (Word8)
 
 import Text.Megaparsec
@@ -210,11 +211,11 @@ char = single
 -- unexpected 'G'
 -- expecting 'E' or 'e'
 char' :: (MonadParsec e s m, Token s ~ Word8) => Token s -> m (Token s)
-char' c =
-  choice
-    [ char (toLower c),
-      char (toUpper c)
-    ]
+char' c = token test (caseVariants c)
+  where
+    l = toLower c
+    u = toUpper c
+    test x = if x == l || x == u then Just x else Nothing
 {-# INLINE char' #-}
 
 ----------------------------------------------------------------------------
@@ -263,6 +264,13 @@ isHSpace x
 toChar :: Word8 -> Char
 toChar = chr . fromIntegral
 {-# INLINE toChar #-}
+
+-- | The items that 'char'' expects. Not inlining it makes it a constant
+-- for a known byte, which does not stop GHC from eta-expanding the parser.
+caseVariants :: Word8 -> E.Set (ErrorItem Word8)
+caseVariants c =
+  E.fromList [Tokens (pure (toLower c)), Tokens (pure (toUpper c))]
+{-# NOINLINE caseVariants #-}
 
 -- | Convert a byte to its upper-case version.
 toUpper :: Word8 -> Word8
