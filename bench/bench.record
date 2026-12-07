@@ -211,7 +211,7 @@ error              8412840      10697784  parseErrorTextPretty
 error               116032        755566  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
-monad              4360656       7633717  <>
+monad              3360592       6184639  <>
 monad              3760736       2353901  Alternative many
 monad              3760744       2263874  Alternative some
 monad              2640496       2060897  alternative
@@ -223,12 +223,12 @@ monad               720424        684414  bind
 monad              1120424        848197  empty
 monad              1120424        848197  fail
 monad              1360424       1293656  fmap
-monad              5640688       5750386  liftA2
-monad              6100672       9503054  mconcat
-monad              7840656      10606652  mempty
+monad               960424        764784  liftA2
+monad              3900624       6552558  mconcat
+monad              3440528       5329606  mempty
 monad              4480544       4885767  mfix
 monad               480368        344812  pure
-monad              7040656      10144458  sconcat
+monad              4640592       7234540  sconcat
 monad               720424        606686  then
 position           1034456       1121975  ByteString reachOffset
 position           6781512       8474217  ByteString reachOffset steps
