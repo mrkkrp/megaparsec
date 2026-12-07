@@ -284,21 +284,18 @@ runParserT' ::
   -- | Initial state
   State s e ->
   m (State s e, Either (ParseErrorBundle s e) a)
-runParserT' p s = do
-  (Reply s' _ result) <- runParsecT p s
-  let toBundle es =
-        ParseErrorBundle
-          { bundleErrors =
-              NE.sortWith errorOffset es,
-            bundlePosState = statePosState s
-          }
-  return $ case result of
-    OK _ x ->
-      case NE.nonEmpty (stateParseErrors s') of
+runParserT' p s = unParser p s ok err ok err
+  where
+    ok x s' _ =
+      return $ case NE.nonEmpty (stateParseErrors s') of
         Nothing -> (s', Right x)
         Just de -> (s', Left (toBundle de))
-    Error e ->
-      (s', Left (toBundle (e :| stateParseErrors s')))
+    err e s' = return (s', Left (toBundle (e :| stateParseErrors s')))
+    toBundle es =
+      ParseErrorBundle
+        { bundleErrors = NE.sortWith errorOffset es,
+          bundlePosState = statePosState s
+        }
 
 ----------------------------------------------------------------------------
 -- Signaling parse errors
