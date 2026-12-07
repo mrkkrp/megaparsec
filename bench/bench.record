@@ -196,20 +196,20 @@ derived            1120424        848197  unexpected
 derived            1120424        848197  withParsecT
 derived           12561280       6821788  withParsecT failure
 error               275552       2746238  attachSourcePos
-error              8294240      10409874  errorBundlePretty ByteString
-error             10067112      15579734  errorBundlePretty String
-error              7709488      12044179  errorBundlePretty Text
-error              7825264      11426088  errorBundlePretty fancy
-error              8417200      10500543  errorBundlePretty lazy ByteString
-error              7614000      11983634  errorBundlePretty lazy Text
-error              7051856      10991096  errorBundlePrettyForGhcPreProcessors
-error              2807728       4561906  errorBundlePrettyWith
+error              5833744       7853998  errorBundlePretty ByteString
+error              7721664      13142189  errorBundlePretty String
+error              5364040       9607425  errorBundlePretty Text
+error              5972392       9575062  errorBundlePretty fancy
+error              5956704       7944260  errorBundlePretty lazy ByteString
+error              5268552       9544546  errorBundlePretty lazy Text
+error              5424872       9236841  errorBundlePrettyForGhcPreProcessors
+error              2818928       4598284  errorBundlePrettyWith
 error               272032       1088037  mapParseError
 error              2928032       9329437  mergeError
-error             11134720      13617593  parseErrorPretty
-error             10099840      12576786  parseErrorTextPretty
+error              9292040      11577663  parseErrorPretty
+error              8412840      10697784  parseErrorTextPretty
 error               116032        755566  setErrorOffset
-error               144120        411635  showErrorItem
+error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
 monad              4360656       7633717  <>
 monad              3760736       2353901  Alternative many
@@ -300,7 +300,7 @@ program           21094448      25028154  expressions
 program           10401976      13803216  indentation
 program           10804408      14416249  indentation failure
 program            7156824       7663541  log
-program            6066256       7897844  recovery
+program            4843496       6654366  recovery
 run                3360032       3314338  parse
 run                5120032       7302165  parse failure
 run                7600032       5874086  parseMaybe
