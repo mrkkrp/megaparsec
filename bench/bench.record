@@ -38,7 +38,7 @@ byte                 20488        153599  space
 byte                110488        184315  space1
 byte                160408        246681  spaceChar
 byte                160392        288424  string
-byte                560376       1202281  string'
+byte                160392        782811  string'
 byte                160488        275349  tab
 byte                160408        655036  upperChar
 byte-binary        1344592        939638  ByteString int16be
@@ -86,7 +86,7 @@ byte-lexer         3476760       3197502  space block comment
 byte-lexer         1651920       1203575  space line comment
 byte-lexer         6888536       5349617  space nested comment
 byte-lexer         4500264       3068958  symbol
-byte-lexer         5058504       4266947  symbol'
+byte-lexer         4718640       3927155  symbol'
 char                480216       1017239  alphaNumChar
 char                480408        424510  asciiChar
 char                480408        474516  binDigitChar
@@ -114,7 +114,7 @@ char                506992       1166742  space
 char                520328       1242033  space1
 char                480216        815526  spaceChar
 char                267016       1058260  string
-char               1146952       2249879  string'
+char                267016       1630375  string'
 char                480264        959522  symbolChar
 char                480424        434513  tab
 char                480216        955717  upperChar
@@ -144,7 +144,7 @@ char-lexer         4844152       7360591  space block comment
 char-lexer         2157952       2846036  space line comment
 char-lexer         7707640      10482147  space nested comment
 char-lexer         5080184       6364655  symbol
-char-lexer         6017992       8161849  symbol'
+char-lexer         5318272       7565885  symbol'
 combinator         1280304       1150756  between
 combinator        16387960       9325599  choice
 combinator         2800384       2344900  count

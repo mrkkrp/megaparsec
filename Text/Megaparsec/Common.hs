@@ -1,6 +1,8 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
 
 -- |
 -- Module      :  Text.Megaparsec.Common
@@ -33,9 +35,9 @@ string = chunk
 -- | A version of 'string' that compares tokens after mapping them with the
 -- given function.
 stringBy ::
-  forall e s m.
-  MonadParsec e s m =>
-  (Token s -> Token s) ->
+  forall e s m t.
+  (MonadParsec e s m, Token s ~ t) =>
+  (t -> t) ->
   Tokens s ->
   m (Tokens s)
 stringBy f tts = tokens (const matches) tts
