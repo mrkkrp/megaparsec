@@ -41,19 +41,19 @@ byte                160392        288424  string
 byte                160392        782811  string'
 byte                160488        275349  tab
 byte                160408        655036  upperChar
-byte-binary        1120592        826246  ByteString int16be
-byte-binary        1120592        850246  ByteString int16le
-byte-binary         560592        469481  ByteString int32be
-byte-binary         560592        493481  ByteString int32le
-byte-binary         280592        267003  ByteString int64be
-byte-binary         280592        291003  ByteString int64le
+byte-binary        1120592        837988  ByteString int16be
+byte-binary        1120592        861988  ByteString int16le
+byte-binary         560592        475348  ByteString int32be
+byte-binary         560592        499348  ByteString int32le
+byte-binary         280592        269909  ByteString int64be
+byte-binary         280592        293909  ByteString int64le
 byte-binary         896424       1030097  ByteString int8
-byte-binary        1120592        826246  ByteString word16be
-byte-binary        1120592        850246  ByteString word16le
-byte-binary         560592        501473  ByteString word32be
-byte-binary         560592        517473  ByteString word32le
-byte-binary         280592        267003  ByteString word64be
-byte-binary         280592        291003  ByteString word64le
+byte-binary        1120592        837988  ByteString word16be
+byte-binary        1120592        861988  ByteString word16le
+byte-binary         560592        507340  ByteString word32be
+byte-binary         560592        523341  ByteString word32le
+byte-binary         280592        269909  ByteString word64be
+byte-binary         280592        293909  ByteString word64le
 byte-binary         896424       1030097  ByteString word8
 byte-binary        1761072       1587194  lazy ByteString int16be
 byte-binary        1761072       1619194  lazy ByteString int16le
@@ -157,8 +157,8 @@ combinator         4720688       3329680  manyTill
 combinator         4720600       3329508  manyTill_
 combinator         2933712       2228214  option
 combinator         2987040       2285692  optional
-combinator         2160384       1726414  sepBy
-combinator         2160360       1721911  sepBy1
+combinator         2160384       1745775  sepBy
+combinator         2160360       1745771  sepBy1
 combinator         2240528       1725914  sepEndBy
 combinator         2240512       1725959  sepEndBy1
 combinator         2000368       1624955  skipCount
@@ -191,7 +191,7 @@ derived            1349744       1544569  setInput
 derived            1349744       1544098  setOffset
 derived             480368        344812  setParserState
 derived             880448        856314  single
-derived                584        102249  takeRest
+derived                608        102249  takeRest
 derived            1120424        848197  unexpected
 derived            1120424        848197  withParsecT
 derived           11761216       6619470  withParsecT failure
@@ -218,7 +218,7 @@ monad              2640496       2060897  alternative
 monad              1440392       1402614  alternative empty
 monad              1128272       1124661  alternative failure
 monad               960424        764784  ap
-monad               720424        601682  before
+monad               720424        598090  before
 monad               720424        684414  bind
 monad              1120424        848197  empty
 monad              1120424        848197  fail
@@ -229,7 +229,7 @@ monad              3440528       5329606  mempty
 monad              4480544       4885767  mfix
 monad               480368        344812  pure
 monad              4320584       6564800  sconcat
-monad               720424        606686  then
+monad               720424        602838  then
 position           1034456       1121975  ByteString reachOffset
 position           6781512       8474217  ByteString reachOffset steps
 position               216        514956  ByteString reachOffsetNoLine
@@ -301,13 +301,13 @@ program            5368968      10724783  indentation
 program            5752608      11324605  indentation failure
 program            6176680       6350943  log
 program            4557864       6591811  recovery
-run                3360032       3314338  parse
-run                5120032       7302165  parse failure
-run                5280032       5141800  parseMaybe
-run                5760032       3625179  parseMaybe failure
-run                3600032       4730857  runParser'
-run                6323840       9393825  runParserT
-run                6083840      10309369  runParserT'
+run                3600032       3250413  parse
+run                5200032       7168533  parse failure
+run                5520032       5068108  parseMaybe
+run                5840032       3465179  parseMaybe failure
+run                3600032       4469747  runParser'
+run                4243840       4956472  runParserT
+run                4003840       5871903  runParserT'
 stream              170488        390880  ByteString decimal
 stream              425816        509972  ByteString eol
 stream              160472        234086  ByteString satisfy
