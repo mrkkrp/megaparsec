@@ -62,6 +62,7 @@ import Data.Proxy
 import Data.Semigroup
 import Data.Set (Set)
 import qualified Data.Set as E
+import GHC.Magic (oneShot)
 
 import Text.Megaparsec.Class
 import Text.Megaparsec.Error
@@ -162,7 +163,13 @@ instance Functor (ParsecT e s m) where
 
 pMap :: (a -> b) -> ParsecT e s m a -> ParsecT e s m b
 pMap f p = ParsecT $ \s cok cerr eok eerr ->
-  unParser p s (cok . f) cerr (eok . f) eerr
+  unParser
+    p
+    s
+    (oneShot3 $ \x -> cok (f x))
+    cerr
+    (oneShot3 $ \x -> eok (f x))
+    eerr
 {-# INLINE pMap #-}
 
 -- | 'pure' returns a parser that __succeeds__ without consuming input.
@@ -186,21 +193,21 @@ pAp ::
   ParsecT e s m a ->
   ParsecT e s m b
 pAp m k = ParsecT $ \s cok cerr eok eerr ->
-  let mcok x s' hs =
+  let mcok = oneShot3 $ \x s' hs ->
         unParser
           k
           s'
-          (cok . x)
+          (oneShot3 $ \y -> cok (x y))
           cerr
-          (accHints hs (cok . x))
+          (accHints hs (oneShot3 $ \y -> cok (x y)))
           (withHints hs cerr)
-      meok x s' hs =
+      meok = oneShot3 $ \x s' hs ->
         unParser
           k
           s'
-          (cok . x)
+          (oneShot3 $ \y -> cok (x y))
           cerr
-          (accHints hs (eok . x))
+          (accHints hs (oneShot3 $ \y -> eok (x y)))
           (withHints hs eerr)
    in unParser m s mcok cerr meok eerr
 {-# INLINE pAp #-}
@@ -240,7 +247,7 @@ pBind ::
   (a -> ParsecT e s m b) ->
   ParsecT e s m b
 pBind m k = ParsecT $ \s cok cerr eok eerr ->
-  let mcok x s' hs =
+  let mcok = oneShot3 $ \x s' hs ->
         unParser
           (k x)
           s'
@@ -248,7 +255,7 @@ pBind m k = ParsecT $ \s cok cerr eok eerr ->
           cerr
           (accHints hs cok)
           (withHints hs cerr)
-      meok x s' hs =
+      meok = oneShot3 $ \x s' hs ->
         unParser
           (k x)
           s'
@@ -374,10 +381,12 @@ pPlus ::
   ParsecT e s m a ->
   ParsecT e s m a
 pPlus m n = ParsecT $ \s cok cerr eok eerr ->
-  let meerr err ms =
-        let ncerr err' s' = cerr (err' <> err) (longestMatch ms s')
-            neok x s' hs = eok x s' (toHints (stateOffset s') err <> hs)
-            neerr err' s' =
+  let meerr = oneShot2 $ \err ms ->
+        let ncerr = oneShot2 $ \err' s' ->
+              cerr (err' <> err) (longestMatch ms s')
+            neok = oneShot3 $ \x s' hs ->
+              eok x s' (toHints (stateOffset s') err <> hs)
+            neerr = oneShot2 $ \err' s' ->
               let combinedErr = combineErrors (stateOffset s) err err'
                in eerr combinedErr (longestMatch ms s')
          in unParser n s cok ncerr neok neerr
@@ -425,6 +434,7 @@ instance (Ord e, Stream s) => MonadParsec e s (ParsecT e s m) where
   withRecovery = pWithRecovery
   observing = pObserving
   eof = pEof
+  {-# INLINE eof #-}
   token = pToken
   tokens = pTokens
   takeWhileP = pTakeWhileP
@@ -443,12 +453,12 @@ pParseError e = ParsecT $ \s _ _ _ eerr -> eerr e s
 pLabel :: String -> ParsecT e s m a -> ParsecT e s m a
 pLabel l p = ParsecT $ \s cok cerr eok eerr ->
   let el = Label <$> NE.nonEmpty l
-      cok' x s' hs =
+      cok' = oneShot3 $ \x s' hs ->
         case el of
           Nothing -> cok x s' (refreshHints hs Nothing)
           Just _ -> cok x s' hs
-      eok' x s' hs = eok x s' (refreshHints hs el)
-      eerr' err = eerr $
+      eok' = oneShot3 $ \x s' hs -> eok x s' (refreshHints hs el)
+      eerr' = oneShot2 $ \err -> eerr $
         case err of
           (TrivialError pos us _) ->
             TrivialError pos us (maybe E.empty E.singleton el)
@@ -458,7 +468,7 @@ pLabel l p = ParsecT $ \s cok cerr eok eerr ->
 
 pTry :: ParsecT e s m a -> ParsecT e s m a
 pTry p = ParsecT $ \s cok _ eok eerr ->
-  let eerr' err _ = eerr err s
+  let eerr' = oneShot2 $ \err _ -> eerr err s
    in unParser p s cok eerr' eok eerr'
 {-# INLINE pTry #-}
 
@@ -657,6 +667,16 @@ pGetParserState = ParsecT $ \s _ _ eok _ -> eok s s mempty
 pUpdateParserState :: Stream s => (State s e -> State s e) -> ParsecT e s m ()
 pUpdateParserState f = ParsecT $ \s _ _ eok _ -> eok () (f s) mempty
 {-# INLINE pUpdateParserState #-}
+
+-- | 'oneShot' for continuations of two arguments.
+oneShot2 :: (a -> b -> c) -> a -> b -> c
+oneShot2 f = oneShot (\a -> oneShot (f a))
+{-# INLINE oneShot2 #-}
+
+-- | 'oneShot' for continuations of three arguments.
+oneShot3 :: (a -> b -> c -> d) -> a -> b -> c -> d
+oneShot3 f = oneShot (\a -> oneShot (\b -> oneShot (f a b)))
+{-# INLINE oneShot3 #-}
 
 nes :: a -> NonEmpty a
 nes x = x :| []

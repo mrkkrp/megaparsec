@@ -29,6 +29,7 @@ import Control.Monad.State.Class (MonadState, get, modify, put)
 import qualified Control.Monad.State.Lazy as L
 import qualified Control.Monad.State.Strict as S
 import Control.Monad.Trans.Accum (Accum, evalAccum)
+import Control.Monad.Trans.Class (lift)
 import Control.Monad.Trans.Except (Except, runExcept)
 import Control.Monad.Writer.Class (MonadWriter, censor, listen, pass, tell)
 import qualified Control.Monad.Writer.Lazy as L
@@ -551,6 +552,14 @@ spec = do
                 p = optional (char a) *> accum (,w') <* hidden eof
             evalAccum (runParserT p "" [b]) w
               `shouldFailWith` err 0 (utok b <> etok a)
+
+  describe "ParsecT MonadTrans instance" $
+    it "runs the continuations once for every result of the list monad" $ do
+      let p :: ParsecT Void String [] (Int, Char)
+          p = label "pair" . try $ do
+            x <- lift [1, 2, 3]
+            (,) x <$> anySingle <|> empty
+      runParserT p "" "ab" `shouldBe` (Right . (,'a') <$> [1, 2, 3])
 
   describe "ParsecT MonadCont instance" $
     describe "callCC" $
