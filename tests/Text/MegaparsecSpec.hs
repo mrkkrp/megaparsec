@@ -13,6 +13,7 @@
 
 module Text.MegaparsecSpec (spec) where
 
+import qualified Control.Applicative as A
 import Control.Monad (ap, forM_, guard, unless, void, when)
 import Control.Monad.Accum (accum, add, look)
 import Control.Monad.Cont (Cont, callCC, runCont)
@@ -278,6 +279,10 @@ spec = do
                 v :: S.State Integer (Either (ParseErrorBundle String Void) ())
                 v = runParserT p "" ("" :: String)
             S.execState v 0 `shouldBe` n
+      it "agrees with many of Control.Monad.Combinators" $
+        property $ \d ->
+          forAll (genInput d) $ \s ->
+            runBounded A.many d s === runBounded many d s
 
     describe "some" $ do
       context "when stream begins with things argument of some parses" $
@@ -299,6 +304,10 @@ spec = do
           property $ \ch -> do
             let p = some (char ch)
             prs p "" `shouldFailWith` err 0 (ueof <> etok ch)
+      it "agrees with some of Control.Monad.Combinators" $
+        property $ \d ->
+          forAll (genInput d) $ \s ->
+            runBounded A.some d s === runBounded some d s
     context "optional" $ do
       context "when stream begins with that optional thing" $
         it "parses it" $
@@ -2249,6 +2258,22 @@ splits [] = pure []
 splits xs = do
   n <- choose (1, length xs)
   (take n xs :) <$> splits (drop n xs)
+
+-- | Run a combinator such as 'many' on a 'ParserDesc' that may run three
+-- times at most, followed by 'eof' so that hints show in parse errors.
+runBounded ::
+  ( ParsecT Void String (S.State Int) Int ->
+    ParsecT Void String (S.State Int) [Int]
+  ) ->
+  ParserDesc ->
+  String ->
+  ((State String Void, Either (ParseErrorBundle String Void) [Int]), Int)
+runBounded f d s =
+  S.runState (runParserT' (f p <* eof) (initialState "" s)) 0
+  where
+    p = do
+      n <- get
+      if n < 3 then put (n + 1) *> fromDesc d else empty
 
 -- | Interpret a 'ParserDesc' as a parser of a function of its result.
 fromDescF :: Fun (Int, Int) Int -> ParserDesc -> Parser (Int -> Int)
