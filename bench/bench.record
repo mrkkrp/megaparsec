@@ -212,8 +212,8 @@ error               116032        755566  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
 monad              3360592       6184639  <>
-monad              3760736       2353901  Alternative many
-monad              3760744       2263874  Alternative some
+monad               720448        759343  Alternative many
+monad              2400440       1969555  Alternative some
 monad              2640496       2060897  alternative
 monad              1440392       1402614  alternative empty
 monad              1128272       1124661  alternative failure
