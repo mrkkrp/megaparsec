@@ -84,16 +84,20 @@ skipLineComment prefix =
 -- | @'skipBlockComment' start end@ skips a non-nested block comment starting
 -- with @start@ and ending with @end@.
 skipBlockComment ::
+  forall e s m.
   MonadParsec e s m =>
   -- | Start of block comment
   Tokens s ->
   -- | End of block comment
   Tokens s ->
   m ()
-skipBlockComment start end = p >> void (manyTill anySingle n)
+skipBlockComment start end = p >> void (skipManyTill q n)
   where
     p = B.string start
     n = B.string end
+    q = case chunkToTokens (Proxy :: Proxy s) end of
+      e0 : _ -> void (takeWhile1P Nothing (/= e0)) <|> void anySingle
+      [] -> void anySingle
 {-# INLINEABLE skipBlockComment #-}
 
 -- | @'skipBlockCommentNested' start end@ skips a possibly nested block
@@ -101,15 +105,23 @@ skipBlockComment start end = p >> void (manyTill anySingle n)
 --
 -- @since 5.0.0
 skipBlockCommentNested ::
+  forall e s m.
   (MonadParsec e s m, Token s ~ Word8) =>
   -- | Start of block comment
   Tokens s ->
   -- | End of block comment
   Tokens s ->
   m ()
-skipBlockCommentNested start end = p >> void (manyTill e n)
+skipBlockCommentNested start end = p >> void (skipManyTill e n)
   where
-    e = skipBlockCommentNested start end <|> void anySingle
+    e = case (chunkToTokens pxy start, chunkToTokens pxy end) of
+      (s0 : _, e0 : _) ->
+        void (takeWhile1P Nothing (\t -> t /= s0 && t /= e0))
+          <|> nested
+          <|> void anySingle
+      _ -> nested <|> void anySingle
+    nested = skipBlockCommentNested start end
+    pxy = Proxy :: Proxy s
     p = B.string start
     n = B.string end
 {-# INLINEABLE skipBlockCommentNested #-}
