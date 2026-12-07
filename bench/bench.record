@@ -119,7 +119,7 @@ char                480264        959522  symbolChar
 char                480424        434513  tab
 char                480216        955717  upperChar
 char-lexer          620632       1200301  binary
-char-lexer         4404912       7394898  charLiteral
+char-lexer         1555376       4144373  charLiteral
 char-lexer          620632       1192801  decimal
 char-lexer          100088        222168  decimal Integer
 char-lexer         2634888       3620749  float

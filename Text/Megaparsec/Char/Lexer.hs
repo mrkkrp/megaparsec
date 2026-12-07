@@ -364,17 +364,44 @@ lineFold sc action =
 -- string literals:
 --
 -- > stringLiteral = char '"' >> manyTill L.charLiteral (char '"')
---
--- __Performance note__: the parser is not particularly efficient at the
--- moment.
-charLiteral :: (MonadParsec e s m, Token s ~ Char) => m Char
+charLiteral ::
+  forall e s m.
+  (MonadParsec e s m, Token s ~ Char) =>
+  m Char
 charLiteral = label "literal character" $ do
-  -- The @~@ is needed to avoid requiring a MonadFail constraint,
-  -- and we do know that r will be non-empty if count' succeeds.
-  r <- lookAhead (count' 1 10 anySingle)
-  case listToMaybe (Char.readLitChar r) of
-    Just (c, r') -> c <$ skipCount (length r - length r') anySingle
-    Nothing -> unexpected (Tokens (head r :| []))
+  s <- getInput
+  case chunkToTokens (Proxy :: Proxy s) . fst <$> takeN_ 10 s of
+    Nothing -> unexpected EndOfInput
+    Just r ->
+      case lexLiteral r of
+        Just (c, n) -> c <$ takeP Nothing n
+        Nothing -> unexpected (Tokens (head r :| []))
+  where
+    lexLiteral r =
+      case r of
+        c : rest | c /= '\\', noEmpty rest -> Just (c, 1)
+        '\\' : c : rest
+          | Just c' <- simpleEscape c,
+            noEmpty rest ->
+              Just (c', 2)
+        _ -> do
+          (c, r') <- listToMaybe (Char.readLitChar r)
+          Just (c, length r - length r')
+    -- readLitChar also consumes the empty escapes that follow a character.
+    noEmpty ('\\' : '&' : _) = False
+    noEmpty _ = True
+    simpleEscape c = case c of
+      'a' -> Just '\a'
+      'b' -> Just '\b'
+      'f' -> Just '\f'
+      'n' -> Just '\n'
+      'r' -> Just '\r'
+      't' -> Just '\t'
+      'v' -> Just '\v'
+      '\\' -> Just '\\'
+      '"' -> Just '"'
+      '\'' -> Just '\''
+      _ -> Nothing
 {-# INLINEABLE charLiteral #-}
 
 ----------------------------------------------------------------------------
