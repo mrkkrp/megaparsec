@@ -168,6 +168,8 @@ pMap f p = ParsecT $ \s cok cerr eok eerr ->
 instance Stream s => Applicative (ParsecT e s m) where
   pure = pPure
   (<*>) = pAp
+  liftA2 f p1 p2 = pAp (pMap f p1) p2
+  {-# INLINE liftA2 #-}
   p1 *> p2 = p1 `pBind` const p2
   {-# INLINE (*>) #-}
   p1 <* p2 = do x1 <- p1; void p2; return x1
