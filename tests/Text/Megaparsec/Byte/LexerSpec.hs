@@ -6,8 +6,10 @@ module Text.Megaparsec.Byte.LexerSpec (spec) where
 import Control.Applicative
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as B
+import Data.String (fromString)
 import Data.Void
 import Test.Hspec
+import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
   ( failsLeaving,
@@ -16,6 +18,7 @@ import Test.Hspec.Megaparsec.AdHoc
     succeedsLeaving,
     toChar,
   )
+import Test.Hspec.Megaparsec.Lexer
 import Test.Hspec.Megaparsec.Numbers
 import Text.Megaparsec
 import qualified Text.Megaparsec.Byte as B
@@ -49,6 +52,19 @@ spec = do
     it "fails on an unclosed comment" $
       prs (skipBlockComment "/*" "*/") "/* abc"
         `shouldFailWith` err 6 (ueof <> etoks "*/")
+    it "stops at the first end delimiter" $
+      property $
+        forAll commentDelimiters $ \(start, end) ->
+          forAll (listOf (elements (start ++ end ++ "a"))) $ \body -> do
+            let p = skipBlockComment (fromString start) (fromString end)
+                s = fromString (start ++ body)
+            case blockCommentRest False start end body of
+              Just r -> prs' p s `succeedsLeaving` fromString r
+              Nothing ->
+                prs p s
+                  `shouldFailWith` err
+                    (B.length s)
+                    (ueof <> etoks (fromString end))
 
   describe "skipBlockCommentNested" $ do
     context "when the comment is not closed"
@@ -66,6 +82,19 @@ spec = do
             s = " /* foo bar /* baz */ quux */ "
         prs p s `shouldParse` ()
         prs' p s `succeedsLeaving` ""
+    it "stops at the end delimiter that closes the comment" $
+      property $
+        forAll commentDelimiters $ \(start, end) ->
+          forAll (listOf (elements (start ++ end ++ "a"))) $ \body -> do
+            let p = skipBlockCommentNested (fromString start) (fromString end)
+                s = fromString (start ++ body)
+            case blockCommentRest True start end body of
+              Just r -> prs' p s `succeedsLeaving` fromString r
+              Nothing ->
+                prs p s
+                  `shouldFailWith` err
+                    (B.length s)
+                    (ueof <> etoks (fromString end) <> etoks (fromString start))
 
   numberSpec @ByteString
     (fromIntegral . fromEnum)

@@ -15,6 +15,7 @@ import Test.Hspec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
+import Test.Hspec.Megaparsec.Lexer
 import Test.Hspec.Megaparsec.Numbers
 import Text.Megaparsec
 import qualified Text.Megaparsec.Char as C
@@ -73,6 +74,16 @@ spec = do
     it "fails on an unclosed comment" $
       prs (skipBlockComment "/*" "*/") "/* abc"
         `shouldFailWith` err 6 (ueof <> etoks "*/")
+    it "stops at the first end delimiter" $
+      property $
+        forAll commentDelimiters $ \(start, end) ->
+          forAll (listOf (elements (start ++ end ++ "a"))) $ \body -> do
+            let p = skipBlockComment start end
+                s = start ++ body
+            case blockCommentRest False start end body of
+              Just r -> prs' p s `succeedsLeaving` r
+              Nothing ->
+                prs p s `shouldFailWith` err (length s) (ueof <> etoks end)
 
   describe "skipBlockCommentNested" $ do
     context "when the comment is not closed"
@@ -90,6 +101,19 @@ spec = do
             s = " /* foo bar /* baz */ quux */ "
         prs p s `shouldParse` ()
         prs' p s `succeedsLeaving` ""
+    it "stops at the end delimiter that closes the comment" $
+      property $
+        forAll commentDelimiters $ \(start, end) ->
+          forAll (listOf (elements (start ++ end ++ "a"))) $ \body -> do
+            let p = skipBlockCommentNested start end
+                s = start ++ body
+            case blockCommentRest True start end body of
+              Just r -> prs' p s `succeedsLeaving` r
+              Nothing ->
+                prs p s
+                  `shouldFailWith` err
+                    (length s)
+                    (ueof <> etoks end <> etoks start)
 
   describe "indentLevel" $
     it "returns current indentation level (column)" $

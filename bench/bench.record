@@ -78,13 +78,13 @@ byte-lexer         3552248       2432914  lexeme
 byte-lexer          440664        524584  octal
 byte-lexer         1992248       1751355  scientific
 byte-lexer         2728088       2206942  signed
-byte-lexer         2721264       2883959  skipBlockComment
-byte-lexer         7097584       5630309  skipBlockCommentNested
+byte-lexer          167024        325648  skipBlockComment
+byte-lexer          832624       1213654  skipBlockCommentNested
 byte-lexer           64352        137665  skipLineComment
 byte-lexer         3296240       2313626  space
-byte-lexer         3476760       3197502  space block comment
+byte-lexer         1936080       1654775  space block comment
 byte-lexer         1651920       1203575  space line comment
-byte-lexer         6888536       5349617  space nested comment
+byte-lexer         1530456       1572515  space nested comment
 byte-lexer         4500264       3068958  symbol
 byte-lexer         4718640       3927155  symbol'
 char                480216       1017239  alphaNumChar
@@ -136,13 +136,13 @@ char-lexer         4385440       5722773  nonIndented
 char-lexer          620632       1192801  octal
 char-lexer         2685288       3171284  scientific
 char-lexer         3687984       3650664  signed
-char-lexer         4338640       7220165  skipBlockComment
-char-lexer         7909584      11072712  skipBlockCommentNested
+char-lexer          210256        707295  skipBlockComment
+char-lexer         1048912       2302892  skipBlockCommentNested
 char-lexer          141016        464277  skipLineComment
 char-lexer         3872112       4982386  space
-char-lexer         4844152       7360591  space block comment
+char-lexer         2326672       3405633  space block comment
 char-lexer         2157952       2846036  space line comment
-char-lexer         7707640      10482147  space nested comment
+char-lexer         1849816       2976683  space nested comment
 char-lexer         5080184       6364655  symbol
 char-lexer         5318272       7565885  symbol'
 combinator         1280304       1150756  between

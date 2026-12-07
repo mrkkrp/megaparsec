@@ -108,6 +108,7 @@ test-suite tests
   hs-source-dirs: tests
   other-modules:
     Test.Hspec.Megaparsec.AdHoc
+    Test.Hspec.Megaparsec.Lexer
     Test.Hspec.Megaparsec.Numbers
     Text.Megaparsec.Byte.BinarySpec
     Text.Megaparsec.Byte.LexerSpec
