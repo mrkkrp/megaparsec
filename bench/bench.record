@@ -41,34 +41,34 @@ byte                160392        288424  string
 byte                160392        782811  string'
 byte                160488        275349  tab
 byte                160408        655036  upperChar
-byte-binary        1344592        939638  ByteString int16be
-byte-binary        1344592        963638  ByteString int16le
-byte-binary         672592        526143  ByteString int32be
-byte-binary         672592        550143  ByteString int32le
-byte-binary         336592        295378  ByteString int64be
-byte-binary         336592        319378  ByteString int64le
-byte-binary        1216424       1280498  ByteString int8
-byte-binary        1344592        939638  ByteString word16be
-byte-binary        1344592        963638  ByteString word16le
-byte-binary         672592        542143  ByteString word32be
-byte-binary         672592        558143  ByteString word32le
-byte-binary         336592        295378  ByteString word64be
-byte-binary         336592        319378  ByteString word64le
-byte-binary        1216424       1280498  ByteString word8
-byte-binary        2049072       1772817  lazy ByteString int16be
-byte-binary        2049072       1804817  lazy ByteString int16le
-byte-binary        1025456        927452  lazy ByteString int32be
-byte-binary        1025456        959452  lazy ByteString int32le
-byte-binary         513648        480979  lazy ByteString int64be
-byte-binary         513648        504979  lazy ByteString int64le
-byte-binary        2560168       2941910  lazy ByteString int8
-byte-binary        2049072       1772817  lazy ByteString word16be
-byte-binary        2049072       1796817  lazy ByteString word16le
-byte-binary        1025456        943452  lazy ByteString word32be
-byte-binary        1025456        959452  lazy ByteString word32le
-byte-binary         513648        480979  lazy ByteString word64be
-byte-binary         513648        504979  lazy ByteString word64le
-byte-binary        2560168       2941911  lazy ByteString word8
+byte-binary        1216592        846722  ByteString int16be
+byte-binary        1216592        870722  ByteString int16le
+byte-binary         608592        479728  ByteString int32be
+byte-binary         608592        503726  ByteString int32le
+byte-binary         304592        272147  ByteString int64be
+byte-binary         304592        296147  ByteString int64le
+byte-binary         896424       1030097  ByteString int8
+byte-binary        1216592        846722  ByteString word16be
+byte-binary        1216592        870722  ByteString word16le
+byte-binary         608592        511718  ByteString word32be
+byte-binary         608592        527718  ByteString word32le
+byte-binary         304592        272147  ByteString word64be
+byte-binary         304592        296147  ByteString word64le
+byte-binary         896424       1030097  ByteString word8
+byte-binary        1857072       1614724  lazy ByteString int16be
+byte-binary        1857072       1646724  lazy ByteString int16le
+byte-binary         929456        848602  lazy ByteString int32be
+byte-binary         929456        880602  lazy ByteString int32le
+byte-binary         465648        440541  lazy ByteString int64be
+byte-binary         465648        464541  lazy ByteString int64le
+byte-binary        2176168       2601711  lazy ByteString int8
+byte-binary        1857072       1614724  lazy ByteString word16be
+byte-binary        1857072       1638724  lazy ByteString word16le
+byte-binary         929456        864602  lazy ByteString word32be
+byte-binary         929456        880602  lazy ByteString word32le
+byte-binary         465648        440541  lazy ByteString word64be
+byte-binary         465648        464541  lazy ByteString word64le
+byte-binary        2176168       2601711  lazy ByteString word8
 byte-lexer          440664        537084  binary
 byte-lexer          440664        524584  decimal
 byte-lexer           99976        169359  decimal Integer

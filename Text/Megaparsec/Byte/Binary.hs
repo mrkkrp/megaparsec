@@ -43,6 +43,7 @@ module Text.Megaparsec.Byte.Binary
   )
 where
 
+import Control.Monad ((<$!>))
 import Data.Bits
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Lazy as BL
@@ -86,7 +87,7 @@ anyLE ::
   -- | Label, if any
   Maybe String ->
   m a
-anyLE mlabel = convertChunkLE <$> takeP mlabel (finiteByteSize @a)
+anyLE mlabel = convertChunkLE <$!> takeP mlabel (finiteByteSize @a)
 {-# INLINE anyLE #-}
 
 -- | Parse a big-endian number.
@@ -100,7 +101,7 @@ anyBE ::
   -- | Label, if any
   Maybe String ->
   m a
-anyBE mlabel = convertChunkBE <$> takeP mlabel (finiteByteSize @a)
+anyBE mlabel = convertChunkBE <$!> takeP mlabel (finiteByteSize @a)
 {-# INLINE anyBE #-}
 
 --------------------------------------------------------------------------------
