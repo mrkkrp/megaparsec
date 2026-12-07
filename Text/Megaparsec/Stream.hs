@@ -891,12 +891,12 @@ splitAtTL n = TL.splitAt (fromIntegral n)
 stringPretty :: NonEmpty Char -> String
 stringPretty (x :| []) = charPretty x
 stringPretty ('\r' :| "\n") = "crlf newline"
-stringPretty xs = "\"" <> concatMap f (NE.toList xs) <> "\""
+stringPretty xs = '"' : foldr f "\"" (NE.toList xs)
   where
-    f ch =
+    f ch rest =
       case charPretty' ch of
-        Nothing -> [ch]
-        Just pretty -> "<" <> pretty <> ">"
+        Nothing -> ch : rest
+        Just pretty -> '<' : pretty <> ('>' : rest)
 
 -- | @charPretty ch@ returns a user-friendly string representation of the
 -- given character @ch@, suitable for use in error messages.

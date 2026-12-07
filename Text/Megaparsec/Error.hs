@@ -53,7 +53,6 @@ import Control.DeepSeq
 import Control.Exception
 import Control.Monad.State.Strict
 import Data.Data (Data)
-import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (isNothing)
@@ -359,19 +358,8 @@ errorBundlePrettyWith ::
   ParseErrorBundle s e ->
   -- | Textual rendition of the bundle
   String
-errorBundlePrettyWith format ParseErrorBundle{..} =
-  let (r, _) = foldl f (id, bundlePosState) bundleErrors
-   in r ""
-  where
-    f ::
-      (ShowS, PosState s) ->
-      ParseError s e ->
-      (ShowS, PosState s)
-    f (o, !pst) e = (o . (outChunk ++), pst')
-      where
-        (msline, pst') = reachOffset (errorOffset e) pst
-        epos = pstateSourcePos pst'
-        outChunk = format msline epos e
+errorBundlePrettyWith format =
+  errorBundleShows (\msline epos e -> showString (format msline epos e))
 
 -- | Pretty-print a 'ParseErrorBundle'. All 'ParseError's in the bundle will
 -- be pretty-printed in order together with the corresponding offending
@@ -389,24 +377,23 @@ errorBundlePretty ::
   ParseErrorBundle s e ->
   -- | Textual rendition of the bundle
   String
-errorBundlePretty = drop 1 . errorBundlePrettyWith format
+errorBundlePretty = drop 1 . errorBundleShows format
   where
     format ::
       Maybe String ->
       SourcePos ->
       ParseError s e ->
-      String
-    format msline epos e = outChunk
+      ShowS
+    format msline epos e =
+      showChar '\n'
+        . showString (sourcePosPretty epos)
+        . showString ":\n"
+        . offendingLine
+        . parseErrorTextShows e
       where
-        outChunk =
-          "\n"
-            <> sourcePosPretty epos
-            <> ":\n"
-            <> offendingLine
-            <> parseErrorTextPretty e
         offendingLine =
           case msline of
-            Nothing -> ""
+            Nothing -> id
             Just sline ->
               let rpadding = replicate rpshift ' '
                   pointerLen =
@@ -419,17 +406,17 @@ errorBundlePretty = drop 1 . errorBundlePrettyWith format
                   padding = replicate (length lineNumber + 1) ' '
                   rpshift = unPos (sourceColumn epos) - 1
                   slineLen = Unicode.stringLength sline
-               in padding
-                    <> "|\n"
-                    <> lineNumber
-                    <> " | "
-                    <> sline
-                    <> "\n"
-                    <> padding
-                    <> "| "
-                    <> rpadding
-                    <> pointer
-                    <> "\n"
+               in showString padding
+                    . showString "|\n"
+                    . showString lineNumber
+                    . showString " | "
+                    . showString sline
+                    . showChar '\n'
+                    . showString padding
+                    . showString "| "
+                    . showString rpadding
+                    . showString pointer
+                    . showChar '\n'
         pxy = Proxy :: Proxy s
         elen =
           case e of
@@ -456,17 +443,20 @@ errorBundlePrettyForGhcPreProcessors ::
   ParseErrorBundle s e ->
   -- | Textual rendition of the bundle
   String
-errorBundlePrettyForGhcPreProcessors = errorBundlePrettyWith format
+errorBundlePrettyForGhcPreProcessors = errorBundleShows format
   where
     format ::
       Maybe String ->
       SourcePos ->
       ParseError s e ->
-      String
+      ShowS
     format _msline epos e =
-      sourcePosPretty epos
-        <> ":"
-        <> (unlines . fmap (' ' :) . lines) (parseErrorTextPretty e)
+      showString (sourcePosPretty epos)
+        . showChar ':'
+        . foldr
+          (\l k -> showChar ' ' . showString l . showChar '\n' . k)
+          id
+          (lines (parseErrorTextPretty e))
 
 -- | Pretty-print a 'ParseError'. The rendered 'String' always ends with a
 -- newline.
@@ -479,7 +469,11 @@ parseErrorPretty ::
   -- | Result of rendering
   String
 parseErrorPretty e =
-  "offset=" <> show (errorOffset e) <> ":\n" <> parseErrorTextPretty e
+  showString "offset="
+    . shows (errorOffset e)
+    . showString ":\n"
+    . parseErrorTextShows e
+    $ ""
 
 -- | Pretty-print a textual part of a 'ParseError', that is, everything
 -- except for its position. The rendered 'String' always ends with a
@@ -493,23 +487,61 @@ parseErrorTextPretty ::
   ParseError s e ->
   -- | Result of rendering
   String
-parseErrorTextPretty (TrivialError _ us ps) =
+parseErrorTextPretty e = parseErrorTextShows e ""
+
+----------------------------------------------------------------------------
+-- Helpers
+
+-- | Like 'errorBundlePrettyWith', but with a format function that returns
+-- 'ShowS'.
+errorBundleShows ::
+  forall s e.
+  ( VisualStream s,
+    TraversableStream s
+  ) =>
+  -- | Format function for a single 'ParseError'
+  (Maybe String -> SourcePos -> ParseError s e -> ShowS) ->
+  -- | Parse error bundle to display
+  ParseErrorBundle s e ->
+  -- | Textual rendition of the bundle
+  String
+errorBundleShows format ParseErrorBundle{..} =
+  let (r, _) = foldl f (id, bundlePosState) bundleErrors
+   in r ""
+  where
+    f ::
+      (ShowS, PosState s) ->
+      ParseError s e ->
+      (ShowS, PosState s)
+    f (o, !pst) e = (o . format msline epos e, pst')
+      where
+        (msline, pst') = reachOffset (errorOffset e) pst
+        epos = pstateSourcePos pst'
+
+-- | Like 'parseErrorTextPretty', but returns 'ShowS'.
+parseErrorTextShows ::
+  forall s e.
+  (VisualStream s, ShowErrorComponent e) =>
+  ParseError s e ->
+  ShowS
+parseErrorTextShows (TrivialError _ us ps) =
   if isNothing us && E.null ps
-    then "unknown parse error\n"
+    then showString "unknown parse error\n"
     else
       messageItemsPretty
         "unexpected "
         (showErrorItem pxy `E.map` maybe E.empty E.singleton us)
-        <> messageItemsPretty "expecting " (showErrorItem pxy `E.map` ps)
+        . messageItemsPretty "expecting " (showErrorItem pxy `E.map` ps)
   where
     pxy = Proxy :: Proxy s
-parseErrorTextPretty (FancyError _ xs) =
+parseErrorTextShows (FancyError _ xs) =
   if E.null xs
-    then "unknown fancy parse error\n"
-    else unlines (showErrorFancy <$> E.toAscList xs)
-
-----------------------------------------------------------------------------
--- Helpers
+    then showString "unknown fancy parse error\n"
+    else
+      foldr
+        (\x k -> showString (showErrorFancy x) . showChar '\n' . k)
+        id
+        (E.toAscList xs)
 
 -- | Pretty-print an 'ErrorItem'.
 --
@@ -557,15 +589,19 @@ messageItemsPretty ::
   -- | Collection of messages
   Set String ->
   -- | Result of rendering
-  String
-messageItemsPretty prefix ts
-  | E.null ts = ""
-  | otherwise =
-      prefix <> (orList . NE.fromList . E.toAscList) ts <> "\n"
+  ShowS
+messageItemsPretty prefix ts =
+  case E.toAscList ts of
+    [] -> id
+    x : xs -> showString prefix . orList x xs . showChar '\n'
 
 -- | Print a pretty list where items are separated with commas and the word
 -- “or” according to the rules of English punctuation.
-orList :: NonEmpty String -> String
-orList (x :| []) = x
-orList (x :| [y]) = x <> " or " <> y
-orList xs = intercalate ", " (NE.init xs) <> ", or " <> NE.last xs
+orList :: String -> [String] -> ShowS
+orList x [] = showString x
+orList x [y] = showString x . showString " or " . showString y
+orList x xs = showString x . go xs
+  where
+    go [] = id
+    go [y] = showString ", or " . showString y
+    go (y : ys) = showString ", " . showString y . go ys
