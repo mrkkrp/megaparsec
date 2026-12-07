@@ -55,6 +55,24 @@
   `p` had been wrapped in `try`. [PR
   631](https://github.com/mrkkrp/megaparsec/pull/631).
 
+* The lexers are faster. Block comments skip runs of tokens at once, the
+  number parsers accumulate digits in a `Word`, `float` converts numbers
+  of up to 15 digits with small exponents by a single floating point
+  operation, `charLiteral` decodes plain characters and simple escapes
+  without `readLitChar`, `char'` of `Text.Megaparsec.Byte` tests both
+  cases at once, `string'` no longer builds a list of tokens for every
+  candidate chunk, and the combinators that take parsers as arguments are
+  `INLINE` instead of `INLINEABLE`. The lexer benchmarks allocate 59–73%
+  less and retire 43–67% fewer instructions. [PR
+  634](https://github.com/mrkkrp/megaparsec/pull/634).
+
+* Errors are rendered with `ShowS` instead of appending strings, so
+  `errorBundlePretty` allocates up to 31% less. [PR
+  634](https://github.com/mrkkrp/megaparsec/pull/634).
+
+* The parsers of `Text.Megaparsec.Byte.Binary` now return evaluated
+  numbers. [PR 634](https://github.com/mrkkrp/megaparsec/pull/634).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
