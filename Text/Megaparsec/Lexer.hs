@@ -71,11 +71,8 @@ space ::
   -- | A parser for a block comment (e.g. 'skipBlockComment')
   m () ->
   m ()
-space sp line block =
-  skipMany $
-    choice
-      [hidden sp, hidden line, hidden block]
-{-# INLINEABLE space #-}
+space sp line block = skipMany (hidden (sp <|> line <|> block))
+{-# INLINE space #-}
 
 -- | This is a wrapper for lexemes. The typical usage is to supply the first
 -- argument (parser that consumes white space, probably defined via 'space')
@@ -91,7 +88,7 @@ lexeme ::
   m a ->
   m a
 lexeme spc p = p <* spc
-{-# INLINEABLE lexeme #-}
+{-# INLINE lexeme #-}
 
 -- | This is a helper to parse symbols, i.e. verbatim strings. You pass the
 -- first argument (parser that consumes white space, probably defined via
@@ -115,7 +112,7 @@ symbol ::
   Tokens s ->
   m (Tokens s)
 symbol spc = lexeme spc . string
-{-# INLINEABLE symbol #-}
+{-# INLINE symbol #-}
 
 ----------------------------------------------------------------------------
 -- Numbers

@@ -66,7 +66,7 @@ symbol' ::
   Tokens s ->
   m (Tokens s)
 symbol' spc = lexeme spc . B.string'
-{-# INLINEABLE symbol' #-}
+{-# INLINE symbol' #-}
 
 -- | Given a comment prefix, this function returns a parser that skips line
 -- comments. Note that it stops just before the newline character but
@@ -79,7 +79,7 @@ skipLineComment ::
   m ()
 skipLineComment prefix =
   B.string prefix *> void (takeWhileP (Just "character") (/= 10))
-{-# INLINEABLE skipLineComment #-}
+{-# INLINE skipLineComment #-}
 
 -- | @'skipBlockComment' start end@ skips a non-nested block comment starting
 -- with @start@ and ending with @end@.
@@ -98,7 +98,7 @@ skipBlockComment start end = p >> void (skipManyTill q n)
     q = case chunkToTokens (Proxy :: Proxy s) end of
       e0 : _ -> void (takeWhile1P Nothing (/= e0)) <|> void anySingle
       [] -> void anySingle
-{-# INLINEABLE skipBlockComment #-}
+{-# INLINE skipBlockComment #-}
 
 -- | @'skipBlockCommentNested' start end@ skips a possibly nested block
 -- comment starting with @start@ and ending with @end@.
@@ -140,7 +140,7 @@ decimal ::
   (MonadParsec e s m, Token s ~ Word8, Num a) =>
   m a
 decimal = decimal_ <?> "integer"
-{-# INLINEABLE decimal #-}
+{-# INLINE decimal #-}
 
 -- | A non-public helper to parse decimal integers.
 decimal_ ::
@@ -179,7 +179,7 @@ binary =
         . digitsToInteger 2 64 digitValue
         . chunkToTokens (Proxy :: Proxy s)
     isBinDigit w = w == 48 || w == 49
-{-# INLINEABLE binary #-}
+{-# INLINE binary #-}
 
 -- | Parse an integer in the octal representation. The format of the octal
 -- number is expected to be according to the Haskell report, except for the
@@ -206,7 +206,7 @@ octal =
         . digitsToInteger 8 21 digitValue
         . chunkToTokens (Proxy :: Proxy s)
     isOctDigit w = w - 48 < 8
-{-# INLINEABLE octal #-}
+{-# INLINE octal #-}
 
 -- | Parse an integer in the hexadecimal representation. The format of the
 -- hexadecimal number is expected to be according to the Haskell report,
@@ -236,7 +236,7 @@ hexadecimal =
       (w >= 48 && w <= 57)
         || (w >= 97 && w <= 102)
         || (w >= 65 && w <= 70)
-{-# INLINEABLE hexadecimal #-}
+{-# INLINE hexadecimal #-}
 
 -- | Parse a floating point value as a 'Scientific' number. 'Scientific' is
 -- great for parsing arbitrary-precision numbers coming from an untrusted
@@ -257,7 +257,7 @@ scientific = do
   SP c e' <- option (SP c' 0) (try $ dotDecimal_ (Proxy :: Proxy s) c')
   e <- option e' (try $ exponent_ e')
   return (Sci.scientific c e)
-{-# INLINEABLE scientific #-}
+{-# INLINE scientific #-}
 
 data SP = SP !Integer {-# UNPACK #-} !Int
 
@@ -277,7 +277,7 @@ float = do
       return (decimalToRealFloat c e)
     )
     <|> (decimalToRealFloat c' <$> exponent_ 0)
-{-# INLINEABLE float #-}
+{-# INLINE float #-}
 
 dotDecimal_ ::
   (MonadParsec e s m, Token s ~ Word8) =>
@@ -324,7 +324,7 @@ signed ::
 signed spc p = option id (lexeme spc sign) <*> p
   where
     sign = (id <$ B.char 43) <|> (negate <$ B.char 45)
-{-# INLINEABLE signed #-}
+{-# INLINE signed #-}
 
 ----------------------------------------------------------------------------
 -- Helpers

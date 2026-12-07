@@ -99,7 +99,7 @@ symbol' ::
   Tokens s ->
   m (Tokens s)
 symbol' spc = lexeme spc . C.string'
-{-# INLINEABLE symbol' #-}
+{-# INLINE symbol' #-}
 
 -- | Given a comment prefix, this function returns a parser that skips line
 -- comments. Note that it stops just before the newline character but
@@ -112,7 +112,7 @@ skipLineComment ::
   m ()
 skipLineComment prefix =
   C.string prefix *> void (takeWhileP (Just "character") (/= '\n'))
-{-# INLINEABLE skipLineComment #-}
+{-# INLINE skipLineComment #-}
 
 -- | @'skipBlockComment' start end@ skips a non-nested block comment starting
 -- with @start@ and ending with @end@.
@@ -131,7 +131,7 @@ skipBlockComment start end = p >> void (skipManyTill q n)
     q = case chunkToTokens (Proxy :: Proxy s) end of
       e0 : _ -> void (takeWhile1P Nothing (/= e0)) <|> void anySingle
       [] -> void anySingle
-{-# INLINEABLE skipBlockComment #-}
+{-# INLINE skipBlockComment #-}
 
 -- | @'skipBlockCommentNested' start end@ skips a possibly nested block
 -- comment starting with @start@ and ending with @end@.
@@ -222,7 +222,7 @@ indentGuard sc ord ref = do
   if compare actual ref == ord
     then return actual
     else incorrectIndent ord ref actual
-{-# INLINEABLE indentGuard #-}
+{-# INLINE indentGuard #-}
 
 -- | Parse a non-indented construction. This ensures that there is no
 -- indentation before the actual data. Useful, for example, as a wrapper for
@@ -237,7 +237,7 @@ nonIndented ::
   m a ->
   m a
 nonIndented sc p = indentGuard sc EQ pos1 *> p
-{-# INLINEABLE nonIndented #-}
+{-# INLINE nonIndented #-}
 
 -- | Behaviors for parsing of indented tokens. This is used in 'indentBlock'.
 --
@@ -291,7 +291,7 @@ indentBlock sc r = do
       x <- if pos == lvl then p else incorrectIndent EQ lvl pos
       xs <- indentedItems ref lvl sc p
       f (x : xs)
-{-# INLINEABLE indentBlock #-}
+{-# INLINE indentBlock #-}
 
 -- | Grab indented items. This is a helper for 'indentBlock'; it's not a
 -- part of the public API.
@@ -346,7 +346,7 @@ lineFold ::
   m a
 lineFold sc action =
   sc >> indentLevel >>= action . void . indentGuard sc GT
-{-# INLINEABLE lineFold #-}
+{-# INLINE lineFold #-}
 
 ----------------------------------------------------------------------------
 -- Character and string literals
@@ -418,7 +418,7 @@ charLiteral = label "literal character" $ do
 -- __Warning__: this function does not perform range checks.
 decimal :: (MonadParsec e s m, Token s ~ Char, Num a) => m a
 decimal = decimal_ <?> "integer"
-{-# INLINEABLE decimal #-}
+{-# INLINE decimal #-}
 
 -- | A non-public helper to parse decimal integers.
 decimal_ ::
@@ -457,7 +457,7 @@ binary =
         . digitsToInteger 2 64 digitValue
         . chunkToTokens (Proxy :: Proxy s)
     isBinDigit x = x == '0' || x == '1'
-{-# INLINEABLE binary #-}
+{-# INLINE binary #-}
 
 -- | Parse an integer in the octal representation. The format of the octal
 -- number is expected to be according to the Haskell report, except for the
@@ -486,7 +486,7 @@ octal =
       fromInteger
         . digitsToInteger 8 21 digitValue
         . chunkToTokens (Proxy :: Proxy s)
-{-# INLINEABLE octal #-}
+{-# INLINE octal #-}
 
 -- | Parse an integer in the hexadecimal representation. The format of the
 -- hexadecimal number is expected to be according to the Haskell report,
@@ -515,7 +515,7 @@ hexadecimal =
       fromInteger
         . digitsToInteger 16 16 hexDigitValue
         . chunkToTokens (Proxy :: Proxy s)
-{-# INLINEABLE hexadecimal #-}
+{-# INLINE hexadecimal #-}
 
 -- | Parse a floating point value as a 'Scientific' number. 'Scientific' is
 -- great for parsing arbitrary-precision numbers coming from an untrusted
@@ -538,7 +538,7 @@ scientific = do
   SP c e' <- option (SP c' 0) (try $ dotDecimal_ (Proxy :: Proxy s) c')
   e <- option e' (try $ exponent_ e')
   return (Sci.scientific c e)
-{-# INLINEABLE scientific #-}
+{-# INLINE scientific #-}
 
 data SP = SP !Integer {-# UNPACK #-} !Int
 
@@ -562,7 +562,7 @@ float = do
       return (decimalToRealFloat c e)
     )
     <|> (decimalToRealFloat c' <$> exponent_ 0)
-{-# INLINEABLE float #-}
+{-# INLINE float #-}
 
 dotDecimal_ ::
   (MonadParsec e s m, Token s ~ Char) =>
@@ -609,7 +609,7 @@ signed ::
 signed spc p = option id (lexeme spc sign) <*> p
   where
     sign = (id <$ C.char '+') <|> (negate <$ C.char '-')
-{-# INLINEABLE signed #-}
+{-# INLINE signed #-}
 
 ----------------------------------------------------------------------------
 -- Helpers
