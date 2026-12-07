@@ -19,8 +19,13 @@ module Text.Megaparsec.Lexer
     space,
     lexeme,
     symbol,
+
+    -- * Numbers
+    digitsToInteger,
   )
 where
+
+import qualified Data.List
 
 import Text.Megaparsec
 import Text.Megaparsec.Common
@@ -108,3 +113,32 @@ symbol ::
   m (Tokens s)
 symbol spc = lexeme spc . string
 {-# INLINEABLE symbol #-}
+
+----------------------------------------------------------------------------
+-- Numbers
+
+-- | Fold digits in the given base into an 'Integer', accumulating them in a
+-- 'Word' as many at a time as always fit in it.
+digitsToInteger ::
+  -- | Base
+  Word ->
+  -- | How many digits always fit in a 'Word'
+  Int ->
+  -- | Value of a digit
+  (t -> Word) ->
+  -- | Digits
+  [t] ->
+  Integer
+digitsToInteger base k digit = finish . Data.List.foldl' step (Acc 0 0 0)
+  where
+    step (Acc i w n) t
+      | n == k = Acc (i * bk + toInteger w) (digit t) 1
+      | otherwise = Acc i (w * base + digit t) (n + 1)
+    bk = toInteger base ^ k
+    finish (Acc i w n)
+      | i == 0 = toInteger w
+      | otherwise = i * toInteger base ^ n + toInteger w
+{-# INLINE digitsToInteger #-}
+
+-- | The accumulator of 'digitsToInteger'.
+data Acc = Acc !Integer {-# UNPACK #-} !Word {-# UNPACK #-} !Int

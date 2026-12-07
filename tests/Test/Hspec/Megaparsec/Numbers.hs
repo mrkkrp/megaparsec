@@ -21,9 +21,17 @@ module Test.Hspec.Megaparsec.Numbers
   )
 where
 
-import Data.Char (intToDigit, isDigit, isHexDigit, isOctDigit, toUpper)
+import Data.Char
+  ( digitToInt,
+    intToDigit,
+    isDigit,
+    isHexDigit,
+    isOctDigit,
+    toUpper,
+  )
 import Data.Proxy
 import Data.Scientific (Scientific, fromFloatDigits)
+import qualified Data.Scientific as Sci
 import Data.String (IsString (..))
 import Data.Void
 import Numeric (showFFloatAlt, showHex, showInt, showIntAtBase, showOct)
@@ -89,6 +97,14 @@ numberSpec
                 s = fromString (showInt n "")
             prs p s `shouldParse` n
             prs' p s `succeedsLeaving` ""
+      context "when the number has up to 100 digits" $
+        it "parses it" $
+          property $
+            forAll decimalDigits $ \ds -> do
+              let p = decimal @Integer
+                  s = fromString ds
+              prs p s `shouldParse` digitsValue 10 ds
+              prs' p s `succeedsLeaving` ""
       context "when parsing Float values (issue #479)" $
         it "maintains precision without accumulated floating-point errors" $ do
           let p = decimal @Float
@@ -114,6 +130,14 @@ numberSpec
                 s = fromString (showIntAtBase 2 intToDigit n "")
             prs p s `shouldParse` n
             prs' p s `succeedsLeaving` ""
+      context "when the number has up to 100 digits" $
+        it "parses it" $
+          property $
+            forAll (digitsFrom "01") $ \ds -> do
+              let p = binary @Integer
+                  s = fromString ds
+              prs p s `shouldParse` digitsValue 2 ds
+              prs' p s `succeedsLeaving` ""
       context "when stream does not begin with binary digits" $
         it "signals correct parse error" $
           property $ \a as ->
@@ -133,6 +157,14 @@ numberSpec
                 s = fromString (showOct n "")
             prs p s `shouldParse` n
             prs' p s `succeedsLeaving` ""
+      context "when the number has up to 100 digits" $
+        it "parses it" $
+          property $
+            forAll (digitsFrom "01234567") $ \ds -> do
+              let p = octal @Integer
+                  s = fromString ds
+              prs p s `shouldParse` digitsValue 8 ds
+              prs' p s `succeedsLeaving` ""
       context "when stream does not begin with octal digits" $
         it "signals correct parse error" $
           property $ \a as ->
@@ -159,6 +191,14 @@ numberSpec
                 s = fromString (toUpper <$> showHex n "")
             prs p s `shouldParse` n
             prs' p s `succeedsLeaving` ""
+      context "when the number has up to 100 digits" $
+        it "parses it" $
+          property $
+            forAll (digitsFrom "0123456789abcdefABCDEF") $ \ds -> do
+              let p = hexadecimal @Integer
+                  s = fromString ds
+              prs p s `shouldParse` digitsValue 16 ds
+              prs' p s `succeedsLeaving` ""
       context "when stream does not begin with hexadecimal digits" $
         it "signals correct parse error" $
           property $ \a as ->
@@ -184,6 +224,16 @@ numberSpec
               Left x -> fromIntegral (getNonNegative x)
               Right x -> fromFloatDigits (getNonNegative x)
             prs' scientific s `succeedsLeaving` ""
+      context "when both parts of the number have up to 100 digits" $
+        it "parses it" $
+          property $
+            forAll ((,) <$> decimalDigits <*> decimalDigits) $ \(i, f) -> do
+              let s = fromString (i ++ "." ++ f)
+              prs scientific s
+                `shouldParse` Sci.scientific
+                  (digitsValue 10 (i ++ f))
+                  (negate (length f))
+              prs' scientific s `succeedsLeaving` ""
       context "when fractional part is interrupted" $
         it "signals correct parse error" $
           property $ \(NonNegative n) -> do
@@ -317,3 +367,15 @@ numberSpec
       prs' p = runParser' p . initialState ""
       toStream = tokensToChunk (Proxy :: Proxy s)
       len = chunkLength (Proxy :: Proxy s)
+      decimalDigits = digitsFrom "0123456789"
+
+-- | Between 1 and 100 digits from the given alphabet, often with leading
+-- zeros and more digits than fit in a machine word.
+digitsFrom :: String -> Gen String
+digitsFrom alphabet = do
+  n <- chooseInt (1, 100)
+  vectorOf n (elements alphabet)
+
+-- | The value of the given digits in the given base.
+digitsValue :: Integer -> String -> Integer
+digitsValue base = foldl (\a c -> a * base + toInteger (digitToInt c)) 0

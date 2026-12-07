@@ -72,7 +72,6 @@ where
 import Control.Applicative
 import Control.Monad (void)
 import qualified Data.Char as Char
-import qualified Data.List
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
 import Data.Proxy
@@ -390,8 +389,9 @@ decimal_ ::
 decimal_ = mkNum <$> takeWhile1P (Just "digit") Char.isDigit
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a c = a * 10 + fromIntegral (Char.digitToInt c)
+      fromInteger
+        . digitsToInteger 10 19 digitValue
+        . chunkToTokens (Proxy :: Proxy s)
 {-# INLINE decimal_ #-}
 
 -- | Parse an integer in binary representation. The binary number is
@@ -414,8 +414,9 @@ binary =
     <?> "binary integer"
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a c = a * 2 + fromIntegral (Char.digitToInt c)
+      fromInteger
+        . digitsToInteger 2 64 digitValue
+        . chunkToTokens (Proxy :: Proxy s)
     isBinDigit x = x == '0' || x == '1'
 {-# INLINEABLE binary #-}
 
@@ -443,8 +444,9 @@ octal =
     <?> "octal integer"
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a c = a * 8 + fromIntegral (Char.digitToInt c)
+      fromInteger
+        . digitsToInteger 8 21 digitValue
+        . chunkToTokens (Proxy :: Proxy s)
 {-# INLINEABLE octal #-}
 
 -- | Parse an integer in the hexadecimal representation. The format of the
@@ -471,8 +473,9 @@ hexadecimal =
     <?> "hexadecimal integer"
   where
     mkNum =
-      fromInteger . Data.List.foldl' step 0 . chunkToTokens (Proxy :: Proxy s)
-    step a c = a * 16 + fromIntegral (Char.digitToInt c)
+      fromInteger
+        . digitsToInteger 16 16 hexDigitValue
+        . chunkToTokens (Proxy :: Proxy s)
 {-# INLINEABLE hexadecimal #-}
 
 -- | Parse a floating point value as a 'Scientific' number. 'Scientific' is
@@ -531,11 +534,10 @@ dotDecimal_ ::
   m SP
 dotDecimal_ pxy c' = do
   void (C.char '.')
-  let mkNum = Data.List.foldl' step (SP c' 0) . chunkToTokens pxy
-      step (SP a e') c =
-        SP
-          (a * 10 + fromIntegral (Char.digitToInt c))
-          (e' - 1)
+  let mkNum ts =
+        let n = chunkLength pxy ts
+            f = digitsToInteger 10 19 digitValue (chunkToTokens pxy ts)
+         in SP (c' * 10 ^ n + f) (negate n)
   mkNum <$> takeWhile1P (Just "digit") Char.isDigit
 {-# INLINE dotDecimal_ #-}
 
@@ -571,3 +573,19 @@ signed spc p = option id (lexeme spc sign) <*> p
   where
     sign = (id <$ C.char '+') <|> (negate <$ C.char '-')
 {-# INLINEABLE signed #-}
+
+----------------------------------------------------------------------------
+-- Helpers
+
+-- | The value of a decimal, binary, or octal digit.
+digitValue :: Char -> Word
+digitValue c = fromIntegral (Char.ord c - 48)
+{-# INLINE digitValue #-}
+
+-- | The value of a hexadecimal digit.
+hexDigitValue :: Char -> Word
+hexDigitValue c
+  | c <= '9' = fromIntegral (Char.ord c - 48)
+  | c >= 'a' = fromIntegral (Char.ord c - 87)
+  | otherwise = fromIntegral (Char.ord c - 55)
+{-# INLINE hexDigitValue #-}
