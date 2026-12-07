@@ -259,14 +259,12 @@ data SP = SP !Integer {-# UNPACK #-} !Int
 float :: (MonadParsec e s m, Token s ~ Word8, RealFloat a) => m a
 float = do
   c' <- decimal_
-  Sci.toRealFloat
-    <$> ( ( do
-              SP c e' <- dotDecimal_ (Proxy :: Proxy s) c'
-              e <- option e' (try $ exponent_ e')
-              return (Sci.scientific c e)
-          )
-            <|> (Sci.scientific c' <$> exponent_ 0)
-        )
+  ( do
+      SP c e' <- dotDecimal_ (Proxy :: Proxy s) c'
+      e <- option e' (try $ exponent_ e')
+      return (decimalToRealFloat c e)
+    )
+    <|> (decimalToRealFloat c' <$> exponent_ 0)
 {-# INLINEABLE float #-}
 
 dotDecimal_ ::

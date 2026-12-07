@@ -1,5 +1,6 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE Safe #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 
 -- |
 -- Module      :  Text.Megaparsec.Lexer
@@ -22,10 +23,12 @@ module Text.Megaparsec.Lexer
 
     -- * Numbers
     digitsToInteger,
+    decimalToRealFloat,
   )
 where
 
 import qualified Data.List
+import qualified Data.Scientific as Sci
 
 import Text.Megaparsec
 import Text.Megaparsec.Common
@@ -142,3 +145,20 @@ digitsToInteger base k digit = finish . Data.List.foldl' step (Acc 0 0 0)
 
 -- | The accumulator of 'digitsToInteger'.
 data Acc = Acc !Integer {-# UNPACK #-} !Word {-# UNPACK #-} !Int
+
+-- | Convert @c * 10 ^ e@ to a floating point number with correct rounding,
+-- by a single IEEE multiplication or division where @c@ and @10 ^ abs e@
+-- are exact in the type.
+decimalToRealFloat :: forall a. RealFloat a => Integer -> Int -> a
+decimalToRealFloat c e
+  | floatRadix x == 2,
+    Just m <- lookup (floatDigits x) [(53, 22), (24, 10)],
+    c < 2 ^ floatDigits x,
+    abs e <= m =
+      if e >= 0
+        then fromInteger c * 10 ^ e
+        else fromInteger c / 10 ^ negate e
+  | otherwise = Sci.toRealFloat (Sci.scientific c e)
+  where
+    x = 0 :: a
+{-# INLINEABLE decimalToRealFloat #-}
