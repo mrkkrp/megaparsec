@@ -72,7 +72,7 @@ byte-binary        2560168       2941911  lazy ByteString word8
 byte-lexer          440664        537084  binary
 byte-lexer          440664        524584  decimal
 byte-lexer           99976        169359  decimal Integer
-byte-lexer         2296216       3717002  float
+byte-lexer         2013976       2123274  float
 byte-lexer          391736        572950  hexadecimal
 byte-lexer         3552248       2432914  lexeme
 byte-lexer          440664        524584  octal
@@ -122,7 +122,7 @@ char-lexer          620632       1200301  binary
 char-lexer         4404912       7394898  charLiteral
 char-lexer          620632       1192801  decimal
 char-lexer          100088        222168  decimal Integer
-char-lexer         2917128       5214560  float
+char-lexer         2634888       3620749  float
 char-lexer          551688       1056941  hexadecimal
 char-lexer         1120424        848197  incorrectIndent
 char-lexer         8689152      12563089  indentBlock many

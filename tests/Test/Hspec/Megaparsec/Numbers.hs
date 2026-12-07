@@ -100,7 +100,7 @@ numberSpec
       context "when the number has up to 100 digits" $
         it "parses it" $
           property $
-            forAll decimalDigits $ \ds -> do
+            forAll (decimals 100) $ \ds -> do
               let p = decimal @Integer
                   s = fromString ds
               prs p s `shouldParse` digitsValue 10 ds
@@ -133,7 +133,7 @@ numberSpec
       context "when the number has up to 100 digits" $
         it "parses it" $
           property $
-            forAll (digitsFrom "01") $ \ds -> do
+            forAll (digitsOf 100 "01") $ \ds -> do
               let p = binary @Integer
                   s = fromString ds
               prs p s `shouldParse` digitsValue 2 ds
@@ -160,7 +160,7 @@ numberSpec
       context "when the number has up to 100 digits" $
         it "parses it" $
           property $
-            forAll (digitsFrom "01234567") $ \ds -> do
+            forAll (digitsOf 100 "01234567") $ \ds -> do
               let p = octal @Integer
                   s = fromString ds
               prs p s `shouldParse` digitsValue 8 ds
@@ -194,7 +194,7 @@ numberSpec
       context "when the number has up to 100 digits" $
         it "parses it" $
           property $
-            forAll (digitsFrom "0123456789abcdefABCDEF") $ \ds -> do
+            forAll (digitsOf 100 "0123456789abcdefABCDEF") $ \ds -> do
               let p = hexadecimal @Integer
                   s = fromString ds
               prs p s `shouldParse` digitsValue 16 ds
@@ -227,13 +227,14 @@ numberSpec
       context "when both parts of the number have up to 100 digits" $
         it "parses it" $
           property $
-            forAll ((,) <$> decimalDigits <*> decimalDigits) $ \(i, f) -> do
-              let s = fromString (i ++ "." ++ f)
-              prs scientific s
-                `shouldParse` Sci.scientific
-                  (digitsValue 10 (i ++ f))
-                  (negate (length f))
-              prs' scientific s `succeedsLeaving` ""
+            forAll (decimals 100) $ \i ->
+              forAll (decimals 100) $ \f -> do
+                let s = fromString (i ++ "." ++ f)
+                prs scientific s
+                  `shouldParse` Sci.scientific
+                    (digitsValue 10 (i ++ f))
+                    (negate (length f))
+                prs' scientific s `succeedsLeaving` ""
       context "when fractional part is interrupted" $
         it "signals correct parse error" $
           property $ \(NonNegative n) -> do
@@ -303,6 +304,15 @@ numberSpec
         $ it "signals correct parse error"
         $ prs (float @Double) ""
           `shouldFailWith` err 0 (ueof <> elabel "digit")
+      context "when the number is close to the limits of exact arithmetic" $
+        it "rounds it correctly" $
+          property $
+            forAll (decimals 10) $ \i ->
+              forAll (decimals 10) $ \f ->
+                forAll (chooseInt (-30, 30)) $ \e -> do
+                  let s = i ++ "." ++ f ++ "e" ++ show e
+                  prs (float @Double) (fromString s) `shouldParse` read s
+                  prs (float @Float) (fromString s) `shouldParse` read s
       context "when there is float with just exponent" $
         it "parses it all right" $ do
           let p = float @Double
@@ -367,13 +377,13 @@ numberSpec
       prs' p = runParser' p . initialState ""
       toStream = tokensToChunk (Proxy :: Proxy s)
       len = chunkLength (Proxy :: Proxy s)
-      decimalDigits = digitsFrom "0123456789"
+      decimals k = digitsOf k "0123456789"
 
--- | Between 1 and 100 digits from the given alphabet, often with leading
--- zeros and more digits than fit in a machine word.
-digitsFrom :: String -> Gen String
-digitsFrom alphabet = do
-  n <- chooseInt (1, 100)
+-- | Between 1 and the given number of digits from the given alphabet,
+-- often with leading zeros.
+digitsOf :: Int -> String -> Gen String
+digitsOf k alphabet = do
+  n <- chooseInt (1, k)
   vectorOf n (elements alphabet)
 
 -- | The value of the given digits in the given base.
