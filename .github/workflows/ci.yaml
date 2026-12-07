@@ -12,5 +12,5 @@ jobs:
   ci:
     uses: mrkkrp/haskell-ci/.github/workflows/haskell-ci.yml@master
     with:
-      ghc-versions: '["9.6.7", "9.8.4", "9.10.3", "9.12.4", "9.14.2"]'
-      bench-ghc-versions: '["9.14.2"]'
+      extra-ghc-versions: '["9.6.7", "9.8.4"]'
+      run-benchmarks: true
