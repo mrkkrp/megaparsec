@@ -82,6 +82,13 @@
   example with `T.copy` or `B.copy`, if that matters. [PR
   638](https://github.com/mrkkrp/megaparsec/pull/638).
 
+* The methods `tokenToChunk`, `tokensToChunk`, `chunkToTokens`,
+  `chunkLength`, `chunkEmpty`, `showTokens`, and `tokensLength`, and the
+  function `showErrorItem`, no longer take a `Proxy`. Pass the stream type
+  as a type application instead, as in `chunkLength @s ts`, and define
+  these methods in instances without the `Proxy` argument. [PR
+  639](https://github.com/mrkkrp/megaparsec/pull/639).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
