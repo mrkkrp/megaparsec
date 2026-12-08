@@ -28,33 +28,9 @@ benchmarks =
     [ primitives "String" id id C.eol CL.decimal,
       primitives "Text" T.pack id C.eol CL.decimal,
       primitives "lazy Text" lazyText id C.eol CL.decimal,
-      primitives
-        "NoShareInput Text"
-        (NoShareInput . T.pack)
-        id
-        C.eol
-        CL.decimal,
-      primitives
-        "NoShareInput lazy Text"
-        (NoShareInput . lazyText)
-        id
-        C.eol
-        CL.decimal,
       primitives "Seq" S.fromList id C.eol CL.decimal,
       primitives "ByteString" utf8 byte B.eol BL.decimal,
-      primitives "lazy ByteString" lazyBytes byte B.eol BL.decimal,
-      primitives
-        "NoShareInput ByteString"
-        (NoShareInput . utf8)
-        byte
-        B.eol
-        BL.decimal,
-      primitives
-        "NoShareInput lazy ByteString"
-        (NoShareInput . lazyBytes)
-        byte
-        B.eol
-        BL.decimal
+      primitives "lazy ByteString" lazyBytes byte B.eol BL.decimal
     ]
   where
     byte = fromIntegral . ord

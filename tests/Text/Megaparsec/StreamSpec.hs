@@ -15,7 +15,7 @@ import Data.Bifunctor (bimap)
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Lazy as BL
 import Data.Char (chr, isControl, isSpace)
-import Data.Coerce (Coercible, coerce)
+import Data.Coerce (coerce)
 import Data.Foldable (toList)
 import qualified Data.List
 import Data.List.NonEmpty (NonEmpty (..))
@@ -91,74 +91,6 @@ spec = do
     describeStream (Proxy @(Seq Char)) Seq.fromList toList
     describeShowTokens (Proxy @(Seq Char)) quotedCharGen
     describeReachOffset charAlphabet Seq.fromList toList
-
-  describe "ShareInput instances of Stream" $ do
-    describe "ByteString" $ do
-      describeWrapper
-        (Proxy @B.ByteString)
-        (Proxy @(ShareInput B.ByteString))
-      describeStream
-        (Proxy @(ShareInput B.ByteString))
-        (ShareInput . B.pack)
-        (B.unpack . unShareInput)
-    describe "Lazy ByteString" $ do
-      describeWrapper
-        (Proxy @BL.ByteString)
-        (Proxy @(ShareInput BL.ByteString))
-      describeStream
-        (Proxy @(ShareInput BL.ByteString))
-        (ShareInput . BL.fromChunks . fmap B.pack . chunked)
-        (BL.unpack . unShareInput)
-    describe "Text" $ do
-      describeWrapper
-        (Proxy @T.Text)
-        (Proxy @(ShareInput T.Text))
-      describeStream
-        (Proxy @(ShareInput T.Text))
-        (ShareInput . T.pack)
-        (T.unpack . unShareInput)
-    describe "Lazy Text" $ do
-      describeWrapper
-        (Proxy @TL.Text)
-        (Proxy @(ShareInput TL.Text))
-      describeStream
-        (Proxy @(ShareInput TL.Text))
-        (ShareInput . TL.fromChunks . fmap T.pack . chunked)
-        (TL.unpack . unShareInput)
-
-  describe "NoShareInput instances of Stream" $ do
-    describe "ByteString" $ do
-      describeWrapper
-        (Proxy @B.ByteString)
-        (Proxy @(NoShareInput B.ByteString))
-      describeStream
-        (Proxy @(NoShareInput B.ByteString))
-        (NoShareInput . B.pack)
-        (B.unpack . unNoShareInput)
-    describe "Lazy ByteString" $ do
-      describeWrapper
-        (Proxy @BL.ByteString)
-        (Proxy @(NoShareInput BL.ByteString))
-      describeStream
-        (Proxy @(NoShareInput BL.ByteString))
-        (NoShareInput . BL.fromChunks . fmap B.pack . chunked)
-        (BL.unpack . unNoShareInput)
-    describe "Text" $ do
-      describeWrapper
-        (Proxy @T.Text)
-        (Proxy @(NoShareInput T.Text))
-      describeStream
-        (Proxy @(NoShareInput T.Text))
-        (NoShareInput . T.pack)
-        (T.unpack . unNoShareInput)
-    describe "Lazy Text" $ do
-      describeWrapper
-        (Proxy @TL.Text)
-        (Proxy @(NoShareInput TL.Text))
-      describeStream
-        (Proxy @(NoShareInput TL.Text))
-        (NoShareInput . TL.fromChunks . fmap T.pack . chunked)
-        (TL.unpack . unNoShareInput)
 
   describe "default methods of Stream" $
     describeStream
@@ -408,39 +340,6 @@ mapInput f pst = pst{pstateInput = f (pstateInput pst)}
 -- | Convert a 'Char' below 256 to a byte.
 fromChar' :: Char -> Word8
 fromChar' = fromIntegral . fromEnum
-
--- | Check that a wrapper shows tokens and reaches offsets in the same way
--- as the stream that it wraps.
-describeWrapper ::
-  forall s w.
-  ( VisualStream s,
-    TraversableStream s,
-    VisualStream w,
-    TraversableStream w,
-    Token w ~ Token s,
-    Coercible s w,
-    Eq s,
-    Show s,
-    Arbitrary s,
-    Show (Token s),
-    Arbitrary (Token s)
-  ) =>
-  -- | 'Proxy' that clarifies the type of the wrapped stream
-  Proxy s ->
-  -- | 'Proxy' that clarifies the type of the wrapper
-  Proxy w ->
-  Spec
-describeWrapper ps pw = do
-  it "shows tokens as the wrapped stream does" $
-    property $ \ts -> do
-      showTokens pw ts `shouldBe` showTokens ps ts
-      tokensLength pw ts `shouldBe` tokensLength ps ts
-  it "reaches offsets as the wrapped stream does" $
-    property $ \(pst :: PosState s) (NonNegative d) -> do
-      let o = pstateOffset pst + d
-          pst' = coerce pst :: PosState w
-      coerce (reachOffset o pst') `shouldBe` reachOffset o pst
-      coerce (reachOffsetNoLine o pst') `shouldBe` reachOffsetNoLine o pst
 
 -- | Split a list into chunks of 1, 2, and 3 elements in turn, so that a
 -- lazy stream made of them has chunk boundaries everywhere.
