@@ -597,7 +597,8 @@ spec = do
         property $ \st e -> do
           let p :: MonadParsec Void String m => m ()
               p = parseError e
-          runParser' p st `shouldBe` (st, Left (mkBundle st (nes e)))
+          runParser' p st
+            `shouldBe` (st, Left (mkBundle st (NE.singleton e)))
 
     describe "label" $ do
       context "when inner parser succeeds consuming input" $ do
@@ -1128,7 +1129,7 @@ spec = do
             grs' eof s (`failsLeaving` s)
 
     describe "token" $ do
-      let expected = E.singleton . Tokens . nes
+      let expected = E.singleton . Tokens . NE.singleton
           testChar a x = if a == x then Just x else Nothing
       context "when supplied predicate is satisfied" $
         it "succeeds" $
@@ -1145,8 +1146,8 @@ spec = do
               let p :: MonadParsec Void String m => m Char
                   p = token (testChar b) (expected b)
                   s = a : as
-                  us = pure (Tokens $ nes a)
-                  ps = E.singleton (Tokens $ nes b)
+                  us = pure (Tokens $ NE.singleton a)
+                  ps = E.singleton (Tokens $ NE.singleton b)
               grs p s (`shouldFailWith` TrivialError 0 us ps)
               grs' p s (`failsLeaving` s)
       context "when stream is empty" $
@@ -1494,7 +1495,7 @@ spec = do
                     }
             runParser' p st
               `shouldBe` ( st',
-                           Left (mkBundle st (nes (f o' e) <> es))
+                           Left (mkBundle st (NE.singleton (f o' e) <> es))
                          )
 
     describe "registerParseError" $ do
@@ -1865,7 +1866,8 @@ emulateStrParsing st@(State i o pst de) s =
       )
     else
       ( st,
-        Left (mkBundle st (nes (err o (etoks s <> utoks (take l i)))))
+        Left . mkBundle st . NE.singleton $
+          err o (etoks s <> utoks (take l i))
       )
   where
     l = length s

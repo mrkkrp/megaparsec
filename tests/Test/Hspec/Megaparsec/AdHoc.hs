@@ -32,7 +32,6 @@ module Test.Hspec.Megaparsec.AdHoc
 
     -- * Other
     captureHandle,
-    nes,
     abcRow,
     rightOrder,
     scaleDown,
@@ -299,10 +298,6 @@ captureHandle h action = do
     readFile' tempPath
   where
     restore h' = hDuplicateTo h' h >> hClose h'
-
--- | Make a singleton non-empty list from a value.
-nes :: a -> NonEmpty a
-nes x = x :| []
 
 -- | @abcRow a b c@ generates string consisting of character “a” repeated
 -- @a@ times, character “b” repeated @b@ times, and character “c” repeated
