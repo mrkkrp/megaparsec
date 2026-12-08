@@ -251,6 +251,9 @@ spec = do
           bundle = ParseErrorBundle (pe0 :| [pe1]) (initialPosState "" s)
       errorBundlePretty bundle
         `shouldBe` "1:3:\n  |\n1 | something\n  |   ^\nunexpected 'm'\nexpecting 'x'\n\n2:1:\n  |\n2 | good\n  | ^\nunexpected 'g'\nexpecting 'y'\n"
+    it "underlines an unexpected tab up to the next tab stop" $
+      mkBundlePE ("\tb" :: String) (err 0 (utok '\t' <> etok 'a') :: PE)
+        `shouldBe` "1:1:\n  |\n1 |         b\n  | ^^^^^^^^\nunexpected tab\nexpecting 'a'\n"
     it "shows failures from fail" $
       mkBundlePE ("abc" :: String) (errFancy 1 (fancy (ErrorFail "oops")) :: PE)
         `shouldBe` "1:2:\n  |\n1 | abc\n  |  ^\noops\n"

@@ -54,6 +54,9 @@ spec = do
     it "shows the offending line in errors" $
       failure' (single (Word "f") *> single (Sym '(')) "f x\n"
         `shouldBe` "1:3:\n  |\n1 | f x\n  |   ^\nunexpected \"x\"\nexpecting '('\n"
+    it "underlines unexpected tokens with the space between them" $
+      failure' (chunk [Word "x", Word "y"]) "a   b"
+        `shouldBe` "1:1:\n  |\n1 | a   b\n  | ^^^^^\nunexpected \"a\" \"b\"\nexpecting \"x\" \"y\"\n"
     it "reports end of input after the last token" $
       failure' (single (Word "f") *> single (Sym '(')) "f  "
         `shouldBe` "1:2:\n  |\n1 | f  \n  |  ^\nunexpected end of input\nexpecting '('\n"
