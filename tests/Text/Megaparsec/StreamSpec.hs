@@ -197,14 +197,14 @@ describeShowTokens quotedTokGen =
       property $
         forAll quotedTokGen $ \x -> do
           let r = showTokens @s (x :| [])
-          head r `shouldBe` '\''
-          last r `shouldBe` '\''
+          r `shouldStartWith` "'"
+          r `shouldEndWith` "'"
     it "shows strings in double quotes" $
       property $ \x (NonEmpty xs) -> do
         let r = showTokens @s (x :| xs)
         when (r == "crlf newline") discard
-        head r `shouldBe` '\"'
-        last r `shouldBe` '\"'
+        r `shouldStartWith` "\""
+        r `shouldEndWith` "\""
     it "shows control characters in longer strings in angle brackets" $
       f "{\n" "\"{<newline>\""
 

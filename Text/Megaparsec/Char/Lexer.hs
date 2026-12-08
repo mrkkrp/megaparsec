@@ -367,7 +367,8 @@ charLiteral = label "literal character" $ do
     Just r ->
       case lexLiteral r of
         Just (c, n) -> c <$ takeP Nothing n
-        Nothing -> unexpected (Tokens (head r :| []))
+        Nothing ->
+          unexpected (maybe EndOfInput (Tokens . (:| [])) (listToMaybe r))
   where
     lexLiteral r =
       case r of

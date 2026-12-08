@@ -352,7 +352,7 @@ checkStrLit name ts p = do
   context ("when stream does not begin with " ++ name) $
     it "signals correct parse error" $
       property $ \ch s ->
-        ch /= head ts ==> do
+        [ch] /= take 1 ts ==> do
           let s' = ch : s
               us = take (length ts) s'
           prs p s' `shouldFailWith` err 0 (utoks us <> etoks ts)

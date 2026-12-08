@@ -291,7 +291,7 @@ spec = do
           property $ \(NonNegative a) (NonNegative b) (NonNegative c) -> do
             let p = some (char 'd')
                 s = abcRow a b c ++ "g"
-            prs p s `shouldFailWith` err 0 (utok (head s) <> etok 'd')
+            prs p s `shouldFailWith` err 0 (utoks (take 1 s) <> etok 'd')
             prs' p s `failsLeaving` s
       context "when stream is empty" $
         it "signals correct parse error" $
@@ -1553,12 +1553,13 @@ spec = do
             grs' p s (`failsLeaving` s)
       context "when stream does not begin with the character specified as argument" $
         it "parses first character in the stream" $
-          property $ \ch s ->
-            not (null s) && ch /= head s ==> do
+          property $ \ch ch' s ->
+            ch /= ch' ==> do
               let p :: MonadParsec Void String m => m Char
                   p = anySingleBut ch
-              grs p s (`shouldParse` head s)
-              grs' p s (`succeedsLeaving` tail s)
+                  s' = ch' : s
+              grs p s' (`shouldParse` ch')
+              grs' p s' (`succeedsLeaving` s)
       context "when stream is empty"
         $ it "signals correct parse error"
         $ grs (anySingleBut 'a') "" (`shouldFailWith` err 0 ueof)
