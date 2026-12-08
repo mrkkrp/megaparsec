@@ -73,6 +73,15 @@
 * The parsers of `Text.Megaparsec.Byte.Binary` now return evaluated
   numbers. [PR 634](https://github.com/mrkkrp/megaparsec/pull/634).
 
+* `ParsecT` is faster. `liftA2` and `<$` are defined instead of left to
+  the class defaults, the `many` and `some` of the `Alternative` instance
+  run in a loop of continuations, the continuations that `>>=`, `<*>`,
+  `fmap`, `<|>`, `label`, and `try` build are marked `oneShot`, and
+  `runParserT'` no longer builds an intermediate `Reply`. The program
+  benchmarks allocate 8.8% less and retire 6.3% fewer instructions.
+  Megaparsec now depends on `ghc-prim`. [PR
+  636](https://github.com/mrkkrp/megaparsec/pull/636).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
