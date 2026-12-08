@@ -13,21 +13,29 @@
 --
 -- An /item/ is a construct whose tokens must start to the right of its
 -- first token when they begin a line, and a /block/ is a sequence of items
--- aligned at one column. Since 'lexeme' checks the rule before every token,
--- items continue on more indented lines, blocks may start in the middle of
--- a line, and a block ends as soon as the next token is not at its column:
+-- aligned at one column. Since 'offside' checks the rule before every
+-- token, items continue on more indented lines, blocks may start in the
+-- middle of a line, and a block ends as soon as the next token is not at
+-- its column:
 --
 -- > stmt =
 -- >   choice
--- >     [ If <$> (keyword "if" *> expr <* symbol ":") <*> block stmt,
+-- >     [ If
+-- >         <$> (keyword "if" *> expr <* symbol ":")
+-- >         <*> Layout.block stmt,
 -- >       Assign <$> identifier <* symbol "=" <*> expr
 -- >     ]
 --
--- Parse every token with 'lexeme', using a single space consumer that also
--- consumes newlines. A token that violates the rule is reported as
--- unexpected, with the indentation it should have as an expected item.
--- Columns are counted with 'pstateTabWidth'; to reject tabs, do not accept
--- them in the space consumer.
+-- Wrap every token parser in 'offside' and consume the white space after
+-- tokens, newlines included, with a single space consumer:
+--
+-- > lexeme = L.lexeme sc . Layout.offside
+-- > symbol = lexeme . string
+--
+-- A token that violates the rule is reported as unexpected, with the
+-- indentation it should have as an expected item. Columns are counted with
+-- 'pstateTabWidth'; to reject tabs, do not accept them in the space
+-- consumer.
 --
 -- This module is intended to be imported qualified:
 --
@@ -35,8 +43,7 @@
 --
 -- @since 10.0.0
 module Text.Megaparsec.Layout
-  ( lexeme,
-    symbol,
+  ( offside,
     item,
     block,
     exempt,
@@ -50,34 +57,17 @@ import Data.Set qualified as E
 import Text.Megaparsec
 import Text.Megaparsec.State (Layout (..))
 
--- | Check the offside rule, run the parser, and consume the white space
--- after it.
-lexeme ::
-  (TraversableStream s, MonadParsec e s m) =>
-  -- | How to consume white space after the lexeme, newlines included
-  m () ->
-  -- | How to parse the lexeme
-  m a ->
-  m a
-lexeme sc p = offside *> p <* settle <* sc
-{-# INLINE lexeme #-}
-
--- | A 'lexeme' that matches the given chunk.
-symbol ::
-  (TraversableStream s, MonadParsec e s m) =>
-  -- | How to consume white space after the lexeme, newlines included
-  m () ->
-  -- | Chunk to match
-  Tokens s ->
-  m (Tokens s)
-symbol sc = lexeme sc . chunk
-{-# INLINE symbol #-}
+-- | Parse a token, checking the offside rule before it and recording where
+-- it ends.
+offside :: (TraversableStream s, MonadParsec e s m) => m a -> m a
+offside p = onside *> p <* settle
+{-# INLINE offside #-}
 
 -- | Parse an item: its tokens that begin a line must start to the right of
 -- its first token.
 item :: (TraversableStream s, MonadParsec e s m) => m a -> m a
 item p = do
-  offside
+  onside
   o <- getOffset
   col <- column
   within (\l -> l{layoutReference = col, layoutItemStart = o}) p
@@ -113,8 +103,8 @@ atLineStart = do
 
 -- | Fail without consuming input unless the next token satisfies the
 -- offside rule.
-offside :: (TraversableStream s, MonadParsec e s m) => m ()
-offside = do
+onside :: (TraversableStream s, MonadParsec e s m) => m ()
+onside = do
   o <- getOffset
   pst <- locate
   let Layout ref start lastLine = pstateLayout pst
@@ -124,7 +114,7 @@ offside = do
       | unPos line > lastLine && unPos col <= ref && o /= start ->
           misindented t ("greater than " ++ show ref)
     _ -> pure ()
-{-# INLINE offside #-}
+{-# INLINE onside #-}
 
 -- | Remember the line on which the last token ended.
 settle :: (TraversableStream s, MonadParsec e s m) => m ()

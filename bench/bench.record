@@ -207,9 +207,8 @@ layout             1520968       4949267  atLineStart
 layout             1973064       5084511  block
 layout             2362016       6099751  exempt
 layout             1254880       4274222  item
-layout             1344880       4750368  lexeme
-layout             1344880       4674367  lexeme on new lines
-layout             1800880       4982604  symbol
+layout             1344880       4750368  offside
+layout             1344880       4674366  offside on new lines
 monad              2560832       5322857  <>
 monad               720672        769393  Alternative many
 monad              2400760       1949363  Alternative some
