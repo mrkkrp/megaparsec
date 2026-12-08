@@ -10,6 +10,7 @@ import Bench.Char.Lexer qualified as Char.Lexer
 import Bench.Combinator qualified as Combinator
 import Bench.Derived qualified as Derived
 import Bench.Error qualified as Error
+import Bench.Layout qualified as Layout
 import Bench.Monad qualified as Monad
 import Bench.Position qualified as Position
 import Bench.Primitive qualified as Primitive
@@ -35,6 +36,7 @@ main =
       Error.benchmarks,
       Char.benchmarks,
       Char.Lexer.benchmarks,
+      Layout.benchmarks,
       Byte.benchmarks,
       Byte.Lexer.benchmarks,
       Byte.Binary.benchmarks,

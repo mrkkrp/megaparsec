@@ -75,7 +75,7 @@ import Test.QuickCheck
 
 import Text.Megaparsec
 import Text.Megaparsec.Debug (MonadParsecDbg)
-import Text.Megaparsec.State (initialState)
+import Text.Megaparsec.State (Layout (..), initialPosState, initialState)
 
 ----------------------------------------------------------------------------
 -- Types
@@ -352,12 +352,9 @@ strSourcePos tabWidth ipos input =
   let (_, pst') = reachOffset maxBound pstate in pstateSourcePos pst'
   where
     pstate =
-      PosState
-        { pstateInput = input,
-          pstateOffset = 0,
-          pstateSourcePos = ipos,
-          pstateTabWidth = tabWidth,
-          pstateLinePrefix = ""
+      (initialPosState "" input)
+        { pstateSourcePos = ipos,
+          pstateTabWidth = tabWidth
         }
 
 ----------------------------------------------------------------------------
@@ -400,11 +397,7 @@ instance Arbitrary t => Arbitrary (ErrorItem t) where
       ]
 
 instance Arbitrary (ErrorFancy a) where
-  arbitrary =
-    oneof
-      [ ErrorFail <$> scaleDown arbitrary,
-        ErrorIndentation <$> arbitrary <*> arbitrary <*> arbitrary
-      ]
+  arbitrary = ErrorFail <$> scaleDown arbitrary
 
 instance
   (Arbitrary (Token s), Ord (Token s), Ord e) =>
@@ -450,6 +443,7 @@ instance Arbitrary s => Arbitrary (PosState s) where
       <*> arbitrary
       <*> (mkPos <$> choose (1, 20))
       <*> scaleDown arbitrary
+      <*> (Layout <$> arbitrary <*> arbitrary <*> arbitrary)
 
 instance Arbitrary T.Text where
   arbitrary = T.pack <$> arbitrary

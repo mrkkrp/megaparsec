@@ -4,7 +4,6 @@ module Bench.Char.Lexer (benchmarks) where
 
 import Data.Char (isLetter)
 import Data.Scientific (Scientific)
-import Data.Text (Text)
 import Data.Text qualified as T
 import Lynceus
 
@@ -54,38 +53,6 @@ benchmarks =
         (skipMany (L.skipBlockCommentNested "{-" "-}"))
         (sample "{- a comment {- with {- nested -} -} comments -}"),
       accepting
-        "indentLevel"
-        (many (L.indentLevel <* anySingle))
-        (sample "a"),
-      accepting
-        "indentGuard"
-        (many (L.indentGuard scn GT pos1 *> word))
-        (sample "\n  item"),
-      accepting
-        "nonIndented"
-        (many (L.nonIndented scn word))
-        (T.intercalate "\n" (replicate 2000 "item")),
-      accepting
-        "indentBlock none"
-        (many (L.indentBlock scn (L.IndentNone <$> word)))
-        (sample "item\n"),
-      accepting
-        "indentBlock many"
-        (many (L.indentBlock scn (L.IndentMany Nothing pure word <$ word)))
-        (sample "item\n  item\n  item\n  item\n"),
-      accepting
-        "indentBlock some"
-        (many (L.indentBlock scn (L.IndentSome Nothing pure word <$ word)))
-        (sample "item\n  item\n  item\n  item\n"),
-      accepting
-        "lineFold"
-        (many (L.lineFold scn (\sc' -> word `sepBy1` try sc' <* scn)))
-        (sample "fold alpha beta\n  gamma delta\n  epsilon\n"),
-      accepting
-        "incorrectIndent"
-        (many (L.incorrectIndent EQ pos1 pos1 <|> anySingle))
-        (sample "a"),
-      accepting
         "charLiteral"
         (many L.charLiteral)
         (T.pack (repeated 70 "a\\n\\t\\\\\\x41\\1234\\SOH\\^A\\DELz")),
@@ -127,8 +94,5 @@ benchmarks =
     sc = L.space space1 lineComment (L.skipBlockComment "{-" "-}")
     lineComment = L.skipLineComment "--"
     scNested = L.space space1 empty (L.skipBlockCommentNested "{-" "-}")
-    scn = L.space space1 empty empty
-    word :: Parser Text
-    word = L.lexeme hspace (takeWhile1P Nothing isLetter)
     decimal :: Parser Int
     decimal = L.decimal
