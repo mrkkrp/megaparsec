@@ -188,14 +188,14 @@ derived            1120424        848197  unexpected
 derived            1120424        848197  withParsecT
 derived           10641240       5271277  withParsecT failure
 error               283832       2829956  attachSourcePos
-error              5836984       7847598  errorBundlePretty ByteString
-error              7724904      13134449  errorBundlePretty String
-error              5367280       9599477  errorBundlePretty Text
-error              4544336       8075254  errorBundlePretty fancy
-error              5959944       7938933  errorBundlePretty lazy ByteString
-error              5271792       9536935  errorBundlePretty lazy Text
-error              5428112       9230343  errorBundlePrettyForGhcPreProcessors
-error              2822168       4599723  errorBundlePrettyWith
+error              5878040       7904244  errorBundlePretty ByteString
+error              7776128      13205549  errorBundlePretty String
+error              5404248       9672208  errorBundlePretty Text
+error              4560336       8078047  errorBundlePretty fancy
+error              6009880       8001814  errorBundlePretty lazy ByteString
+error              5309816       9613525  errorBundlePretty lazy Text
+error              5440912       9233808  errorBundlePrettyForGhcPreProcessors
+error              2834968       4602300  errorBundlePrettyWith
 error               248032        990154  mapParseError
 error              2928032       9307438  mergeError
 error              5793672       7902869  parseErrorPretty
@@ -203,12 +203,12 @@ error              4914472       7022612  parseErrorTextPretty
 error               116032        719066  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
-layout             1664784       4771419  atLineStart
-layout             1868592       4807378  block
-layout             2677904       5931771  exempt
-layout             1368776       4115212  item
-layout             1488688       4588840  offside
-layout             1488688       4512838  offside on new lines
+layout             1664784       4787418  atLineStart
+layout             1868592       4819666  block
+layout             2677904       5951762  exempt
+layout             1368776       4127212  item
+layout             1488688       4604840  offside
+layout             1488688       4528839  offside on new lines
 monad              3040552       5411105  <>
 monad               720448        759343  Alternative many
 monad              2400440       1969555  Alternative some
@@ -295,10 +295,10 @@ program            9716752       9019986  CSV
 program           10930712      14142302  JSON
 program           12167208      15998001  JSON failure
 program           18680368      23032491  expressions
-program            2160032       5138580  indentation
-program            2578600       5892404  indentation failure
+program            2160032       5147573  indentation
+program            2578976       5902094  indentation failure
 program            6176680       6350943  log
-program            4557872       6584433  recovery
+program            4633072       6703861  recovery
 run                3680032       3242921  parse
 run                5280032       7181733  parse failure
 run                5600032       5068489  parseMaybe
@@ -330,6 +330,12 @@ stream              480408        381628  Text satisfy
 stream              100400        422399  Text takeP
 stream              400616        874556  Text takeWhileP
 stream              100400        335909  Text tokens
+stream             1600672       2942478  TokenStream decimal
+stream             1941032       2502657  TokenStream eol
+stream              160576        543489  TokenStream satisfy
+stream             1190472        921848  TokenStream takeP
+stream             1710816       2112286  TokenStream takeWhileP
+stream             1190472       1805616  TokenStream tokens
 stream              961504       1541830  lazy ByteString decimal
 stream              866504       1255483  lazy ByteString eol
 stream              560040        542609  lazy ByteString satisfy

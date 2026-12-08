@@ -111,6 +111,36 @@
   fewer instructions. [PR
   643](https://github.com/mrkkrp/megaparsec/pull/643).
 
+* Added `reachOffsetEnd` to `TraversableStream`, which returns where the
+  input before an offset ends, and `getEndPos`, which uses it. For streams
+  of tokens from a lexer this is the end of the last token, so
+  `getSourcePos` and `getEndPos` around a parser give its span. [PR
+  644](https://github.com/mrkkrp/megaparsec/pull/644).
+
+* `Stream` has default implementations of `tokensToChunk`,
+  `chunkToTokens`, and `chunkLength` for streams whose chunks are lists of
+  tokens, and of `takeN_` and `takeWhile_` in terms of `take1_`, so such a
+  stream needs only `take1_`. [PR
+  644](https://github.com/mrkkrp/megaparsec/pull/644).
+
+* Added `Text.Megaparsec.TokenStream`, a stream of tokens from an external
+  lexer such as Alex. `tokenStream` makes it from the source text and the
+  tokens with the positions where they start and end. Tokens are matched
+  without positions, error messages show them with `showErrorComponent`
+  and quote the offending line of the source, and finding positions takes
+  constant time. [Issue
+  608](https://github.com/mrkkrp/megaparsec/issues/608), [PR
+  644](https://github.com/mrkkrp/megaparsec/pull/644).
+
+* `Text.Megaparsec.Layout` finds where the last token ended with
+  `reachOffsetEnd`, so it works on streams of tokens from a lexer, such as
+  `TokenStream`. [PR 644](https://github.com/mrkkrp/megaparsec/pull/644).
+
+* `errorBundlePretty` underlines unexpected tokens from where the first one
+  starts to where the last one ends, as `reachOffsetEnd` reports, so the
+  underline covers tabs and the space between the tokens of a token
+  stream. [PR 644](https://github.com/mrkkrp/megaparsec/pull/644).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

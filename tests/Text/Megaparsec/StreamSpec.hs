@@ -31,6 +31,7 @@ import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Error.Builder
 import Text.Megaparsec.State (initialPosState)
+import Text.Megaparsec.TokenStream
 import Text.Megaparsec.Unicode qualified as Unicode
 
 spec :: Spec
@@ -83,6 +84,11 @@ spec = do
     describeShowTokens @(Seq Char) quotedCharGen
     describeReachOffset charAlphabet Seq.fromList toList
 
+  describe "TokenStream instance of Stream" $
+    describeStream @(TokenStream Char)
+      (tokenStream T.empty . fmap (\t -> (initialPos "", t, initialPos "")))
+      (Data.List.unfoldr take1_)
+
   describe "default methods of Stream" $
     describeStream @MinimalStream
       MinimalStream
@@ -95,6 +101,12 @@ spec = do
           let o = pstateOffset pst + d
           reachOffsetNoLine o (coerce pst :: PosState ReachOffsetOnly)
             `shouldBe` coerce (snd (reachOffset o pst))
+    describe "reachOffsetEnd" $
+      it "returns the position at the offset" $
+        property $ \(pst :: PosState String) (NonNegative d) -> do
+          let o = pstateOffset pst + d
+              pst' = reachOffsetNoLine o pst
+          reachOffsetEnd o pst `shouldBe` (pstateSourcePos pst', pst')
     describe "reachOffset" $ do
       it "returns no line and the result of reachOffsetNoLine" $
         property $ \(pst :: PosState String) (NonNegative d) -> do
@@ -335,19 +347,13 @@ chunked = go 1
     go _ [] = []
     go n xs = take n xs : go (n `mod` 3 + 1) (drop n xs)
 
--- | A 'String' whose 'Stream' instance defines only the methods that have
--- no default implementation.
+-- | A 'String' whose 'Stream' instance defines only 'take1_'.
 newtype MinimalStream = MinimalStream String
 
 instance Stream MinimalStream where
   type Token MinimalStream = Char
   type Tokens MinimalStream = String
-  tokensToChunk = id
-  chunkToTokens = id
-  chunkLength = length
   take1_ (MinimalStream s) = coerce (take1_ s)
-  takeN_ n (MinimalStream s) = coerce (takeN_ n s)
-  takeWhile_ f (MinimalStream s) = coerce (takeWhile_ f s)
 
 -- | A 'String' whose 'TraversableStream' instance defines only
 -- 'reachOffset'.
