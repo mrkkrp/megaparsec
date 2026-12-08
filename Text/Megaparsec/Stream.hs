@@ -318,7 +318,8 @@ class Stream s => TraversableStream s where
   --       returned, the line should satisfy a number of conditions that are
   --       described below.
   --     * The updated 'PosState' which can be in turn used to locate
-  --       another offset @o'@ given that @o' >= o@.
+  --       another offset @o'@ given that @o' >= o@. It must keep the
+  --       'pstateLayout' of the initial 'PosState'.
   --
   -- The 'String' representing the offending line in the input stream should
   -- satisfy the following:
@@ -496,7 +497,8 @@ reachOffset'
                 -- 'Show'. So we just do appending here. Fortunately several
                 -- parse errors on the same line should be relatively rare.
                 pstateLinePrefix ++ f ""
-              else f ""
+              else f "",
+          pstateLayout = pstateLayout
         }
     )
     where
@@ -556,7 +558,8 @@ reachOffsetNoLine'
           pstateOffset = max pstateOffset o,
           pstateSourcePos = spos,
           pstateTabWidth = pstateTabWidth,
-          pstateLinePrefix = pstateLinePrefix
+          pstateLinePrefix = pstateLinePrefix,
+          pstateLayout = pstateLayout
         }
     )
     where
