@@ -49,9 +49,9 @@ common shared
   default-extensions: NoGeneralizedNewtypeDeriving
   build-depends:
     base >=4.18 && <5,
-    bytestring >=0.2 && <0.13,
-    containers >=0.5 && <0.9,
-    text >=0.2 && <2.2,
+    bytestring >=0.11.4 && <0.13,
+    containers >=0.6.7 && <0.9,
+    text >=2.0.2 && <2.2,
 
   ghc-options:
     -O2
@@ -91,13 +91,13 @@ library
     Text.Megaparsec.Unicode.Tables
 
   build-depends:
-    array >=0.5.3 && <0.6,
-    deepseq >=1.3 && <1.6,
+    array >=0.5.5 && <0.6,
+    deepseq >=1.4.8 && <1.6,
     ghc-prim >=0.10 && <0.14,
     mtl >=2.3.1 && <3,
-    parser-combinators >=1.0 && <2,
+    parser-combinators >=1.2 && <2,
     scientific >=0.3.7 && <0.4,
-    transformers >=0.4 && <0.7,
+    transformers >=0.6.1 && <0.7,
 
 test-suite tests
   import: shared
@@ -128,7 +128,7 @@ test-suite tests
     QuickCheck >=2.17 && <2.20,
     scientific >=0.3.7 && <0.4,
     temporary >=1.1 && <1.4,
-    transformers >=0.4 && <0.7,
+    transformers >=0.6.1 && <0.7,
 
 benchmark bench
   import: shared
@@ -155,13 +155,13 @@ benchmark bench
     Bench.Utils
 
   build-depends:
-    deepseq >=1.3 && <1.6,
+    deepseq >=1.4.8 && <1.6,
     lynceus >=0.0.1 && <0.1,
     megaparsec,
     mtl >=2.3.1 && <3,
-    parser-combinators >=1.0 && <2,
+    parser-combinators >=1.2 && <2,
     scientific >=0.3.7 && <0.4,
-    transformers >=0.4 && <0.7,
+    transformers >=0.6.1 && <0.7,
 
   ghc-options:
     -rtsopts

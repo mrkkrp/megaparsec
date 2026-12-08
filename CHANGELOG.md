@@ -89,6 +89,13 @@
   these methods in instances without the `Proxy` argument. [PR
   639](https://github.com/mrkkrp/megaparsec/pull/639).
 
+* Raised the lower bounds of `array`, `bytestring`, `containers`,
+  `deepseq`, `text`, and `transformers` to the versions that GHC 9.6, the
+  oldest supported compiler, ships. The lower bound of `parser-combinators`
+  is now 1.2, the first version with `manyTill_` and `someTill_`, which
+  `Text.Megaparsec` re-exports. [PR
+  642](https://github.com/mrkkrp/megaparsec/pull/642).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
