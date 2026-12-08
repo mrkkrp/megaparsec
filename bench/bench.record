@@ -196,14 +196,14 @@ derived            1120424        848197  unexpected
 derived            1120424        848197  withParsecT
 derived           11761216       6619470  withParsecT failure
 error               250464       1429887  attachSourcePos
-error              5836944       7724244  errorBundlePretty ByteString
-error              7680304      11708848  errorBundlePretty String
-error              5322680       8091685  errorBundlePretty Text
-error              5934232       8057907  errorBundlePretty fancy
-error              5959904       7815309  errorBundlePretty lazy ByteString
-error              5227192       8088653  errorBundlePretty lazy Text
-error              5399784       8295067  errorBundlePrettyForGhcPreProcessors
-error              2793840       3656393  errorBundlePrettyWith
+error              4814984       7330716  errorBundlePretty ByteString
+error              5006120       9000337  errorBundlePretty String
+error              4724680       7984649  errorBundlePretty Text
+error              5336232       7949691  errorBundlePretty fancy
+error              4997784       7742468  errorBundlePretty lazy ByteString
+error              4728496       7816323  errorBundlePretty lazy Text
+error              4640712       7960375  errorBundlePrettyForGhcPreProcessors
+error              2034768       3321577  errorBundlePrettyWith
 error               272032       1088037  mapParseError
 error              2928032       9329437  mergeError
 error              9292040      11577663  parseErrorPretty
@@ -230,24 +230,24 @@ monad              4480544       4885767  mfix
 monad               480368        344812  pure
 monad              4320584       6564800  sconcat
 monad               720424        602838  then
-position           1034456       1121975  ByteString reachOffset
-position           6781512       8170287  ByteString reachOffset steps
+position               624        816703  ByteString reachOffset
+position           5732456       7425590  ByteString reachOffset steps
 position               216        514956  ByteString reachOffsetNoLine
 position            434512       1163501  ByteString reachOffsetNoLine steps
-position           2982912       6762439  String reachOffset
-position           8258304      11880626  String reachOffset steps
-position           2521688       3466783  String reachOffsetNoLine
-position           2743480       4929397  String reachOffsetNoLine steps
-position            758192       1554620  Text reachOffset
-position           5575584       7713013  Text reachOffset steps
+position               624       1856261  String reachOffset
+position           6474456      10257699  String reachOffset steps
+position               216       1399008  String reachOffsetNoLine
+position            379568       1966642  String reachOffsetNoLine steps
+position               648       1219570  Text reachOffset
+position           5412904       8196678  Text reachOffset steps
 position               216        930240  Text reachOffsetNoLine
 position            476528       1998104  Text reachOffsetNoLine steps
-position           1038264        978386  lazy ByteString reachOffset
-position           7219080       8880442  lazy ByteString reachOffset steps
+position              3664        823161  lazy ByteString reachOffset
+position           6418344       8980180  lazy ByteString reachOffset steps
 position              3256        662493  lazy ByteString reachOffsetNoLine
 position            711888       1558481  lazy ByteString reachOffsetNoLine steps
-position            779664       1813371  lazy Text reachOffset
-position           6236872       8836027  lazy Text reachOffset steps
+position              3664       1182802  lazy Text reachOffset
+position           6538624       9535154  lazy Text reachOffset steps
 position              3256       1129733  lazy Text reachOffsetNoLine
 position            503424       2165442  lazy Text reachOffsetNoLine steps
 primitive           640440        489808  eof
@@ -295,12 +295,12 @@ primitive          3352104       3557496  withRecovery error
 primitive          4000576       2424570  withRecovery failure
 program            9716752       9019986  CSV
 program           10930712      14142302  JSON
-program           12167208      15506116  JSON failure
+program           10656296      14916910  JSON failure
 program           18680368      23032491  expressions
 program            5368968      10271906  indentation
-program            5752608      10740268  indentation failure
+program            5352168      10596646  indentation failure
 program            6176680       6350943  log
-program            4561064       6456065  recovery
+program            4270384       6403609  recovery
 run                3600032       3250413  parse
 run                5200032       7168533  parse failure
 run                5520032       5068108  parseMaybe

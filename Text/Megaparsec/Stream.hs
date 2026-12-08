@@ -643,69 +643,90 @@ class Stream s => TraversableStream s where
 instance TraversableStream String where
   -- NOTE Do not eta-reduce these (breaks inlining)
   reachOffset o pst =
-    reachOffset' splitAt Data.List.foldl' id id ('\n', '\t') charInc o pst
+    reachOffset' listFoldN drop id ('\n', '\t') charInc o pst
   reachOffsetNoLine o pst =
-    reachOffsetNoLine' splitAt Data.List.foldl' ('\n', '\t') charInc o pst
+    reachOffsetNoLine' listFoldN ('\n', '\t') charInc o pst
 
 instance TraversableStream B.ByteString where
   -- NOTE Do not eta-reduce these (breaks inlining)
   reachOffset o pst =
     reachOffset'
-      B.splitAt
-      B.foldl'
+      (splitFold B.splitAt B.foldl')
+      B.drop
       B8.unpack
-      (chr . fromIntegral)
       (10, 9)
       byteInc
       o
       pst
   reachOffsetNoLine o pst =
-    reachOffsetNoLine' B.splitAt B.foldl' (10, 9) byteInc o pst
+    reachOffsetNoLine' (splitFold B.splitAt B.foldl') (10, 9) byteInc o pst
 
 instance TraversableStream BL.ByteString where
   -- NOTE Do not eta-reduce these (breaks inlining)
   reachOffset o pst =
     reachOffset'
-      splitAtBL
-      BL.foldl'
+      (splitFold splitAtBL BL.foldl')
+      (BL.drop . fromIntegral)
       BL8.unpack
-      (chr . fromIntegral)
       (10, 9)
       byteInc
       o
       pst
   reachOffsetNoLine o pst =
-    reachOffsetNoLine' splitAtBL BL.foldl' (10, 9) byteInc o pst
+    reachOffsetNoLine' (splitFold splitAtBL BL.foldl') (10, 9) byteInc o pst
 
 instance TraversableStream T.Text where
   -- NOTE Do not eta-reduce (breaks inlining of reachOffset').
   reachOffset o pst =
-    reachOffset' T.splitAt T.foldl' T.unpack id ('\n', '\t') charInc o pst
+    reachOffset'
+      (splitFold T.splitAt T.foldl')
+      T.drop
+      T.unpack
+      ('\n', '\t')
+      charInc
+      o
+      pst
   reachOffsetNoLine o pst =
-    reachOffsetNoLine' T.splitAt T.foldl' ('\n', '\t') charInc o pst
+    reachOffsetNoLine' (splitFold T.splitAt T.foldl') ('\n', '\t') charInc o pst
 
 instance TraversableStream TL.Text where
   -- NOTE Do not eta-reduce (breaks inlining of reachOffset').
   reachOffset o pst =
-    reachOffset' splitAtTL TL.foldl' TL.unpack id ('\n', '\t') charInc o pst
+    reachOffset'
+      (splitFold splitAtTL TL.foldl')
+      (TL.drop . fromIntegral)
+      TL.unpack
+      ('\n', '\t')
+      charInc
+      o
+      pst
   reachOffsetNoLine o pst =
-    reachOffsetNoLine' splitAtTL TL.foldl' ('\n', '\t') charInc o pst
+    reachOffsetNoLine'
+      (splitFold splitAtTL TL.foldl')
+      ('\n', '\t')
+      charInc
+      o
+      pst
 
 -- | @since 10.0.0
 instance TraversableStream (S.Seq Char) where
   -- NOTE Do not eta-reduce (breaks inlining of reachOffset').
   reachOffset o pst =
     reachOffset'
-      S.splitAt
-      Data.List.foldl'
+      (splitFold S.splitAt Data.List.foldl')
+      S.drop
       toList
-      id
       ('\n', '\t')
       charInc
       o
       pst
   reachOffsetNoLine o pst =
-    reachOffsetNoLine' S.splitAt Data.List.foldl' ('\n', '\t') charInc o pst
+    reachOffsetNoLine'
+      (splitFold S.splitAt Data.List.foldl')
+      ('\n', '\t')
+      charInc
+      o
+      pst
 
 -- | @since 10.0.0
 instance
@@ -742,23 +763,21 @@ instance
 mapInput :: (s -> s') -> PosState s -> PosState s'
 mapInput f pst = pst{pstateInput = f (pstateInput pst)}
 
--- | An internal helper state type combining a difference 'String' and an
--- unboxed 'SourcePos'.
-data St = St {-# UNPACK #-} !SourcePos ShowS
+-- | An internal helper state type: an unboxed 'SourcePos', the number of
+-- tokens folded, and the number of them after the last newline.
+data St = St {-# UNPACK #-} !SourcePos {-# UNPACK #-} !Int {-# UNPACK #-} !Int
 
 -- | A helper definition to facilitate defining 'reachOffset' for various
 -- stream types.
 reachOffset' ::
   forall s.
   Stream s =>
-  -- | How to split the input stream at a given offset
-  (Int -> s -> (Tokens s, s)) ->
-  -- | How to fold over the input stream
-  (forall b. (b -> Token s -> b) -> b -> Tokens s -> b) ->
+  -- | How to fold over a number of tokens at the start of the stream
+  (forall b. (b -> Token s -> b) -> b -> Int -> s -> (b, s)) ->
+  -- | How to drop a number of tokens from the start of the stream
+  (Int -> s -> s) ->
   -- | How to convert a chunk of the input stream into a 'String'
   (Tokens s -> String) ->
-  -- | How to convert a token into a 'Char'
-  (Token s -> Char) ->
   -- | Newline token and tab token
   (Token s, Token s) ->
   -- | Update column position for a token
@@ -770,20 +789,14 @@ reachOffset' ::
   -- | Line at which 'SourcePos' is located, updated 'PosState'
   (Maybe String, PosState s)
 reachOffset'
-  splitAt'
-  foldl''
+  foldN
+  dropN
   fromToks
-  fromTok
   (newlineTok, tabTok)
   columnIncrement
   o
   PosState{..} =
-    ( Just $ case expandTab pstateTabWidth
-        . addPrefix
-        . f
-        . fromToks
-        . fst
-        $ takeWhile_ (/= newlineTok) post of
+    ( Just $ case expandTab pstateTabWidth (addPrefix line) of
         "" -> "<empty line>"
         xs -> xs,
       PosState
@@ -791,14 +804,11 @@ reachOffset'
           pstateOffset = max pstateOffset o,
           pstateSourcePos = spos,
           pstateTabWidth = pstateTabWidth,
-          pstateLinePrefix =
-            if sameLine
-              then -- NOTE We don't use difference lists here because it's
-                -- desirable for 'PosState' to be an instance of 'Eq' and
-                -- 'Show'. So we just do appending here. Fortunately several
-                -- parse errors on the same line should be relatively rare.
-                pstateLinePrefix ++ f ""
-              else f ""
+          -- NOTE We don't use difference lists here because it's
+          -- desirable for 'PosState' to be an instance of 'Eq' and
+          -- 'Show'. So we just do appending here. Fortunately several
+          -- parse errors on the same line should be relatively rare.
+          pstateLinePrefix = addPrefix (take k line)
         }
     )
     where
@@ -807,35 +817,33 @@ reachOffset'
           then pstateLinePrefix ++ xs
           else xs
       sameLine = sourceLine spos == sourceLine pstateSourcePos
-      (pre, post) = splitAt' (o - pstateOffset) pstateInput
-      St spos f = foldl'' go (St pstateSourcePos id) pre
-      go (St apos g) ch =
-        let SourcePos n l c = apos
+      (St spos n k, post) =
+        foldN go (St pstateSourcePos 0 0) (o - pstateOffset) pstateInput
+      line =
+        fromToks . fst $
+          takeWhile_ (/= newlineTok) (dropN (n - k) pstateInput)
+      go (St apos i j) ch =
+        let SourcePos sn l c = apos
             c' = unPos c
             w = unPos pstateTabWidth
          in if
               | ch == newlineTok ->
-                  St
-                    (SourcePos n (l <> pos1) pos1)
-                    id
+                  St (SourcePos sn (l <> pos1) pos1) (i + 1) 0
               | ch == tabTok ->
                   St
-                    (SourcePos n l (mkPos $ c' + w - ((c' - 1) `rem` w)))
-                    (g . (fromTok ch :))
+                    (SourcePos sn l (mkPos $ c' + w - ((c' - 1) `rem` w)))
+                    (i + 1)
+                    (j + 1)
               | otherwise ->
-                  St
-                    (SourcePos n l (columnIncrement ch c))
-                    (g . (fromTok ch :))
+                  St (SourcePos sn l (columnIncrement ch c)) (i + 1) (j + 1)
 {-# INLINE reachOffset' #-}
 
 -- | Like 'reachOffset'' but for 'reachOffsetNoLine'.
 reachOffsetNoLine' ::
   forall s.
   Stream s =>
-  -- | How to split the input stream at a given offset
-  (Int -> s -> (Tokens s, s)) ->
-  -- | How to fold over the input stream
-  (forall b. (b -> Token s -> b) -> b -> Tokens s -> b) ->
+  -- | How to fold over a number of tokens at the start of the stream
+  (forall b. (b -> Token s -> b) -> b -> Int -> s -> (b, s)) ->
   -- | Newline token and tab token
   (Token s, Token s) ->
   -- | Update column position for a token
@@ -847,8 +855,7 @@ reachOffsetNoLine' ::
   -- | Updated 'PosState'
   PosState s
 reachOffsetNoLine'
-  splitAt'
-  foldl''
+  foldN
   (newlineTok, tabTok)
   columnIncrement
   o
@@ -862,8 +869,7 @@ reachOffsetNoLine'
         }
     )
     where
-      spos = foldl'' go pstateSourcePos pre
-      (pre, post) = splitAt' (o - pstateOffset) pstateInput
+      (spos, post) = foldN go pstateSourcePos (o - pstateOffset) pstateInput
       go (SourcePos n l c) ch =
         let c' = unPos c
             w = unPos pstateTabWidth
@@ -875,6 +881,32 @@ reachOffsetNoLine'
               | otherwise ->
                   SourcePos n l (columnIncrement ch c)
 {-# INLINE reachOffsetNoLine' #-}
+
+-- | Fold over a number of tokens at the start of a stream by splitting it.
+splitFold ::
+  (Int -> s -> (c, s)) ->
+  ((b -> t -> b) -> b -> c -> b) ->
+  (b -> t -> b) ->
+  b ->
+  Int ->
+  s ->
+  (b, s)
+splitFold splitAt' foldl'' f z n s =
+  let (pre, post) = splitAt' n s
+   in (foldl'' f z pre, post)
+{-# INLINE splitFold #-}
+
+-- | Fold over a number of elements at the start of a list.
+listFoldN :: (b -> a -> b) -> b -> Int -> [a] -> (b, [a])
+listFoldN f = go
+  where
+    go !acc n xs
+      | n <= 0 = (acc, xs)
+      | otherwise =
+          case xs of
+            [] -> (acc, [])
+            (x : xs') -> go (f acc x) (n - 1) xs'
+{-# INLINE listFoldN #-}
 
 -- | Like 'BL.splitAt' but accepts the index as an 'Int'.
 splitAtBL :: Int -> BL.ByteString -> (BL.ByteString, BL.ByteString)
