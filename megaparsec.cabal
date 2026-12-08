@@ -45,7 +45,8 @@ flag dev
   manual: True
 
 common shared
-  default-language: Haskell2010
+  default-language: GHC2021
+  default-extensions: NoGeneralizedNewtypeDeriving
   build-depends:
     base >=4.18 && <5,
     bytestring >=0.2 && <0.13,

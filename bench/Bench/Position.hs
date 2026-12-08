@@ -1,5 +1,3 @@
-{-# LANGUAGE BangPatterns #-}
-
 module Bench.Position (benchmarks) where
 
 import qualified Data.Text as T

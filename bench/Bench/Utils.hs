@@ -1,5 +1,3 @@
-{-# LANGUAGE FlexibleContexts #-}
-
 -- | Helpers shared by the benchmarks.
 module Bench.Utils
   ( -- * Parsers
