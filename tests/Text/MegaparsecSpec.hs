@@ -25,6 +25,8 @@ import Control.Monad.State.Strict qualified as S
 import Control.Monad.Trans.Accum (Accum, evalAccum)
 import Control.Monad.Trans.Class (lift)
 import Control.Monad.Trans.Except (Except, runExcept)
+import Control.Monad.Trans.RWS.CPS qualified as C
+import Control.Monad.Trans.Writer.CPS qualified as C
 import Control.Monad.Writer.Class (MonadWriter, censor, listen, pass, tell)
 import Control.Monad.Writer.Lazy qualified as L
 import Control.Monad.Writer.Strict qualified as S
@@ -1797,11 +1799,17 @@ spec = do
   describe "MonadParsec instance of strict WriterT" $
     describeWriterT S.runWriterT
 
+  describe "MonadParsec instance of CPS WriterT" $
+    describeWriterT C.runWriterT
+
   describe "MonadParsec instance of lazy RWST" $
     describeRWST L.runRWST
 
   describe "MonadParsec instance of strict RWST" $
     describeRWST S.runRWST
+
+  describe "MonadParsec instance of CPS RWST" $
+    describeRWST C.runRWST
 
   describe "generated parsers" $ do
     it "advance the offset by the number of tokens they consume" $

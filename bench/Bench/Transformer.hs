@@ -7,6 +7,7 @@ import Control.Monad.Accum (accum, add, look)
 import Control.Monad.Cont (Cont, callCC, runCont)
 import Control.Monad.Except (Except, catchError, runExcept, throwError)
 import Control.Monad.IO.Class (liftIO)
+import Control.Monad.RWS.CPS qualified as C
 import Control.Monad.RWS.Lazy qualified as L
 import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.Reader
@@ -21,6 +22,7 @@ import Control.Monad.State.Lazy qualified as L
 import Control.Monad.State.Strict qualified as S
 import Control.Monad.Trans.Accum (Accum, runAccum)
 import Control.Monad.Trans.Identity
+import Control.Monad.Writer.CPS qualified as C
 import Control.Monad.Writer.Lazy qualified as L
 import Control.Monad.Writer.Strict qualified as S
 import Data.Char (isDigit, isLetter)
@@ -55,12 +57,20 @@ benchmarks =
         (S.execWriterT (methods :: S.WriterT () Parser ()))
         items,
       accepting
+        "WriterT CPS"
+        (C.execWriterT (methods :: C.WriterT () Parser ()))
+        items,
+      accepting
         "RWST lazy"
         (L.evalRWST (methods :: L.RWST () () () Parser ()) () ())
         items,
       accepting
         "RWST strict"
         (S.evalRWST (methods :: S.RWST () () () Parser ()) () ())
+        items,
+      accepting
+        "RWST CPS"
+        (C.evalRWST (methods :: C.RWST () () () Parser ()) () ())
         items,
       accepting "IdentityT" (runIdentityT methods) items,
       bench

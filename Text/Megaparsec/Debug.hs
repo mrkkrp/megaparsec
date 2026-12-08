@@ -20,11 +20,13 @@ module Text.Megaparsec.Debug
 where
 
 import Control.Monad.Identity (IdentityT, mapIdentityT)
+import Control.Monad.Trans.RWS.CPS qualified as C
 import Control.Monad.Trans.RWS.Lazy qualified as L
 import Control.Monad.Trans.RWS.Strict qualified as S
 import Control.Monad.Trans.Reader qualified as L
 import Control.Monad.Trans.State.Lazy qualified as L
 import Control.Monad.Trans.State.Strict qualified as S
+import Control.Monad.Trans.Writer.CPS qualified as C
 import Control.Monad.Trans.Writer.Lazy qualified as L
 import Control.Monad.Trans.Writer.Strict qualified as S
 import Data.Bifunctor (Bifunctor (first))
@@ -141,6 +143,22 @@ instance
   where
   dbg str wma = S.WriterT $ dbgWithComment "LOG" str $ S.runWriterT wma
 
+-- | @dbg (p :: WriterT st m)@ prints __only__ log produced by @p@:
+--
+-- >>> p = tell [0] >> dbg "a" (single 'a' >> tell [1])
+-- >>> parseTest (runWriterT p) "a"
+-- a> IN: 'a'
+-- a> MATCH (COK): 'a'
+-- a> VALUE: () (LOG: [1])
+-- ((),[0,1])
+--
+-- @since 10.0.0
+instance
+  (Monoid w, Show w, MonadParsecDbg e s m) =>
+  MonadParsecDbg e s (C.WriterT w m)
+  where
+  dbg str wma = C.writerT $ dbgWithComment "LOG" str $ C.runWriterT wma
+
 -- | @RWST@ works like @StateT@ inside a @WriterT@: the subparser's log and
 -- its final state are printed:
 --
@@ -178,6 +196,28 @@ instance
     let smth =
           (\(a, st, w) -> ShowComment "LOG" (ShowComment "STATE" (a, st), w))
             <$> S.runRWST sma r s
+    ((a, st), w) <- first unComment . unComment <$> dbg str smth
+    pure (a, st, w)
+
+-- | @RWST@ works like @StateT@ inside a @WriterT@: the subparser's log and
+-- its final state are printed:
+--
+-- >>> p = tell [0] >> modify succ >> dbg "a" (single 'a' >> tell [1] >> modify succ)
+-- >>> parseTest (runRWST p () 0) "a"
+-- a> IN: 'a'
+-- a> MATCH (COK): 'a'
+-- a> VALUE: () (STATE: 2) (LOG: [1])
+-- ((),2,[0,1])
+--
+-- @since 10.0.0
+instance
+  (Monoid w, Show w, Show st, MonadParsecDbg e s m) =>
+  MonadParsecDbg e s (C.RWST r w st m)
+  where
+  dbg str sma = C.rwsT $ \r s -> do
+    let smth =
+          (\(a, st, w) -> ShowComment "LOG" (ShowComment "STATE" (a, st), w))
+            <$> C.runRWST sma r s
     ((a, st), w) <- first unComment . unComment <$> dbg str smth
     pure (a, st, w)
 

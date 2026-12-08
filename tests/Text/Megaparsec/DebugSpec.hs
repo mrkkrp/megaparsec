@@ -10,6 +10,8 @@ import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.State (MonadState (..), modify)
 import Control.Monad.State.Lazy qualified as L
 import Control.Monad.State.Strict qualified as S
+import Control.Monad.Trans.RWS.CPS qualified as C
+import Control.Monad.Trans.Writer.CPS qualified as C
 import Control.Monad.Writer (MonadWriter (..))
 import Control.Monad.Writer.Lazy qualified as L
 import Control.Monad.Writer.Strict qualified as S
@@ -149,6 +151,11 @@ spec = around_ (void . captureHandle stderr) $ do
         checkDbg (S.runWriterT p1) s1 stderr1 r1
       it "example 2" $
         checkDbg (S.runWriterT p2) s2 stderr2 r2
+    context "CPS WriterT instance of MonadParsecDbg" $ do
+      it "example 1" $
+        checkDbg (C.runWriterT p1) s1 stderr1 r1
+      it "example 2" $
+        checkDbg (C.runWriterT p2) s2 stderr2 r2
     let p3, p4 :: (MonadParsecDbg Void String m, MonadState Int m) => m ()
         p3 = modify succ >> dbg "a" (single 'a' >> modify succ)
         p4 = do
@@ -212,6 +219,13 @@ spec = around_ (void . captureHandle stderr) $ do
         checkDbg (S.runWriterT (S.runStateT p6 0)) s5 stderr5 r6
       it "example 7" $
         checkDbg (S.runStateT (S.runWriterT p6) 0) s5 stderr7 r7
+    context "CPS RWST instance of MonadParsecDbg" $ do
+      it "example 5" $
+        checkDbg (C.runRWST p5 () 0) s5 stderr5 r5
+      it "example 6" $
+        checkDbg (C.runWriterT (S.runStateT p6 0)) s5 stderr5 r6
+      it "example 7" $
+        checkDbg (S.runStateT (C.runWriterT p6) 0) s5 stderr7 r7
 
 ----------------------------------------------------------------------------
 -- Helpers
