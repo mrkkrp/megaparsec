@@ -19,9 +19,8 @@ benchmarks :: Group
 benchmarks =
   group
     "layout"
-    [ accepting "lexeme" (many word) (sample "word "),
-      accepting "lexeme on new lines" (many word) (sample "word\n"),
-      accepting "symbol" (many (symbol "let")) (sample "let "),
+    [ accepting "offside" (many word) (sample "word "),
+      accepting "offside on new lines" (many word) (sample "word\n"),
       accepting
         "item"
         (many (Layout.item (some word)))
@@ -42,7 +41,7 @@ benchmarks =
   where
     sample s = T.pack (repeated (10000 `quot` length s) s)
     scn = L.space space1 empty empty
+    symbol x = L.lexeme scn (Layout.offside (string x))
     parens p = symbol "(" *> Layout.exempt (p <* symbol ")")
-    symbol = Layout.symbol scn
     word :: Parser Text
-    word = Layout.lexeme scn (takeWhile1P Nothing isLetter)
+    word = L.lexeme scn (Layout.offside (takeWhile1P Nothing isLetter))

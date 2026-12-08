@@ -95,12 +95,12 @@
   642](https://github.com/mrkkrp/megaparsec/pull/642).
 
 * Added `Text.Megaparsec.Layout` for indentation-sensitive parsing with the
-  offside rule: `lexeme` checks every token against the column of the
-  current `item`, a `block` is a sequence of aligned items that may start
-  anywhere on a line, and `exempt` lifts the rule, for example between
-  brackets. A misplaced token is reported with the indentation it should
-  have as an expected item, so this information survives `many` and
-  `optional`. `PosState` has a new field, `pstateLayout`. [PR
+  offside rule: `offside` checks a token against the column of the current
+  `item`, a `block` is a sequence of aligned items that may start anywhere
+  on a line, and `exempt` lifts the rule, for example between brackets. A
+  misplaced token is reported with the indentation it should have as an
+  expected item, so this information survives `many` and `optional`.
+  `PosState` has a new field, `pstateLayout`. [PR
   643](https://github.com/mrkkrp/megaparsec/pull/643).
 
 * Removed `indentLevel`, `incorrectIndent`, `indentGuard`, `nonIndented`,

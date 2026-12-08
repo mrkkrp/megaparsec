@@ -16,7 +16,7 @@ import Text.Megaparsec.Layout
 
 spec :: Spec
 spec = do
-  describe "lexeme" $ do
+  describe "offside" $ do
     it "checks tokens that begin a line against the item" $
       property $
         forAll ((,) <$> choose (0, 4) <*> choose (0, 4)) $ \(n0, n1) -> do
@@ -30,19 +30,13 @@ spec = do
                   (n0 + 2 + n1)
                   (utok 'b' <> elabel (gt (n0 + 1)))
     it "does not check tokens that do not begin a line" $ do
-      let p = sc *> item (lexeme sc (C.string "a\nb") *> word)
+      let p = sc *> item (lexeme (C.string "a\nb") *> word)
       prs p "  a\nb c" `shouldParse` "c"
     it "does not check tokens outside of items" $
       prs (many word) "a\nb\nc" `shouldParse` ["a", "b", "c"]
     it "counts columns with the tab width" $
       prs (sc *> item (word *> word)) "\ta\n    b"
         `shouldFailWith` err 7 (utok 'b' <> elabel (gt 9))
-
-  describe "symbol" $
-    it "parses the chunk and the white space after it" $ do
-      let p = symbol sc "ab"
-      prs p "ab \n " `shouldParse` "ab"
-      prs' p "ab \n " `succeedsLeaving` ""
 
   describe "item" $ do
     it "checks its first token against the enclosing item" $
@@ -53,7 +47,7 @@ spec = do
         `shouldParse` "d"
     it "restores the enclosing reference after a failure" $ do
       let p = item (word *> withRecovery (const (pure ())) inner *> word)
-          inner = void (item (word *> word *> symbol sc "!"))
+          inner = void (item (word *> word *> symbol "!"))
       prs p "a b c\n d" `shouldParse` "d"
 
   describe "block" $ do
@@ -67,9 +61,9 @@ spec = do
                 getIndent (fragments !! i) + sum (length <$> take i fragments)
               s = concat fragments
               p = sc *> lvla <* eof
-              lvla = item ((,) <$> symbol sc "aaa" <*> option [] (block lvlb))
-              lvlb = item ((,) <$> symbol sc "bbb" <*> block lvlc)
-              lvlc = symbol sc "ccc"
+              lvla = item ((,) <$> symbol "aaa" <*> option [] (block lvlb))
+              lvlb = item ((,) <$> symbol "bbb" <*> block lvlc)
+              lvlc = symbol "ccc"
           if
             | c1 <= c0 ->
                 prs p s
@@ -94,19 +88,19 @@ spec = do
                 prs p s
                   `shouldParse` ("aaa", [("bbb", ["ccc"]), ("bbb", ["ccc"])])
     it "may start in the middle of a line" $ do
-      let p = item (symbol sc "let" *> block word <* symbol sc "in")
+      let p = item (symbol "let" *> block word <* symbol "in")
       prs p "let a\n    b\n in" `shouldParse` ["a", "b"]
     it "ends at a token that does not begin a line" $ do
-      let p = item (symbol sc "let" *> block word <* symbol sc "in")
+      let p = item (symbol "let" *> block word <* symbol "in")
       prs p "let a in" `shouldParse` ["a"]
     it "ends at the end of input" $ do
       prs (block word) "a\nb\n" `shouldParse` ["a", "b"]
       prs' (block word) "a\nb\n" `succeedsLeaving` ""
     it "reports the indentation of every enclosing block" $ do
       let p = block lvl1 <* eof
-          lvl1 = item (symbol sc "aaa" *> block lvl2)
-          lvl2 = item (symbol sc "bbb" *> block lvl3)
-          lvl3 = symbol sc "ccc"
+          lvl1 = item (symbol "aaa" *> block lvl2)
+          lvl2 = item (symbol "bbb" *> block lvl3)
+          lvl3 = symbol "ccc"
           s = "aaa\n    bbb\n        ccc\n        ccc\n         x"
       prs p s
         `shouldFailWith` err
@@ -116,16 +110,16 @@ spec = do
   describe "exempt" $ do
     it "lifts the offside rule" $ do
       let p =
-            item (word *> symbol sc "(" *> exempt (some word <* symbol sc ")"))
+            item (word *> symbol "(" *> exempt (some word <* symbol ")"))
       prs p "a (b\nc\n)" `shouldParse` ["b", "c"]
     it "restores the offside rule" $ do
       let p =
             item
-              (word *> symbol sc "(" *> exempt (word <* symbol sc ")") *> word)
+              (word *> symbol "(" *> exempt (word <* symbol ")") *> word)
       prs p "a (b\n)\nc" `shouldFailWith` err 7 (utok 'c' <> elabel (gt 1))
     it "keeps blocks working" $ do
       let p =
-            item (word *> symbol sc "(" *> exempt (block word <* symbol sc ")"))
+            item (word *> symbol "(" *> exempt (block word <* symbol ")"))
       prs p "f (a\n   b)" `shouldParse` ["a", "b"]
 
   describe "atLineStart" $ do
@@ -143,7 +137,13 @@ sc :: Parser ()
 sc = L.space (void (takeWhile1P Nothing isSpace)) empty empty
 
 word :: Parser String
-word = lexeme sc (some C.letterChar)
+word = lexeme (some C.letterChar)
+
+lexeme :: Parser a -> Parser a
+lexeme = L.lexeme sc . offside
+
+symbol :: String -> Parser String
+symbol = lexeme . C.string
 
 gt :: Int -> String
 gt n = "indentation greater than " ++ show n

@@ -314,7 +314,8 @@ instance NFData Tree where
 tree :: Parser Tree
 tree = Layout.item (Node <$> name <*> option [] (Layout.block tree))
   where
-    name = Layout.lexeme scn (takeWhile1P (Just "name") isAlphaNum)
+    name =
+      L.lexeme scn (Layout.offside (takeWhile1P (Just "name") isAlphaNum))
     scn = L.space space1 (L.skipLineComment "#") empty
 
 -- | Trees three levels deep, with comments.
