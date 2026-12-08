@@ -23,8 +23,6 @@
 -- first token when they begin a line, and a 'block' is a sequence of items
 -- aligned at one column. A token that violates the rule is reported as
 -- unexpected, with the 'Indentation' it should have as an expected item.
--- Columns are counted with 'pstateTabWidth'; to reject tabs, do not accept
--- them in the space consumer.
 --
 -- Since 'onside' checks the rule before every token, items naturally
 -- continue on more indented lines, blocks may start in the middle of a
@@ -79,15 +77,16 @@ import Text.Megaparsec.State (Layout (..))
 -- | Parse a token, checking the offside rule before it and recording where
 -- it ends.
 onside :: (TraversableStream s, MonadParsec e s m) => m a -> m a
-onside p = indented *> p <* updateLastLine
+onside p = do
+  o <- indented
+  p <* updateLastLine o
 {-# INLINE onside #-}
 
 -- | Parse an item: its tokens that begin a line must start to the right of
 -- its first token.
 item :: (TraversableStream s, MonadParsec e s m) => m a -> m a
 item p = do
-  indented
-  o <- getOffset
+  o <- indented
   col <- column
   within (\l -> l{layoutReference = col, layoutItemStart = o}) p
 {-# INLINE item #-}
@@ -130,8 +129,8 @@ atLineStart = do
 -- Helpers
 
 -- | Fail without consuming input unless the next token satisfies the
--- offside rule.
-indented :: (TraversableStream s, MonadParsec e s m) => m ()
+-- offside rule, and return the current offset.
+indented :: (TraversableStream s, MonadParsec e s m) => m Int
 indented = do
   o <- getOffset
   pst <- locate
@@ -141,18 +140,22 @@ indented = do
     Just (t, _)
       | unPos line > lastLine && unPos col <= ref && o /= start ->
           misindented t (IndentationGreaterThan (mkPos ref))
-    _ -> pure ()
+    _ -> pure o
 {-# INLINE indented #-}
 
--- | Remember the line on which the last token ended.
-updateLastLine :: (TraversableStream s, MonadParsec e s m) => m ()
-updateLastLine = updateParserState $ \st ->
-  let pst = reachOffsetNoLine (stateOffset st) (statePosState st)
-      line = unPos (sourceLine (pstateSourcePos pst))
-   in st
-        { statePosState =
-            pst{pstateLayout = (pstateLayout pst){layoutLastLine = line}}
-        }
+-- | Remember the line on which the last token ended, unless nothing has
+-- been consumed since the given offset.
+updateLastLine :: (TraversableStream s, MonadParsec e s m) => Int -> m ()
+updateLastLine o = updateParserState $ \st ->
+  if stateOffset st == o
+    then st
+    else
+      let (SourcePos _ l c, pst) =
+            reachOffsetEnd (stateOffset st) (statePosState st)
+          -- A token that ends in the first column ends with a newline.
+          line = if c == pos1 then unPos l - 1 else unPos l
+          layout = (pstateLayout pst){layoutLastLine = line}
+       in st{statePosState = pst{pstateLayout = layout}}
 {-# INLINE updateLastLine #-}
 
 -- | Succeed if the next token begins a line at the given column.
