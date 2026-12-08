@@ -149,8 +149,8 @@ instance Ord a => Stream [a] where
   takeN_ n s
     | n <= 0 = Just ([], s)
     | null s = Nothing
-    | otherwise = Just (splitAt n s)
-  takeWhile_ = span
+    | otherwise = Just (listSplitAt n s)
+  takeWhile_ = listSpan
 
 -- | @since 9.0.0
 instance Ord a => Stream (S.Seq a) where
@@ -417,6 +417,28 @@ instance Stream (NoShareInput TL.Text) where
   {-# INLINE take1_ #-}
   {-# INLINE takeN_ #-}
   {-# INLINE takeWhile_ #-}
+
+-- | Like 'splitAt', but builds the whole prefix before it returns.
+listSplitAt :: Int -> [a] -> ([a], [a])
+listSplitAt = go
+  where
+    go 0 xs = ([], xs)
+    go _ [] = ([], [])
+    go n (x : xs) =
+      case go (n - 1) xs of
+        (ys, zs) -> (x : ys, zs)
+
+-- | Like 'span', but builds the whole prefix before it returns.
+listSpan :: (a -> Bool) -> [a] -> ([a], [a])
+listSpan p = go
+  where
+    go [] = ([], [])
+    go xs@(x : xs')
+      | p x =
+          case go xs' of
+            (ys, zs) -> (x : ys, zs)
+      | otherwise = ([], xs)
+{-# INLINE listSpan #-}
 
 -- | Create an independent copy of a TL.Text, akin to BL.copy.
 tlCopy :: TL.Text -> TL.Text

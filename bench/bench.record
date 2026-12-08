@@ -197,7 +197,7 @@ derived            1120424        848197  withParsecT
 derived           11761216       6619470  withParsecT failure
 error               250464       1429887  attachSourcePos
 error              4814984       7330716  errorBundlePretty ByteString
-error              5006120       9000337  errorBundlePretty String
+error              4394496       8267376  errorBundlePretty String
 error              4724680       7984649  errorBundlePretty Text
 error              5336232       7949691  errorBundlePretty fancy
 error              4997784       7742468  errorBundlePretty lazy ByteString
@@ -235,7 +235,7 @@ position           5732456       7425590  ByteString reachOffset steps
 position               216        514956  ByteString reachOffsetNoLine
 position            434512       1163501  ByteString reachOffsetNoLine steps
 position               624       1856261  String reachOffset
-position           6474456      10257699  String reachOffset steps
+position           4069664       7390536  String reachOffset steps
 position               216       1399008  String reachOffsetNoLine
 position            379568       1966642  String reachOffsetNoLine steps
 position               648       1219570  Text reachOffset
@@ -344,12 +344,12 @@ stream             1889816       1811136  Seq satisfy
 stream              623312        841943  Seq takeP
 stream             1243000       2086880  Seq takeWhileP
 stream             1256664       1885549  Seq tokens
-stream             1270456       2609866  String decimal
-stream             1425760       2440078  String eol
+stream              360480       1033157  String decimal
+stream              515784        959807  String eol
 stream              160440        443440  String satisfy
-stream             1170440       1751955  String takeP
-stream             1200400       2098936  String takeWhileP
-stream             1170440       2094511  String tokens
+stream              260464        550381  String takeP
+stream              290424        585984  String takeWhileP
+stream              260464        891688  String tokens
 stream              250424       1018245  Text decimal
 stream              495800       1128311  Text eol
 stream              480408        381588  Text satisfy
