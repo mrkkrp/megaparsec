@@ -4,15 +4,19 @@ module Text.Megaparsec.LayoutSpec (spec) where
 
 import Control.Monad
 import Data.Char (isSpace)
+import Data.List.NonEmpty (NonEmpty (..))
+import Data.Void
 import Test.Hspec
 import Test.QuickCheck
 
 import Test.Hspec.Megaparsec.AdHoc
+import Test.Hspec.Megaparsec.Tokens
 import Text.Megaparsec
 import Text.Megaparsec.Char qualified as C
 import Text.Megaparsec.Char.Lexer qualified as L
 import Text.Megaparsec.Error.Builder
 import Text.Megaparsec.Layout
+import Text.Megaparsec.TokenStream (TokenStream)
 
 spec :: Spec
 spec = do
@@ -34,6 +38,12 @@ spec = do
       prs p "  a\nb c" `shouldParse` "c"
     it "does not check tokens outside of items" $
       prs (many word) "a\nb\nc" `shouldParse` ["a", "b", "c"]
+    it "treats a token that ends with a newline as ending its line" $
+      prs (item (lexeme (C.string "a\n") *> word)) "a\nb"
+        `shouldFailWith` err 2 (utok 'b' <> elabel (gt 1))
+    it "does not record an end when the parser consumes nothing" $
+      prs (sc *> item (word *> exempt (offside (pure ())) *> word)) "  a\n b"
+        `shouldFailWith` err 5 (utok 'b' <> elabel (gt 3))
     it "counts columns with the tab width" $
       prs (sc *> item (word *> word)) "\ta\n    b"
         `shouldFailWith` err 7 (utok 'b' <> elabel (gt 9))
@@ -60,10 +70,7 @@ spec = do
               o i =
                 getIndent (fragments !! i) + sum (length <$> take i fragments)
               s = concat fragments
-              p = sc *> lvla <* eof
-              lvla = item ((,) <$> symbol "aaa" <*> option [] (block lvlb))
-              lvlb = item ((,) <$> symbol "bbb" <*> block lvlc)
-              lvlc = symbol "ccc"
+              p = sc *> nested symbol <* eof
           if
             | c1 <= c0 ->
                 prs p s
@@ -122,6 +129,27 @@ spec = do
             item (word *> symbol "(" *> exempt (block word <* symbol ")"))
       prs p "f (a\n   b)" `shouldParse` ["a", "b"]
 
+  describe "on a stream of tokens" $ do
+    it "checks tokens that begin a line against the item" $
+      tprs (item (tword *> tword)) "  a\nb"
+        `shouldBe` Left (err 1 (utok (Word "b") <> elabel (gt 3)) :| [])
+    it "ends a block at a token at another column" $
+      tprs (block (some tword)) "a\n  b\nc" `shouldBe` Right [["a", "b"], ["c"]]
+    it "reports the indentation of a misaligned item" $
+      tprs (block tword <* eof) "a\n b"
+        `shouldBe` Left (err 1 (utok (Word "b") <> eeof <> elabel (eq 1)) :| [])
+    it "tells whether a token begins a line" $
+      tprs (tword *> atLineStart) "a\nb" `shouldBe` Right True
+    it "agrees with a stream of characters" $
+      property $
+        forAll mkBlock $ \(l0, l1, l2, l3, l4) -> do
+          let s = concat [l0, l1, l2, l3, l4]
+          either (const Nothing) Just (tprs (nested tsymbol <* eof) s)
+            `shouldBe` either
+              (const Nothing)
+              Just
+              (prs (sc *> nested symbol <* eof) s)
+
   describe "atLineStart" $ do
     it "returns True at the start of input" $
       prs atLineStart "a" `shouldParse` True
@@ -144,6 +172,36 @@ lexeme = L.lexeme sc . offside
 
 symbol :: String -> Parser String
 symbol = lexeme . C.string
+
+-- | Three levels of blocks, of which the second one is optional.
+nested ::
+  (TraversableStream s, MonadParsec e s m) =>
+  (String -> m String) ->
+  m (String, [(String, [String])])
+nested sym = lvla
+  where
+    lvla = item ((,) <$> sym "aaa" <*> option [] (block lvlb))
+    lvlb = item ((,) <$> sym "bbb" <*> block lvlc)
+    lvlc = sym "ccc"
+
+-- | A parser of tokens.
+type TParser = Parsec Void (TokenStream Tok)
+
+-- | Run a parser on the tokens of the given input.
+tprs ::
+  TParser a -> String -> Either (NonEmpty (ParseError (TokenStream Tok) Void)) a
+tprs p s = either (Left . bundleErrors) Right (parse p "" (tokenize s))
+
+-- | A word token.
+tword :: TParser String
+tword = offside (token f mempty)
+  where
+    f (Word w) = Just w
+    f _ = Nothing
+
+-- | A word token with the given text.
+tsymbol :: String -> TParser String
+tsymbol x = x <$ offside (single (Word x))
 
 gt :: Int -> String
 gt n = "indentation greater than " ++ show n

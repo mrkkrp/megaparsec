@@ -203,12 +203,12 @@ error              4914472       7022612  parseErrorTextPretty
 error               116032        719066  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
-layout             1520968       4949267  atLineStart
-layout             1973064       5084511  block
-layout             2362016       6099751  exempt
-layout             1254880       4274222  item
-layout             1344880       4750368  offside
-layout             1344880       4674366  offside on new lines
+layout             1648984       4874654  atLineStart
+layout             2114448       5058935  block
+layout             2647688       6123953  exempt
+layout             1368952       4187168  item
+layout             1472896       4668666  offside
+layout             1472896       4596662  offside on new lines
 monad              2560832       5322857  <>
 monad               720672        769393  Alternative many
 monad              2400760       1949363  Alternative some
@@ -295,8 +295,8 @@ program            6121000       7110931  CSV
 program           10968696      14010140  JSON
 program           12141048      15906387  JSON failure
 program           19671848      23640733  expressions
-program            1900800       5248322  indentation
-program            2319720       6012851  indentation failure
+program            1993728       5183967  indentation
+program            2412832       5948338  indentation failure
 program            5044912       5482260  log
 program            4287456       6597262  recovery
 run                3840032       3279196  parse
