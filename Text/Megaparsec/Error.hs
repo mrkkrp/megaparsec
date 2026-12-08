@@ -1,3 +1,4 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE DeriveDataTypeable #-}
 {-# LANGUAGE DeriveFunctor #-}
@@ -9,6 +10,7 @@
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 -- |
@@ -56,7 +58,6 @@ import Data.Data (Data)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (isNothing)
-import Data.Proxy
 import Data.Set (Set)
 import qualified Data.Set as E
 import Data.Typeable (Typeable)
@@ -417,11 +418,10 @@ errorBundlePretty = drop 1 . errorBundleShows format
                     . showString rpadding
                     . showString pointer
                     . showChar '\n'
-        pxy = Proxy :: Proxy s
         elen =
           case e of
             TrivialError _ Nothing _ -> 1
-            TrivialError _ (Just x) _ -> errorItemLength pxy x
+            TrivialError _ (Just x) _ -> errorItemLength @s x
             FancyError _ xs ->
               E.foldl' (\a b -> max a (errorFancyLength b)) 1 xs
 
@@ -530,10 +530,8 @@ parseErrorTextShows (TrivialError _ us ps) =
     else
       messageItemsPretty
         "unexpected "
-        (showErrorItem pxy `E.map` maybe E.empty E.singleton us)
-        . messageItemsPretty "expecting " (showErrorItem pxy `E.map` ps)
-  where
-    pxy = Proxy :: Proxy s
+        (showErrorItem @s `E.map` maybe E.empty E.singleton us)
+        . messageItemsPretty "expecting " (showErrorItem @s `E.map` ps)
 parseErrorTextShows (FancyError _ xs) =
   if E.null xs
     then showString "unknown fancy parse error\n"
@@ -546,16 +544,16 @@ parseErrorTextShows (FancyError _ xs) =
 -- | Pretty-print an 'ErrorItem'.
 --
 -- @since 9.4.0
-showErrorItem :: VisualStream s => Proxy s -> ErrorItem (Token s) -> String
-showErrorItem pxy = \case
-  Tokens ts -> showTokens pxy ts
+showErrorItem :: forall s. VisualStream s => ErrorItem (Token s) -> String
+showErrorItem = \case
+  Tokens ts -> showTokens @s ts
   Label label -> NE.toList label
   EndOfInput -> "end of input"
 
 -- | Get length of the “pointer” to display under a given 'ErrorItem'.
-errorItemLength :: VisualStream s => Proxy s -> ErrorItem (Token s) -> Int
-errorItemLength pxy = \case
-  Tokens ts -> tokensLength pxy ts
+errorItemLength :: forall s. VisualStream s => ErrorItem (Token s) -> Int
+errorItemLength = \case
+  Tokens ts -> tokensLength @s ts
   _ -> 1
 
 -- | Pretty-print an 'ErrorFancy'.

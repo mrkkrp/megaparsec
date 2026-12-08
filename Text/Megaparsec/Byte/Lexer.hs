@@ -1,5 +1,6 @@
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -41,7 +42,6 @@ where
 
 import Control.Applicative
 import Data.Functor (void)
-import Data.Proxy
 import Data.Scientific (Scientific)
 import qualified Data.Scientific as Sci
 import Data.Word (Word8)
@@ -95,7 +95,7 @@ skipBlockComment start end = p >> void (skipManyTill q n)
   where
     p = B.string start
     n = B.string end
-    q = case chunkToTokens (Proxy :: Proxy s) end of
+    q = case chunkToTokens @s end of
       e0 : _ -> void (takeWhile1P Nothing (/= e0)) <|> void anySingle
       [] -> void anySingle
 {-# INLINE skipBlockComment #-}
@@ -114,14 +114,13 @@ skipBlockCommentNested ::
   m ()
 skipBlockCommentNested start end = p >> void (skipManyTill e n)
   where
-    e = case (chunkToTokens pxy start, chunkToTokens pxy end) of
+    e = case (chunkToTokens @s start, chunkToTokens @s end) of
       (s0 : _, e0 : _) ->
         void (takeWhile1P Nothing (\t -> t /= s0 && t /= e0))
           <|> nested
           <|> void anySingle
       _ -> nested <|> void anySingle
     nested = skipBlockCommentNested start end
-    pxy = Proxy :: Proxy s
     p = B.string start
     n = B.string end
 {-# INLINEABLE skipBlockCommentNested #-}
@@ -152,7 +151,7 @@ decimal_ = mkNum <$> takeWhile1P (Just "digit") isDigit
     mkNum =
       fromInteger
         . digitsToInteger 10 19 digitValue
-        . chunkToTokens (Proxy :: Proxy s)
+        . chunkToTokens @s
 {-# INLINE decimal_ #-}
 
 -- | Parse an integer in the binary representation. The binary number is
@@ -177,7 +176,7 @@ binary =
     mkNum =
       fromInteger
         . digitsToInteger 2 64 digitValue
-        . chunkToTokens (Proxy :: Proxy s)
+        . chunkToTokens @s
     isBinDigit w = w == 48 || w == 49
 {-# INLINE binary #-}
 
@@ -204,7 +203,7 @@ octal =
     mkNum =
       fromInteger
         . digitsToInteger 8 21 digitValue
-        . chunkToTokens (Proxy :: Proxy s)
+        . chunkToTokens @s
     isOctDigit w = w - 48 < 8
 {-# INLINE octal #-}
 
@@ -231,7 +230,7 @@ hexadecimal =
     mkNum =
       fromInteger
         . digitsToInteger 16 16 hexDigitValue
-        . chunkToTokens (Proxy :: Proxy s)
+        . chunkToTokens @s
     isHexDigit w =
       (w >= 48 && w <= 57)
         || (w >= 97 && w <= 102)
@@ -254,7 +253,7 @@ scientific ::
   m Scientific
 scientific = do
   c' <- decimal_
-  SP c e' <- option (SP c' 0) (try $ dotDecimal_ (Proxy :: Proxy s) c')
+  SP c e' <- option (SP c' 0) (try $ dotDecimal_ c')
   e <- option e' (try $ exponent_ e')
   return (Sci.scientific c e)
 {-# INLINE scientific #-}
@@ -272,7 +271,7 @@ float :: (MonadParsec e s m, Token s ~ Word8, RealFloat a) => m a
 float = do
   c' <- decimal_
   ( do
-      SP c e' <- dotDecimal_ (Proxy :: Proxy s) c'
+      SP c e' <- dotDecimal_ c'
       e <- option e' (try $ exponent_ e')
       return (decimalToRealFloat c e)
     )
@@ -280,15 +279,15 @@ float = do
 {-# INLINE float #-}
 
 dotDecimal_ ::
+  forall e s m.
   (MonadParsec e s m, Token s ~ Word8) =>
-  Proxy s ->
   Integer ->
   m SP
-dotDecimal_ pxy c' = do
+dotDecimal_ c' = do
   void (B.char 46)
   let mkNum ts =
-        let n = chunkLength pxy ts
-            f = digitsToInteger 10 19 digitValue (chunkToTokens pxy ts)
+        let n = chunkLength @s ts
+            f = digitsToInteger 10 19 digitValue (chunkToTokens @s ts)
          in SP (c' * 10 ^ n + f) (negate n)
   mkNum <$> takeWhile1P (Just "digit") isDigit
 {-# INLINE dotDecimal_ #-}

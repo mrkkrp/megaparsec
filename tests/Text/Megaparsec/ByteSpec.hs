@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Text.Megaparsec.ByteSpec (spec) where
 
@@ -24,7 +25,7 @@ type Parser = Parsec Void ByteString
 spec :: Spec
 spec = do
   describe "newline" $
-    checkStrLit "newline" "\n" (tokenToChunk bproxy <$> newline)
+    checkStrLit "newline" "\n" (tokenToChunk @B.ByteString <$> newline)
 
   describe "crlf" $
     checkStrLit "crlf newline" "\r\n" crlf
@@ -72,7 +73,7 @@ spec = do
           (ueof <> elabel "end of line")
 
   describe "tab" $
-    checkStrLit "tab" "\t" (tokenToChunk bproxy <$> tab)
+    checkStrLit "tab" "\t" (tokenToChunk @B.ByteString <$> tab)
 
   describe "space" $ do
     it "consumes space up to first non-space character" $

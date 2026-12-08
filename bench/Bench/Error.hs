@@ -1,5 +1,6 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 
 module Bench.Error (benchmarks) where
@@ -8,7 +9,6 @@ import Control.DeepSeq
 import Data.Char (ord)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
-import Data.Proxy
 import qualified Data.Set as E
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -44,7 +44,7 @@ benchmarks =
       bench "parseErrorTextPretty" (nf (fmap parseErrorTextPretty) errors),
       bench
         "showErrorItem"
-        (nf (fmap (showErrorItem (Proxy :: Proxy String))) items),
+        (nf (fmap (showErrorItem @String)) items),
       bench
         "attachSourcePos"
         (nf (fst . attachSourcePos id offsets . initialPosState "") text),

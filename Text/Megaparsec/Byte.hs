@@ -1,5 +1,6 @@
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -53,7 +54,6 @@ where
 import Control.Applicative
 import Data.Char hiding (isSpace, toLower, toUpper)
 import Data.Functor (void)
-import Data.Proxy
 import qualified Data.Set as E
 import Data.Word (Word8)
 
@@ -71,14 +71,14 @@ newline = char 10
 -- | Parse a carriage return character followed by a newline character.
 -- Return the sequence of characters parsed.
 crlf :: forall e s m. (MonadParsec e s m, Token s ~ Word8) => m (Tokens s)
-crlf = string (tokensToChunk (Proxy :: Proxy s) [13, 10])
+crlf = string (tokensToChunk @s [13, 10])
 {-# INLINE crlf #-}
 
 -- | Parse a CRLF (see 'crlf') or LF (see 'newline') end of line. Return the
 -- sequence of characters parsed.
 eol :: forall e s m. (MonadParsec e s m, Token s ~ Word8) => m (Tokens s)
 eol =
-  (tokenToChunk (Proxy :: Proxy s) <$> newline)
+  (tokenToChunk @s <$> newline)
     <|> crlf
     <?> "end of line"
 {-# INLINE eol #-}

@@ -1,6 +1,7 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -23,8 +24,6 @@ module Text.Megaparsec.Common
   )
 where
 
-import Data.Proxy
-
 import Text.Megaparsec
 
 -- | A synonym for 'chunk'.
@@ -42,9 +41,8 @@ stringBy ::
   m (Tokens s)
 stringBy f tts = tokens (const matches) tts
   where
-    pxy = Proxy :: Proxy s
-    expected = f <$> chunkToTokens pxy tts
-    matches x = foldr g null (chunkToTokens pxy x) expected
+    expected = f <$> chunkToTokens @s tts
+    matches x = foldr g null (chunkToTokens @s x) expected
     g t k (e : es) = f t == e && k es
     g _ _ [] = False
 {-# INLINE stringBy #-}

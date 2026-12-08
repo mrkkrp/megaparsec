@@ -7,6 +7,7 @@
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TupleSections #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
@@ -58,7 +59,6 @@ import Control.Monad.Trans
 import Control.Monad.Writer.Class
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
-import Data.Proxy
 import Data.Semigroup
 import Data.Set (Set)
 import qualified Data.Set as E
@@ -561,12 +561,11 @@ pTokens ::
   Tokens s ->
   ParsecT e s m (Tokens s)
 pTokens f tts = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
-  let pxy = Proxy :: Proxy s
-      unexpected pos' u =
+  let unexpected pos' u =
         let us = pure u
-            ps = (E.singleton . Tokens . NE.fromList . chunkToTokens pxy) tts
+            ps = (E.singleton . Tokens . NE.fromList . chunkToTokens @s) tts
          in TrivialError pos' us ps
-      len = chunkLength pxy tts
+      len = chunkLength @s tts
    in case takeN_ len input of
         Nothing ->
           eerr (unexpected o EndOfInput) s
@@ -574,11 +573,11 @@ pTokens f tts = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
           if f tts tts'
             then
               let st = State input' (o + len) pst de
-               in if chunkEmpty pxy tts
+               in if chunkEmpty @s tts
                     then eok tts' st mempty
                     else cok tts' st mempty
             else
-              let ps = (Tokens . NE.fromList . chunkToTokens pxy) tts'
+              let ps = (Tokens . NE.fromList . chunkToTokens @s) tts'
                in eerr (unexpected o ps) (State input o pst de)
 {-# INLINE pTokens #-}
 
@@ -589,14 +588,13 @@ pTakeWhileP ::
   (Token s -> Bool) ->
   ParsecT e s m (Tokens s)
 pTakeWhileP ml f = ParsecT $ \(State input o pst de) cok _ eok _ ->
-  let pxy = Proxy :: Proxy s
-      (ts, input') = takeWhile_ f input
-      len = chunkLength pxy ts
+  let (ts, input') = takeWhile_ f input
+      len = chunkLength @s ts
       hs =
         case ml >>= NE.nonEmpty of
           Nothing -> mempty
           Just l -> (Hints . E.singleton . Label) l
-   in if chunkEmpty pxy ts
+   in if chunkEmpty @s ts
         then eok ts (State input' (o + len) pst de) hs
         else cok ts (State input' (o + len) pst de) hs
 {-# INLINE pTakeWhileP #-}
@@ -608,15 +606,14 @@ pTakeWhile1P ::
   (Token s -> Bool) ->
   ParsecT e s m (Tokens s)
 pTakeWhile1P ml f = ParsecT $ \(State input o pst de) cok _ _ eerr ->
-  let pxy = Proxy :: Proxy s
-      (ts, input') = takeWhile_ f input
-      len = chunkLength pxy ts
+  let (ts, input') = takeWhile_ f input
+      len = chunkLength @s ts
       el = Label <$> (ml >>= NE.nonEmpty)
       hs =
         case el of
           Nothing -> mempty
           Just l -> (Hints . E.singleton) l
-   in if chunkEmpty pxy ts
+   in if chunkEmpty @s ts
         then
           let us = pure $
                 case take1_ input of
@@ -637,14 +634,13 @@ pTakeP ::
   ParsecT e s m (Tokens s)
 pTakeP ml n' = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
   let n = max 0 n'
-      pxy = Proxy :: Proxy s
       el = Label <$> (ml >>= NE.nonEmpty)
       ps = maybe E.empty E.singleton el
    in case takeN_ n input of
         Nothing ->
           eerr (TrivialError o (pure EndOfInput) ps) s
         Just (ts, input') ->
-          let len = chunkLength pxy ts
+          let len = chunkLength @s ts
               st = State input' (o + len) pst de
            in if len /= n
                 then
@@ -655,7 +651,7 @@ pTakeP ml n' = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
                   -- NOTE When nothing has been taken we must report that no
                   -- input has been consumed, otherwise e.g. ('<|>') would
                   -- not try its second branch after this parser.
-                  if chunkEmpty pxy ts
+                  if chunkEmpty @s ts
                     then eok ts st mempty
                     else cok ts st mempty
 {-# INLINE pTakeP #-}

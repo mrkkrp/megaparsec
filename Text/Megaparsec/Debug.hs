@@ -1,7 +1,9 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE Unsafe #-}
 
 -- |
@@ -33,7 +35,6 @@ import qualified Control.Monad.Trans.Writer.Strict as S
 import Data.Bifunctor (Bifunctor (first))
 import qualified Data.List as List
 import qualified Data.List.NonEmpty as NE
-import Data.Proxy
 import qualified Data.Set as E
 import Debug.Trace
 
@@ -262,44 +263,43 @@ dbgLog ::
 dbgLog lbl item = prefix msg
   where
     prefix = unlines . fmap ((lbl ++ "> ") ++) . lines
-    pxy = Proxy :: Proxy s
     showHints hs =
-      "[" ++ List.intercalate "," (showErrorItem pxy <$> E.toAscList hs) ++ "]"
+      "[" ++ List.intercalate "," (showErrorItem @s <$> E.toAscList hs) ++ "]"
     msg = case item of
       DbgIn ts ->
-        "IN: " ++ showStream pxy ts
+        "IN: " ++ showStream @s ts
       DbgCOK ts a (Hints hs) ->
         "MATCH (COK): "
-          ++ showStream pxy ts
+          ++ showStream @s ts
           ++ "\nVALUE: "
           ++ show a
           ++ "\nHINTS: "
           ++ showHints hs
       DbgCERR ts e ->
         "MATCH (CERR): "
-          ++ showStream pxy ts
+          ++ showStream @s ts
           ++ "\nERROR:\n"
           ++ parseErrorPretty e
       DbgEOK ts a (Hints hs) ->
         "MATCH (EOK): "
-          ++ showStream pxy ts
+          ++ showStream @s ts
           ++ "\nVALUE: "
           ++ show a
           ++ "\nHINTS: "
           ++ showHints hs
       DbgEERR ts e ->
         "MATCH (EERR): "
-          ++ showStream pxy ts
+          ++ showStream @s ts
           ++ "\nERROR:\n"
           ++ parseErrorPretty e
 
 -- | Pretty-print a list of tokens.
-showStream :: VisualStream s => Proxy s -> [Token s] -> String
-showStream pxy ts =
+showStream :: forall s. VisualStream s => [Token s] -> String
+showStream ts =
   case NE.nonEmpty ts of
     Nothing -> "<EMPTY>"
     Just ne ->
-      let (h, r) = splitAt 40 (showTokens pxy ne)
+      let (h, r) = splitAt 40 (showTokens @s ne)
        in if null r then h else h ++ " <…>"
 
 -- | Calculate the number of consumed tokens given the 'State' of the parser
@@ -318,7 +318,7 @@ streamTake :: forall s. Stream s => Int -> s -> [Token s]
 streamTake n s =
   case fst <$> takeN_ n s of
     Nothing -> []
-    Just chk -> chunkToTokens (Proxy :: Proxy s) chk
+    Just chk -> chunkToTokens @s chk
 
 -- | Just like 'dbg', but doesn't require the return value of the parser to
 -- be 'Show'-able.

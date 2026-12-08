@@ -196,18 +196,18 @@ derived            1120424        848197  unexpected
 derived            1120424        848197  withParsecT
 derived           10641240       5271277  withParsecT failure
 error               275552       2746238  attachSourcePos
-error              5833744       7853998  errorBundlePretty ByteString
-error              7721664      13142189  errorBundlePretty String
-error              5364040       9607425  errorBundlePretty Text
+error              5833744       7847598  errorBundlePretty ByteString
+error              7721664      13132789  errorBundlePretty String
+error              5364040       9598025  errorBundlePretty Text
 error              5972392       9575062  errorBundlePretty fancy
-error              5956704       7944260  errorBundlePretty lazy ByteString
-error              5268552       9544546  errorBundlePretty lazy Text
-error              5424872       9236841  errorBundlePrettyForGhcPreProcessors
+error              5956704       7937861  errorBundlePretty lazy ByteString
+error              5268552       9535146  errorBundlePretty lazy Text
+error              5424872       9228518  errorBundlePrettyForGhcPreProcessors
 error              2818928       4598284  errorBundlePrettyWith
 error               272032       1088037  mapParseError
 error              2928032       9329437  mergeError
-error              9292040      11577663  parseErrorPretty
-error              8412840      10697784  parseErrorTextPretty
+error              9292040      11556663  parseErrorPretty
+error              8412840      10676785  parseErrorTextPretty
 error               116032        755566  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
@@ -300,7 +300,7 @@ program           18680368      23032491  expressions
 program            5388160      10771543  indentation
 program            5771864      11371605  indentation failure
 program            6176680       6350943  log
-program            4554664       6587706  recovery
+program            4554664       6582606  recovery
 run                3600032       3250413  parse
 run                5200032       7168533  parse failure
 run                5520032       5070380  parseMaybe

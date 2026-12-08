@@ -7,7 +7,6 @@ module Bench.Stream (benchmarks) where
 
 import Control.DeepSeq
 import Data.Char (ord)
-import Data.Proxy
 import qualified Data.Sequence as S
 import qualified Data.Text as T
 import Data.Void
@@ -57,7 +56,7 @@ primitives name make token' eol decimal =
       (make (repeated n "abcdefgh")),
     accepting
       (name <> " tokens")
-      (skipMany (chunk (tokensToChunk (Proxy @s) (token' <$> "abcdefgh"))))
+      (skipMany (chunk (tokensToChunk @s (token' <$> "abcdefgh"))))
       (make (repeated n "abcdefgh")),
     accepting
       (name <> " takeWhileP")
