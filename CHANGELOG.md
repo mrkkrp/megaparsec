@@ -111,6 +111,12 @@
   fewer instructions. [PR
   643](https://github.com/mrkkrp/megaparsec/pull/643).
 
+* Added `reachOffsetEnd` to `TraversableStream`, which returns where the
+  input before an offset ends, and `getEndPos`, which uses it. For streams
+  of tokens from a lexer this is the end of the last token, so
+  `getSourcePos` and `getEndPos` around a parser give its span. [PR
+  644](https://github.com/mrkkrp/megaparsec/pull/644).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

@@ -1674,6 +1674,15 @@ spec = do
               spos = pstateSourcePos pst'
           runParser' p st `shouldBe` (st{statePosState = pst'}, Right spos)
 
+    describe "getEndPos" $
+      it "returns the same position as getSourcePos for characters" $
+        property $ \st -> do
+          let p :: Parser (SourcePos, SourcePos)
+              p = (,) <$> getEndPos <*> getSourcePos
+          case runParser' p st of
+            (_, Right (end, start)) -> end `shouldBe` start
+            (_, Left _) -> expectationFailure "the parser fails"
+
     describe "setOffset and getOffset" $
       it "sets number of processed tokens and gets it back" $
         property $ \o -> do

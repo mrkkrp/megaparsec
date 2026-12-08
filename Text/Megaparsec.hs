@@ -101,6 +101,7 @@ module Text.Megaparsec
     getInput,
     setInput,
     getSourcePos,
+    getEndPos,
     getOffset,
     setOffset,
     setParserState,
@@ -629,6 +630,20 @@ getSourcePos = do
   setParserState st{statePosState = pst}
   return (pstateSourcePos pst)
 {-# INLINE getSourcePos #-}
+
+-- | Return the position where the last consumed token ends. For streams of
+-- characters it is the same as 'getSourcePos', but for streams of tokens
+-- from a lexer it does not include the white space after the last token,
+-- so 'getSourcePos' and 'getEndPos' around a parser give its span.
+--
+-- @since 10.0.0
+getEndPos :: (TraversableStream s, MonadParsec e s m) => m SourcePos
+getEndPos = do
+  st <- getParserState
+  let (pos, pst) = reachOffsetEnd (stateOffset st) (statePosState st)
+  setParserState st{statePosState = pst}
+  return pos
+{-# INLINE getEndPos #-}
 
 -- | Get the number of tokens processed so far.
 --

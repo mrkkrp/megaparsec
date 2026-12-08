@@ -371,6 +371,26 @@ class Stream s => TraversableStream s where
   reachOffsetNoLine o pst =
     snd (reachOffset o pst)
 
+  -- | Like 'reachOffsetNoLine', but also return the position where the
+  -- input before the offset ends.
+  --
+  -- The default implementation returns the position at the offset, which
+  -- is right for streams of characters. A stream of tokens that leaves out
+  -- the white space between them should return the end of the token
+  -- before the offset instead.
+  --
+  -- @since 10.0.0
+  reachOffsetEnd ::
+    -- | Offset to reach
+    Int ->
+    -- | Initial 'PosState' to use
+    PosState s ->
+    -- | End of the input before the offset and updated state
+    (SourcePos, PosState s)
+  reachOffsetEnd o pst = (pstateSourcePos pst', pst')
+    where
+      pst' = reachOffsetNoLine o pst
+
 instance TraversableStream String where
   -- NOTE Do not eta-reduce these (breaks inlining)
   reachOffset o pst =
