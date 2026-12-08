@@ -3,7 +3,7 @@ module Text.Megaparsec.UnicodeSpec (spec) where
 import Control.Monad (forM_)
 import Test.Hspec
 
-import qualified Text.Megaparsec.Unicode as Unicode
+import Text.Megaparsec.Unicode qualified as Unicode
 
 spec :: Spec
 spec = do

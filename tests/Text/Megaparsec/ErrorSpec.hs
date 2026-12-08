@@ -4,12 +4,12 @@
 module Text.Megaparsec.ErrorSpec (spec) where
 
 import Control.Exception (Exception (..), evaluate)
-import qualified Data.ByteString as B
+import Data.ByteString qualified as B
 import Data.Functor.Identity
 import Data.List (isInfixOf, isSuffixOf, sort)
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.Set as E
-import qualified Data.Text.Lazy as TL
+import Data.Set qualified as E
+import Data.Text.Lazy qualified as TL
 import Data.Void
 import Test.Hspec
 import Test.QuickCheck

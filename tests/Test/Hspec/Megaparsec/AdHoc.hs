@@ -48,22 +48,22 @@ where
 
 import Control.Exception (bracket)
 import Control.Monad (unless)
-import qualified Control.Monad.RWS.Lazy as L
-import qualified Control.Monad.RWS.Strict as S
+import Control.Monad.RWS.Lazy qualified as L
+import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.Reader
-import qualified Control.Monad.State.Lazy as L
-import qualified Control.Monad.State.Strict as S
+import Control.Monad.State.Lazy qualified as L
+import Control.Monad.State.Strict qualified as S
 import Control.Monad.Trans.Identity
-import qualified Control.Monad.Writer.Lazy as L
-import qualified Control.Monad.Writer.Strict as S
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BL
+import Control.Monad.Writer.Lazy qualified as L
+import Control.Monad.Writer.Strict qualified as S
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BL
 import Data.Char (chr, ord)
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.List.NonEmpty as NE
-import qualified Data.Set as E
-import qualified Data.Text as T
-import qualified Data.Text.Lazy as TL
+import Data.List.NonEmpty qualified as NE
+import Data.Set qualified as E
+import Data.Text qualified as T
+import Data.Text.Lazy qualified as TL
 import Data.Void
 import Data.Word (Word8)
 import GHC.IO.Handle (hDuplicate, hDuplicateTo)

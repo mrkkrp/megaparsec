@@ -1,6 +1,6 @@
 module Bench.Position (benchmarks) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Lynceus
 
 import Bench.Utils

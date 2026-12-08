@@ -4,17 +4,17 @@ module Bench.Stream (benchmarks) where
 
 import Control.DeepSeq
 import Data.Char (ord)
-import qualified Data.Sequence as S
-import qualified Data.Text as T
+import Data.Sequence qualified as S
+import Data.Text qualified as T
 import Data.Void
 import Lynceus
 
 import Bench.Utils
 import Text.Megaparsec
-import qualified Text.Megaparsec.Byte as B
-import qualified Text.Megaparsec.Byte.Lexer as BL
-import qualified Text.Megaparsec.Char as C
-import qualified Text.Megaparsec.Char.Lexer as CL
+import Text.Megaparsec.Byte qualified as B
+import Text.Megaparsec.Byte.Lexer qualified as BL
+import Text.Megaparsec.Char qualified as C
+import Text.Megaparsec.Char.Lexer qualified as CL
 
 -- | The instances of 'Stream', each measured on primitives that call every
 -- method of the class.

@@ -24,14 +24,14 @@ where
 
 import Control.Monad
 import Control.Monad.Identity
-import qualified Control.Monad.RWS.Lazy as L
-import qualified Control.Monad.RWS.Strict as S
+import Control.Monad.RWS.Lazy qualified as L
+import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.Trans
-import qualified Control.Monad.Trans.Reader as L
-import qualified Control.Monad.Trans.State.Lazy as L
-import qualified Control.Monad.Trans.State.Strict as S
-import qualified Control.Monad.Trans.Writer.Lazy as L
-import qualified Control.Monad.Trans.Writer.Strict as S
+import Control.Monad.Trans.Reader qualified as L
+import Control.Monad.Trans.State.Lazy qualified as L
+import Control.Monad.Trans.State.Strict qualified as S
+import Control.Monad.Trans.Writer.Lazy qualified as L
+import Control.Monad.Trans.Writer.Strict qualified as S
 import Data.Set (Set)
 
 import Text.Megaparsec.Error

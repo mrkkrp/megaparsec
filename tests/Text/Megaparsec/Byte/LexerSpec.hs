@@ -4,7 +4,7 @@ module Text.Megaparsec.Byte.LexerSpec (spec) where
 
 import Control.Applicative
 import Data.ByteString (ByteString)
-import qualified Data.ByteString as B
+import Data.ByteString qualified as B
 import Data.String (fromString)
 import Data.Void
 import Test.Hspec
@@ -20,7 +20,7 @@ import Test.Hspec.Megaparsec.AdHoc
 import Test.Hspec.Megaparsec.Lexer
 import Test.Hspec.Megaparsec.Numbers
 import Text.Megaparsec
-import qualified Text.Megaparsec.Byte as B
+import Text.Megaparsec.Byte qualified as B
 import Text.Megaparsec.Byte.Lexer
 import Text.Megaparsec.Error.Builder
 import Text.Megaparsec.State (initialState)

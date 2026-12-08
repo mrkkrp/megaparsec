@@ -4,9 +4,9 @@ module Bench.Derived (benchmarks) where
 
 import Control.DeepSeq
 import Data.Char (isLetter)
-import qualified Data.Set as E
+import Data.Set qualified as E
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Lynceus
 
 import Bench.Utils

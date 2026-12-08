@@ -7,7 +7,7 @@
 
 module Text.MegaparsecSpec (spec) where
 
-import qualified Control.Applicative as A
+import Control.Applicative qualified as A
 import Control.Monad (ap, forM_, guard, unless, void, when)
 import Control.Monad.Accum (accum, add, look)
 import Control.Monad.Cont (Cont, callCC, runCont)
@@ -16,31 +16,31 @@ import Control.Monad.Fix (MonadFix, mfix)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Identity (runIdentity)
 import Control.Monad.RWS.Class (MonadRWS)
-import qualified Control.Monad.RWS.Lazy as L
-import qualified Control.Monad.RWS.Strict as S
+import Control.Monad.RWS.Lazy qualified as L
+import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.Reader (Reader, ask, asks, local, runReader, runReaderT)
 import Control.Monad.State.Class (MonadState, get, modify, put)
-import qualified Control.Monad.State.Lazy as L
-import qualified Control.Monad.State.Strict as S
+import Control.Monad.State.Lazy qualified as L
+import Control.Monad.State.Strict qualified as S
 import Control.Monad.Trans.Accum (Accum, evalAccum)
 import Control.Monad.Trans.Class (lift)
 import Control.Monad.Trans.Except (Except, runExcept)
 import Control.Monad.Writer.Class (MonadWriter, censor, listen, pass, tell)
-import qualified Control.Monad.Writer.Lazy as L
-import qualified Control.Monad.Writer.Strict as S
+import Control.Monad.Writer.Lazy qualified as L
+import Control.Monad.Writer.Strict qualified as S
 import Data.Bifunctor (first)
 import Data.Char (isLetter, toUpper)
 import Data.Foldable (asum)
 import Data.List (isPrefixOf)
-import qualified Data.List as DL
-import qualified Data.List.NonEmpty as NE
+import Data.List qualified as DL
+import Data.List.NonEmpty qualified as NE
 import Data.Maybe (fromMaybe)
 import Data.Semigroup
-import qualified Data.Sequence as Seq
-import qualified Data.Set as E
+import Data.Sequence qualified as Seq
+import Data.Set qualified as E
 import Data.String
-import qualified Data.Text as T
-import qualified Data.Text.Lazy as TL
+import Data.Text qualified as T
+import Data.Text.Lazy qualified as TL
 import Data.Void
 import System.IO (stdout)
 import Test.Hspec
@@ -51,7 +51,7 @@ import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Char
 import Text.Megaparsec.Error.Builder
-import qualified Text.Megaparsec.Internal as Internal
+import Text.Megaparsec.Internal qualified as Internal
 import Text.Megaparsec.State (initialState)
 
 spec :: Spec

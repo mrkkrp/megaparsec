@@ -2,9 +2,9 @@
 
 module Text.Megaparsec.Byte.BinarySpec (spec) where
 
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Builder as BB
-import qualified Data.ByteString.Lazy as BL
+import Data.ByteString qualified as B
+import Data.ByteString.Builder qualified as BB
+import Data.ByteString.Lazy qualified as BL
 import Data.Void
 import Test.Hspec
 import Test.QuickCheck

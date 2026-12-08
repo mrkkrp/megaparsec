@@ -3,7 +3,7 @@
 module Bench.Char (benchmarks) where
 
 import Data.Char (GeneralCategory (..))
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Lynceus
 
 import Bench.Utils

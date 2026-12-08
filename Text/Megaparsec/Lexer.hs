@@ -25,8 +25,8 @@ module Text.Megaparsec.Lexer
   )
 where
 
-import qualified Data.List
-import qualified Data.Scientific as Sci
+import Data.List qualified
+import Data.Scientific qualified as Sci
 
 import Text.Megaparsec
 import Text.Megaparsec.Common

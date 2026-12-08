@@ -41,7 +41,7 @@ import Control.Monad
 import Control.Monad.Accum
 import Control.Monad.Cont.Class
 import Control.Monad.Error.Class
-import qualified Control.Monad.Fail as Fail
+import Control.Monad.Fail qualified as Fail
 import Control.Monad.Fix
 import Control.Monad.IO.Class
 import Control.Monad.Reader.Class
@@ -50,10 +50,10 @@ import Control.Monad.Trans
 import Control.Monad.Writer.Class
 import Data.Kind (Type)
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.Semigroup
 import Data.Set (Set)
-import qualified Data.Set as E
+import Data.Set qualified as E
 import GHC.Magic (oneShot)
 
 import Text.Megaparsec.Class

@@ -2,7 +2,7 @@
 
 module Bench.Byte (benchmarks) where
 
-import qualified Data.ByteString.Char8 as B8
+import Data.ByteString.Char8 qualified as B8
 import Lynceus
 
 import Bench.Utils

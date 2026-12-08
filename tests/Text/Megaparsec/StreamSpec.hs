@@ -9,19 +9,19 @@ module Text.Megaparsec.StreamSpec (spec) where
 
 import Control.Monad
 import Data.Bifunctor (bimap)
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BL
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BL
 import Data.Char (chr, isControl, isSpace)
 import Data.Coerce (coerce)
 import Data.Foldable (toList)
-import qualified Data.List
+import Data.List qualified
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.Sequence (Seq)
-import qualified Data.Sequence as Seq
+import Data.Sequence qualified as Seq
 import Data.String (IsString, fromString)
-import qualified Data.Text as T
-import qualified Data.Text.Lazy as TL
+import Data.Text qualified as T
+import Data.Text.Lazy qualified as TL
 import Data.Void
 import Data.Word (Word8)
 import Test.Hspec
@@ -31,7 +31,7 @@ import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Error.Builder
 import Text.Megaparsec.State (initialPosState)
-import qualified Text.Megaparsec.Unicode as Unicode
+import Text.Megaparsec.Unicode qualified as Unicode
 
 spec :: Spec
 spec = do

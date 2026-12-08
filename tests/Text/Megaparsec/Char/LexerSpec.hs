@@ -15,7 +15,7 @@ import Test.Hspec.Megaparsec.AdHoc
 import Test.Hspec.Megaparsec.Lexer
 import Test.Hspec.Megaparsec.Numbers
 import Text.Megaparsec
-import qualified Text.Megaparsec.Char as C
+import Text.Megaparsec.Char qualified as C
 import Text.Megaparsec.Char.Lexer
 import Text.Megaparsec.Error.Builder
 

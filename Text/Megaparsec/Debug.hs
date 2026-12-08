@@ -20,17 +20,17 @@ module Text.Megaparsec.Debug
 where
 
 import Control.Monad.Identity (IdentityT, mapIdentityT)
-import qualified Control.Monad.Trans.RWS.Lazy as L
-import qualified Control.Monad.Trans.RWS.Strict as S
-import qualified Control.Monad.Trans.Reader as L
-import qualified Control.Monad.Trans.State.Lazy as L
-import qualified Control.Monad.Trans.State.Strict as S
-import qualified Control.Monad.Trans.Writer.Lazy as L
-import qualified Control.Monad.Trans.Writer.Strict as S
+import Control.Monad.Trans.RWS.Lazy qualified as L
+import Control.Monad.Trans.RWS.Strict qualified as S
+import Control.Monad.Trans.Reader qualified as L
+import Control.Monad.Trans.State.Lazy qualified as L
+import Control.Monad.Trans.State.Strict qualified as S
+import Control.Monad.Trans.Writer.Lazy qualified as L
+import Control.Monad.Trans.Writer.Strict qualified as S
 import Data.Bifunctor (Bifunctor (first))
-import qualified Data.List as List
-import qualified Data.List.NonEmpty as NE
-import qualified Data.Set as E
+import Data.List qualified as List
+import Data.List.NonEmpty qualified as NE
+import Data.Set qualified as E
 import Debug.Trace
 
 import Text.Megaparsec.Class (MonadParsec)

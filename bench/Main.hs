@@ -2,22 +2,22 @@ module Main (main) where
 
 import Lynceus
 
-import qualified Bench.Byte as Byte
-import qualified Bench.Byte.Binary as Byte.Binary
-import qualified Bench.Byte.Lexer as Byte.Lexer
-import qualified Bench.Char as Char
-import qualified Bench.Char.Lexer as Char.Lexer
-import qualified Bench.Combinator as Combinator
-import qualified Bench.Derived as Derived
-import qualified Bench.Error as Error
-import qualified Bench.Monad as Monad
-import qualified Bench.Position as Position
-import qualified Bench.Primitive as Primitive
-import qualified Bench.Program as Program
-import qualified Bench.Run as Run
-import qualified Bench.Stream as Stream
-import qualified Bench.Transformer as Transformer
-import qualified Bench.Unicode as Unicode
+import Bench.Byte qualified as Byte
+import Bench.Byte.Binary qualified as Byte.Binary
+import Bench.Byte.Lexer qualified as Byte.Lexer
+import Bench.Char qualified as Char
+import Bench.Char.Lexer qualified as Char.Lexer
+import Bench.Combinator qualified as Combinator
+import Bench.Derived qualified as Derived
+import Bench.Error qualified as Error
+import Bench.Monad qualified as Monad
+import Bench.Position qualified as Position
+import Bench.Primitive qualified as Primitive
+import Bench.Program qualified as Program
+import Bench.Run qualified as Run
+import Bench.Stream qualified as Stream
+import Bench.Transformer qualified as Transformer
+import Bench.Unicode qualified as Unicode
 
 main :: IO ()
 main =

@@ -5,13 +5,13 @@ module Bench.Char.Lexer (benchmarks) where
 import Data.Char (isLetter)
 import Data.Scientific (Scientific)
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Lynceus
 
 import Bench.Utils
 import Text.Megaparsec
 import Text.Megaparsec.Char
-import qualified Text.Megaparsec.Char.Lexer as L
+import Text.Megaparsec.Char.Lexer qualified as L
 
 -- | The parsers of "Text.Megaparsec.Char.Lexer", each measured in a loop
 -- over lexemes that it accepts.

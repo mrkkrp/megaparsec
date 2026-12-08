@@ -25,7 +25,7 @@ import Data.Char
     toUpper,
   )
 import Data.Scientific (Scientific, fromFloatDigits)
-import qualified Data.Scientific as Sci
+import Data.Scientific qualified as Sci
 import Data.String (IsString (..))
 import Data.Void
 import Numeric (showFFloatAlt, showHex, showInt, showIntAtBase, showOct)
