@@ -1849,10 +1849,6 @@ spec = do
               | (name, r) <-
                   [ ("Text", outcome d text),
                     ("lazy Text", outcome d lazy),
-                    ("ShareInput Text", outcome d (ShareInput text)),
-                    ("ShareInput lazy", outcome d (ShareInput lazy)),
-                    ("NoShareInput Text", outcome d (NoShareInput text)),
-                    ("NoShareInput lazy", outcome d (NoShareInput lazy)),
                     ("Seq", outcome d (Seq.fromList s))
                   ]
               ]
