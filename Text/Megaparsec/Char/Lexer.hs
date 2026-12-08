@@ -65,15 +65,15 @@ where
 
 import Control.Applicative
 import Control.Monad (void)
-import qualified Data.Char as Char
+import Data.Char qualified as Char
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
 import Data.Scientific (Scientific)
-import qualified Data.Scientific as Sci
-import qualified Data.Set as E
+import Data.Scientific qualified as Sci
+import Data.Set qualified as E
 
 import Text.Megaparsec
-import qualified Text.Megaparsec.Char as C
+import Text.Megaparsec.Char qualified as C
 import Text.Megaparsec.Lexer
 
 ----------------------------------------------------------------------------

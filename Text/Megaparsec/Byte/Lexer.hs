@@ -40,11 +40,11 @@ where
 import Control.Applicative
 import Data.Functor (void)
 import Data.Scientific (Scientific)
-import qualified Data.Scientific as Sci
+import Data.Scientific qualified as Sci
 import Data.Word (Word8)
 
 import Text.Megaparsec
-import qualified Text.Megaparsec.Byte as B
+import Text.Megaparsec.Byte qualified as B
 import Text.Megaparsec.Lexer
 
 ----------------------------------------------------------------------------

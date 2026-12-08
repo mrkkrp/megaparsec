@@ -5,22 +5,22 @@ module Bench.Program (benchmarks) where
 
 import Control.DeepSeq
 import Control.Monad.Combinators.Expr
-import qualified Data.ByteString as B
+import Data.ByteString qualified as B
 import Data.Char (chr, digitToInt, isAlphaNum, isLetter)
 import Data.List (intercalate)
-import qualified Data.List
+import Data.List qualified
 import Data.Scientific (Scientific)
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Word (Word8)
 import Lynceus
 
 import Bench.Utils
 import Text.Megaparsec
-import qualified Text.Megaparsec.Byte as B
-import qualified Text.Megaparsec.Byte.Lexer as BL
+import Text.Megaparsec.Byte qualified as B
+import Text.Megaparsec.Byte.Lexer qualified as BL
 import Text.Megaparsec.Char
-import qualified Text.Megaparsec.Char.Lexer as L
+import Text.Megaparsec.Char.Lexer qualified as L
 
 -- | Parsers of complete languages, which measure how the parts of the
 -- library work together.

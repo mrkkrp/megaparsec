@@ -110,10 +110,10 @@ where
 import Control.Monad.Combinators
 import Control.Monad.Identity
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.Maybe (fromJust)
 import Data.Set (Set)
-import qualified Data.Set as E
+import Data.Set qualified as E
 
 import Text.Megaparsec.Class
 import Text.Megaparsec.Error

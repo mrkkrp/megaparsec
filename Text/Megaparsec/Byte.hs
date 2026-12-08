@@ -51,7 +51,7 @@ where
 import Control.Applicative
 import Data.Char hiding (isSpace, toLower, toUpper)
 import Data.Functor (void)
-import qualified Data.Set as E
+import Data.Set qualified as E
 import Data.Word (Word8)
 
 import Text.Megaparsec

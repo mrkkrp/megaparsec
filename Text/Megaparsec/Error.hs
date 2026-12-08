@@ -47,10 +47,10 @@ import Control.Exception
 import Control.Monad.State.Strict
 import Data.Data (Data)
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.Maybe (isNothing)
 import Data.Set (Set)
-import qualified Data.Set as E
+import Data.Set qualified as E
 import Data.Typeable (Typeable)
 import Data.Void
 import GHC.Generics
@@ -58,7 +58,7 @@ import GHC.Generics
 import Text.Megaparsec.Pos
 import Text.Megaparsec.State
 import Text.Megaparsec.Stream
-import qualified Text.Megaparsec.Unicode as Unicode
+import Text.Megaparsec.Unicode qualified as Unicode
 
 ----------------------------------------------------------------------------
 -- Parse error type

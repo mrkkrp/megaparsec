@@ -60,7 +60,7 @@ where
 import Control.Applicative
 import Data.Char
 import Data.Functor (void)
-import qualified Data.Set as E
+import Data.Set qualified as E
 
 import Text.Megaparsec
 import Text.Megaparsec.Common

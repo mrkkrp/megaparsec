@@ -7,8 +7,8 @@ import Control.Monad.Accum (accum, add, look)
 import Control.Monad.Cont (Cont, callCC, runCont)
 import Control.Monad.Except (Except, catchError, runExcept, throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Control.Monad.RWS.Lazy as L
-import qualified Control.Monad.RWS.Strict as S
+import Control.Monad.RWS.Lazy qualified as L
+import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.Reader
   ( Reader,
     ask,
@@ -17,17 +17,17 @@ import Control.Monad.Reader
     runReader,
     runReaderT,
   )
-import qualified Control.Monad.State.Lazy as L
-import qualified Control.Monad.State.Strict as S
+import Control.Monad.State.Lazy qualified as L
+import Control.Monad.State.Strict qualified as S
 import Control.Monad.Trans.Accum (Accum, runAccum)
 import Control.Monad.Trans.Identity
-import qualified Control.Monad.Writer.Lazy as L
-import qualified Control.Monad.Writer.Strict as S
+import Control.Monad.Writer.Lazy qualified as L
+import Control.Monad.Writer.Strict qualified as S
 import Data.Char (isDigit, isLetter)
 import Data.Monoid (Sum (..))
-import qualified Data.Set as E
+import Data.Set qualified as E
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Void
 import Lynceus
 

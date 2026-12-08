@@ -2,14 +2,14 @@
 
 module Bench.Byte.Lexer (benchmarks) where
 
-import qualified Data.ByteString.Char8 as B8
+import Data.ByteString.Char8 qualified as B8
 import Data.Scientific (Scientific)
 import Lynceus
 
 import Bench.Utils
 import Text.Megaparsec
 import Text.Megaparsec.Byte
-import qualified Text.Megaparsec.Byte.Lexer as L
+import Text.Megaparsec.Byte.Lexer qualified as L
 
 -- | The parsers of "Text.Megaparsec.Byte.Lexer", each measured in a loop
 -- over lexemes that it accepts.

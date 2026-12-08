@@ -4,7 +4,7 @@ module Text.Megaparsec.ByteSpec (spec) where
 
 import Control.Monad
 import Data.ByteString (ByteString)
-import qualified Data.ByteString as B
+import Data.ByteString qualified as B
 import Data.Char hiding (isSpace)
 import Data.Either (isRight)
 import Data.Maybe (fromMaybe)

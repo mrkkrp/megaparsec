@@ -2,12 +2,12 @@
 
 module Bench.Monad (benchmarks) where
 
-import qualified Control.Applicative as A
+import Control.Applicative qualified as A
 import Control.Monad.Fix (mfix)
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Semigroup (sconcat)
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Lynceus
 
 import Bench.Utils

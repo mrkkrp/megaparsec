@@ -5,14 +5,14 @@ module Text.Megaparsec.DebugSpec (spec) where
 import Control.Exception (evaluate)
 import Control.Monad
 import Control.Monad.RWS (MonadRWS)
-import qualified Control.Monad.RWS.Lazy as L
-import qualified Control.Monad.RWS.Strict as S
+import Control.Monad.RWS.Lazy qualified as L
+import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.State (MonadState (..), modify)
-import qualified Control.Monad.State.Lazy as L
-import qualified Control.Monad.State.Strict as S
+import Control.Monad.State.Lazy qualified as L
+import Control.Monad.State.Strict qualified as S
 import Control.Monad.Writer (MonadWriter (..))
-import qualified Control.Monad.Writer.Lazy as L
-import qualified Control.Monad.Writer.Strict as S
+import Control.Monad.Writer.Lazy qualified as L
+import Control.Monad.Writer.Strict qualified as S
 import Data.Void
 import System.IO (stderr)
 import Test.Hspec

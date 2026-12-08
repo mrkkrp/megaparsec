@@ -5,10 +5,10 @@ module Bench.Error (benchmarks) where
 import Control.DeepSeq
 import Data.Char (ord)
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.List.NonEmpty as NE
-import qualified Data.Set as E
+import Data.List.NonEmpty qualified as NE
+import Data.Set qualified as E
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Void
 import Lynceus
 

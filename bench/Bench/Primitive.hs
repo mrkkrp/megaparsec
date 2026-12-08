@@ -5,9 +5,9 @@ module Bench.Primitive (benchmarks) where
 import Control.Monad
 import Data.Char (isDigit, isLetter)
 import Data.List.NonEmpty (NonEmpty (..))
-import qualified Data.Set as E
+import Data.Set qualified as E
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Void
 import Lynceus
 

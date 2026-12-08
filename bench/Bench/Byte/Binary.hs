@@ -3,8 +3,8 @@
 module Bench.Byte.Binary (benchmarks) where
 
 import Control.DeepSeq
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BL
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BL
 import Data.Void
 import Lynceus
 

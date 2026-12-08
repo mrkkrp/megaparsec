@@ -42,8 +42,8 @@ where
 
 import Control.Monad ((<$!>))
 import Data.Bits
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BL
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BL
 import Data.Int
 import Data.Word
 
