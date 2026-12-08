@@ -31,6 +31,7 @@ import Test.Hspec.Megaparsec.AdHoc
 import Text.Megaparsec
 import Text.Megaparsec.Error.Builder
 import Text.Megaparsec.State (initialPosState)
+import Text.Megaparsec.TokenStream
 import Text.Megaparsec.Unicode qualified as Unicode
 
 spec :: Spec
@@ -82,6 +83,11 @@ spec = do
     describeStream @(Seq Char) Seq.fromList toList
     describeShowTokens @(Seq Char) quotedCharGen
     describeReachOffset charAlphabet Seq.fromList toList
+
+  describe "TokenStream instance of Stream" $
+    describeStream @(TokenStream Char)
+      (tokenStream T.empty . fmap (\t -> (initialPos "", t, initialPos "")))
+      (Data.List.unfoldr take1_)
 
   describe "default methods of Stream" $
     describeStream @MinimalStream
