@@ -20,20 +20,14 @@
   independent of `hspec-megaparsec`. The `megaparsec-tests` package is
   discontinued.
 
-* Added `INLINE` pragmas to the `Stream` instances for `NoShareInput`, as
-  the other instances for `Text` and `ByteString` have had since 9.8.3.
-  Parsers of `NoShareInput` streams allocate up to 82% less. [PR
-  627](https://github.com/mrkkrp/megaparsec/pull/627).
-
 * `errorBundlePrettyForGhcPreProcessors` now separates errors, puts a
   space after the position of errors with single-line messages, and ends
   its output with a newline. [PR
   626](https://github.com/mrkkrp/megaparsec/pull/626).
 
-* Added `VisualStream` and `TraversableStream` instances for `ShareInput`,
-  `NoShareInput`, and `Seq Char`, so that errors from parsers of these
-  streams can be pretty-printed. [PR
-  630](https://github.com/mrkkrp/megaparsec/pull/630).
+* Added `VisualStream` and `TraversableStream` instances for `Seq Char`,
+  so that errors from parsers of `Seq Char` streams can be pretty-printed.
+  [PR 630](https://github.com/mrkkrp/megaparsec/pull/630).
 
 * `char'` and `string'` of `Text.Megaparsec.Char`, and so `symbol'` of
   `Text.Megaparsec.Char.Lexer`, now consider two characters equal when
@@ -81,6 +75,12 @@
   benchmarks allocate 8.8% less and retire 6.3% fewer instructions.
   Megaparsec now depends on `ghc-prim`. [PR
   636](https://github.com/mrkkrp/megaparsec/pull/636).
+
+* Removed the `ShareInput` and `NoShareInput` wrappers. The `Stream`
+  instances for `Text` and `ByteString` keep returning slices of the
+  input, which keep the input alive; copy the chunks that you keep, for
+  example with `T.copy` or `B.copy`, if that matters. [PR
+  638](https://github.com/mrkkrp/megaparsec/pull/638).
 
 ## Megaparsec 9.8.3
 
