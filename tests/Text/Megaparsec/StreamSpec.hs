@@ -95,6 +95,12 @@ spec = do
           let o = pstateOffset pst + d
           reachOffsetNoLine o (coerce pst :: PosState ReachOffsetOnly)
             `shouldBe` coerce (snd (reachOffset o pst))
+    describe "reachOffsetEnd" $
+      it "returns the position at the offset" $
+        property $ \(pst :: PosState String) (NonNegative d) -> do
+          let o = pstateOffset pst + d
+              pst' = reachOffsetNoLine o pst
+          reachOffsetEnd o pst `shouldBe` (pstateSourcePos pst', pst')
     describe "reachOffset" $ do
       it "returns no line and the result of reachOffsetNoLine" $
         property $ \(pst :: PosState String) (NonNegative d) -> do
