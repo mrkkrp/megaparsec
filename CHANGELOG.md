@@ -136,6 +136,11 @@
   `reachOffsetEnd`, so it works on streams of tokens from a lexer, such as
   `TokenStream`. [PR 644](https://github.com/mrkkrp/megaparsec/pull/644).
 
+* `errorBundlePretty` underlines unexpected tokens from where the first one
+  starts to where the last one ends, as `reachOffsetEnd` reports, so the
+  underline covers tabs and the space between the tokens of a token
+  stream. [PR 644](https://github.com/mrkkrp/megaparsec/pull/644).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

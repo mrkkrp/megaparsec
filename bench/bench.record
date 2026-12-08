@@ -188,14 +188,14 @@ derived            1120424        848197  unexpected
 derived            1120424        848197  withParsecT
 derived           10641240       5271277  withParsecT failure
 error               283832       2829956  attachSourcePos
-error              5836984       7847598  errorBundlePretty ByteString
-error              7724904      13134449  errorBundlePretty String
-error              5367280       9599477  errorBundlePretty Text
-error              4544336       8075254  errorBundlePretty fancy
-error              5959944       7938933  errorBundlePretty lazy ByteString
-error              5271792       9536935  errorBundlePretty lazy Text
-error              5428112       9230343  errorBundlePrettyForGhcPreProcessors
-error              2822168       4599723  errorBundlePrettyWith
+error              5878040       7904244  errorBundlePretty ByteString
+error              7776128      13205549  errorBundlePretty String
+error              5404248       9672208  errorBundlePretty Text
+error              4560336       8078047  errorBundlePretty fancy
+error              6009880       8001814  errorBundlePretty lazy ByteString
+error              5309816       9613525  errorBundlePretty lazy Text
+error              5440912       9233808  errorBundlePrettyForGhcPreProcessors
+error              2834968       4602300  errorBundlePrettyWith
 error               248032        990154  mapParseError
 error              2928032       9307438  mergeError
 error              5793672       7902869  parseErrorPretty
@@ -296,9 +296,9 @@ program           10930712      14142302  JSON
 program           12167208      15998001  JSON failure
 program           18680368      23032491  expressions
 program            2160032       5147573  indentation
-program            2578600       5901433  indentation failure
+program            2578976       5902094  indentation failure
 program            6176680       6350943  log
-program            4557872       6584433  recovery
+program            4633072       6703861  recovery
 run                3680032       3242921  parse
 run                5280032       7181733  parse failure
 run                5600032       5068489  parseMaybe
