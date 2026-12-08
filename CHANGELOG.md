@@ -117,6 +117,12 @@
   `getSourcePos` and `getEndPos` around a parser give its span. [PR
   644](https://github.com/mrkkrp/megaparsec/pull/644).
 
+* `Stream` has default implementations of `tokensToChunk`,
+  `chunkToTokens`, and `chunkLength` for streams whose chunks are lists of
+  tokens, and of `takeN_` and `takeWhile_` in terms of `take1_`, so such a
+  stream needs only `take1_`. [PR
+  644](https://github.com/mrkkrp/megaparsec/pull/644).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

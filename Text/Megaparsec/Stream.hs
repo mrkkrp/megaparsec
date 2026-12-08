@@ -1,4 +1,5 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE DefaultSignatures #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -86,16 +87,30 @@ class (Ord (Token s), Ord (Tokens s)) => Stream s where
   -- tokens and a chunk of the stream. A valid implementation should satisfy:
   --
   -- > chunkToTokens @s (tokensToChunk @s ts) == ts
+  --
+  -- The default implementation, for chunks that are lists of tokens, is
+  -- 'id'.
   tokensToChunk :: [Token s] -> Tokens s
+  default tokensToChunk :: Tokens s ~ [Token s] => [Token s] -> Tokens s
+  tokensToChunk = id
 
   -- | The second method that establishes the isomorphism between a list of
   -- tokens and a chunk of the stream. A valid implementation should satisfy:
   --
   -- > tokensToChunk @s (chunkToTokens @s chunk) == chunk
+  --
+  -- The default implementation, for chunks that are lists of tokens, is
+  -- 'id'.
   chunkToTokens :: Tokens s -> [Token s]
+  default chunkToTokens :: Tokens s ~ [Token s] => Tokens s -> [Token s]
+  chunkToTokens = id
 
-  -- | Return the length of a chunk of the stream.
+  -- | Return the length of a chunk of the stream. The default
+  -- implementation is:
+  --
+  -- > chunkLength = length . chunkToTokens @s
   chunkLength :: Tokens s -> Int
+  chunkLength = length . chunkToTokens @s
 
   -- | Check if a chunk of the stream is empty. The default implementation
   -- is in terms of the more general 'chunkLength':
@@ -123,15 +138,35 @@ class (Ord (Token s), Ord (Tokens s)) => Stream s where
   --     * In other cases, take a chunk of length @n@ (or shorter if the
   --       stream is not long enough) from the input stream and return the
   --       chunk along with the rest of the stream.
+  --
+  -- The default implementation takes tokens one by one with 'take1_'.
   takeN_ :: Int -> s -> Maybe (Tokens s, s)
+  takeN_ n s
+    | n <= 0 = Just (tokensToChunk @s [], s)
+    | otherwise = do
+        (t, s') <- take1_ s
+        let (ts, s'') = go (n - 1) s'
+        Just (tokensToChunk @s (t : ts), s'')
+    where
+      go k r
+        | k <= 0 = ([], r)
+        | otherwise = case take1_ r of
+            Nothing -> ([], r)
+            Just (t, r') -> let (ts, r'') = go (k - 1) r' in (t : ts, r'')
 
   -- | Extract a chunk of the stream, taking tokens while the supplied
   -- predicate returns 'True'. Return the chunk and the rest of the stream.
   --
   -- For many types of streams, this method allows for significant
   -- performance improvements, although it is not strictly necessary from a
-  -- conceptual point of view.
+  -- conceptual point of view. The default implementation takes tokens one
+  -- by one with 'take1_'.
   takeWhile_ :: (Token s -> Bool) -> s -> (Tokens s, s)
+  takeWhile_ f s = let (ts, s') = go s in (tokensToChunk @s ts, s')
+    where
+      go r = case take1_ r of
+        Just (t, r') | f t -> let (ts, r'') = go r' in (t : ts, r'')
+        _ -> ([], r)
 
 -- | @since 9.0.0
 instance Ord a => Stream [a] where
