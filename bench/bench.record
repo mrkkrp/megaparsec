@@ -124,15 +124,7 @@ char-lexer          590912       1235730  decimal
 char-lexer          100256        222223  decimal Integer
 char-lexer         1590544       2915754  float
 char-lexer          169496        910451  hexadecimal
-char-lexer          640680        869330  incorrectIndent
-char-lexer         4863344      10088169  indentBlock many
-char-lexer         1569136       3384787  indentBlock none
-char-lexer         3932528       8478237  indentBlock some
-char-lexer         1120760       3593432  indentGuard
-char-lexer         2720568       5158754  indentLevel
 char-lexer         1680336       3817132  lexeme
-char-lexer         1792968       4192248  lineFold
-char-lexer         1537136       4350488  nonIndented
 char-lexer          190624       1025669  octal
 char-lexer         1409552       2482286  scientific
 char-lexer         1942616       2621123  signed
@@ -199,16 +191,16 @@ error               283832       2829956  attachSourcePos
 error              5836984       7847598  errorBundlePretty ByteString
 error              7724904      13134450  errorBundlePretty String
 error              5367280       9599477  errorBundlePretty Text
-error              5975632       9575062  errorBundlePretty fancy
+error              4544336       8075255  errorBundlePretty fancy
 error              5959944       7938933  errorBundlePretty lazy ByteString
 error              5271792       9536936  errorBundlePretty lazy Text
 error              5428112       9230344  errorBundlePrettyForGhcPreProcessors
 error              2822168       4599724  errorBundlePrettyWith
-error               272032       1088037  mapParseError
+error               248032        990154  mapParseError
 error              2928032       9329437  mergeError
-error              9292040      11556663  parseErrorPretty
-error              8412840      10676785  parseErrorTextPretty
-error               116032        755566  setErrorOffset
+error              5793672       7902869  parseErrorPretty
+error              4914472       7022612  parseErrorTextPretty
+error               116032        719066  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
 layout             1520968       4949267  atLineStart
@@ -304,8 +296,8 @@ program            6121000       7110931  CSV
 program           10968696      14010140  JSON
 program           12141048      15906387  JSON failure
 program           19671848      23640733  expressions
-program            4858264      10437109  indentation
-program            5240936      11036031  indentation failure
+program            1900800       5248322  indentation
+program            2319720       6012851  indentation failure
 program            5044912       5482260  log
 program            4287456       6597262  recovery
 run                3840032       3279196  parse
