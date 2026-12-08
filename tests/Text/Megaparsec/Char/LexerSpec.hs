@@ -202,7 +202,7 @@ spec = do
                 prs p s
                   `shouldFailWith` err
                     (getIndent l1 + g 1)
-                    (utok (head sblb) <> eeof)
+                    (utok 'b' <> eeof)
             | isJust mn && col1 /= ib' ->
                 prs p s
                   `shouldFailWith` errFancy
@@ -222,7 +222,7 @@ spec = do
                 prs p s
                   `shouldFailWith` err
                     (getIndent l3 + g 3)
-                    (utok (head sblb) <> eeof)
+                    (utok 'b' <> eeof)
             | col3 < col1 ->
                 prs p s
                   `shouldFailWith` errFancy
@@ -349,7 +349,7 @@ spec = do
                 prs p s
                   `shouldFailWith` err
                     0
-                    (utok (head s) <> elabel "literal character")
+                    (utoks (take 1 s) <> elabel "literal character")
     context "when stream does not begin with a literal character" $
       it "signals correct parse error" $
         do

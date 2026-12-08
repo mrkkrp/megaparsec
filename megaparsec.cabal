@@ -66,9 +66,6 @@ common shared
       -haddock
       -Winvalid-haddock
 
-  if impl(ghc >=9.8)
-    ghc-options: -Wno-x-partial
-
 library
   import: shared
   exposed-modules:
