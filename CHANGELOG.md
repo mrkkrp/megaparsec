@@ -96,6 +96,10 @@
   `Text.Megaparsec` re-exports. [PR
   642](https://github.com/mrkkrp/megaparsec/pull/642).
 
+* Added `MonadParsec` and `MonadParsecDbg` instances for the CPS `WriterT`
+  and `RWST` of `transformers`. [PR
+  642](https://github.com/mrkkrp/megaparsec/pull/642).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

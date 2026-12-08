@@ -27,9 +27,11 @@ import Control.Monad.Identity
 import Control.Monad.RWS.Lazy qualified as L
 import Control.Monad.RWS.Strict qualified as S
 import Control.Monad.Trans
+import Control.Monad.Trans.RWS.CPS qualified as C
 import Control.Monad.Trans.Reader qualified as L
 import Control.Monad.Trans.State.Lazy qualified as L
 import Control.Monad.Trans.State.Strict qualified as S
+import Control.Monad.Trans.Writer.CPS qualified as C
 import Control.Monad.Trans.Writer.Lazy qualified as L
 import Control.Monad.Trans.Writer.Strict qualified as S
 import Data.Set (Set)
@@ -399,6 +401,33 @@ instance (Monoid w, MonadParsec e s m) => MonadParsec e s (S.WriterT w m) where
   updateParserState f = lift (updateParserState f)
   mkParsec f = lift (mkParsec f)
 
+-- | @since 10.0.0
+instance (Monoid w, MonadParsec e s m) => MonadParsec e s (C.WriterT w m) where
+  parseError e = lift (parseError e)
+  label n m = C.writerT $ label n (C.runWriterT m)
+  try m = C.writerT $ try (C.runWriterT m)
+  lookAhead m =
+    C.writerT $
+      (,mempty) . fst <$> lookAhead (C.runWriterT m)
+  notFollowedBy m =
+    C.writerT $
+      (,mempty) <$> notFollowedBy (fst <$> C.runWriterT m)
+  withRecovery r m =
+    C.writerT $
+      withRecovery (C.runWriterT . r) (C.runWriterT m)
+  observing m =
+    C.writerT $
+      fixs mempty <$> observing (C.runWriterT m)
+  eof = lift eof
+  token test mt = lift (token test mt)
+  tokens e ts = lift (tokens e ts)
+  takeWhileP l f = lift (takeWhileP l f)
+  takeWhile1P l f = lift (takeWhile1P l f)
+  takeP l n = lift (takeP l n)
+  getParserState = lift getParserState
+  updateParserState f = lift (updateParserState f)
+  mkParsec f = lift (mkParsec f)
+
 -- | @since 5.2.0
 instance
   (Monoid w, MonadParsec e s m) => MonadParsec e s (L.RWST r w st m)
@@ -443,6 +472,33 @@ instance
     withRecovery (\e -> S.runRWST (n e) r s) (m r s)
   observing (S.RWST m) = S.RWST $ \r s ->
     fixs' s <$> observing (m r s)
+  eof = lift eof
+  token test mt = lift (token test mt)
+  tokens e ts = lift (tokens e ts)
+  takeWhileP l f = lift (takeWhileP l f)
+  takeWhile1P l f = lift (takeWhile1P l f)
+  takeP l n = lift (takeP l n)
+  getParserState = lift getParserState
+  updateParserState f = lift (updateParserState f)
+  mkParsec f = lift (mkParsec f)
+
+-- | @since 10.0.0
+instance
+  (Monoid w, MonadParsec e s m) => MonadParsec e s (C.RWST r w st m)
+  where
+  parseError e = lift (parseError e)
+  label n m = C.rwsT $ \r s -> label n (C.runRWST m r s)
+  try m = C.rwsT $ \r s -> try (C.runRWST m r s)
+  lookAhead m = C.rwsT $ \r s -> do
+    (x, _, _) <- lookAhead (C.runRWST m r s)
+    return (x, s, mempty)
+  notFollowedBy m = C.rwsT $ \r s -> do
+    notFollowedBy (C.runRWST m r s)
+    return ((), s, mempty)
+  withRecovery n m = C.rwsT $ \r s ->
+    withRecovery (\e -> C.runRWST (n e) r s) (C.runRWST m r s)
+  observing m = C.rwsT $ \r s ->
+    fixs' s <$> observing (C.runRWST m r s)
   eof = lift eof
   token test mt = lift (token test mt)
   tokens e ts = lift (tokens e ts)

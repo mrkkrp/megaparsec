@@ -357,11 +357,13 @@ transformer        1415320       1870480  MonadWriter
 transformer         480432        364771  MonadWriter listen
 transformer       13140664      19717622  MonadWriter pass
 transformer         832376       1812641  ParsecT
+transformer         896512       1894212  RWST CPS
 transformer        1544592       2089831  RWST lazy
 transformer        1120544       2055918  RWST strict
 transformer         720376       1786248  ReaderT
 transformer         896480       1846000  StateT lazy
 transformer         888456       1852952  StateT strict
+transformer         888480       1842963  WriterT CPS
 transformer        1152512       1941792  WriterT lazy
 transformer        1056488       2003042  WriterT strict
 unicode             128048       2994620  isWideChar

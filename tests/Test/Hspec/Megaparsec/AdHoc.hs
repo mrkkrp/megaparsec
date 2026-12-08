@@ -53,6 +53,8 @@ import Control.Monad.Reader
 import Control.Monad.State.Lazy qualified as L
 import Control.Monad.State.Strict qualified as S
 import Control.Monad.Trans.Identity
+import Control.Monad.Trans.RWS.CPS qualified as C
+import Control.Monad.Trans.Writer.CPS qualified as C
 import Control.Monad.Writer.Lazy qualified as L
 import Control.Monad.Writer.Strict qualified as S
 import Data.ByteString qualified as B
@@ -154,8 +156,10 @@ grs p s r = do
   r (prs (S.evalStateT p ()) s)
   r (prs (evalWriterTL p) s)
   r (prs (evalWriterTS p) s)
+  r (prs (evalWriterTC p) s)
   r (prs (evalRWSTL p) s)
   r (prs (evalRWSTS p) s)
+  r (prs (evalRWSTC p) s)
 
 -- | 'grs'' to 'grs' is as 'prs'' to 'prs'.
 grs' ::
@@ -174,14 +178,19 @@ grs' p s r = do
   r (prs' (S.evalStateT p ()) s)
   r (prs' (evalWriterTL p) s)
   r (prs' (evalWriterTS p) s)
+  r (prs' (evalWriterTC p) s)
   r (prs' (evalRWSTL p) s)
   r (prs' (evalRWSTS p) s)
+  r (prs' (evalRWSTC p) s)
 
 evalWriterTL :: Monad m => L.WriterT [Int] m a -> m a
 evalWriterTL = fmap fst . L.runWriterT
 
 evalWriterTS :: Monad m => S.WriterT [Int] m a -> m a
 evalWriterTS = fmap fst . S.runWriterT
+
+evalWriterTC :: Monad m => C.WriterT [Int] m a -> m a
+evalWriterTC = fmap fst . C.runWriterT
 
 evalRWSTL :: Monad m => L.RWST () [Int] () m a -> m a
 evalRWSTL m = do
@@ -191,6 +200,11 @@ evalRWSTL m = do
 evalRWSTS :: Monad m => S.RWST () [Int] () m a -> m a
 evalRWSTS m = do
   (a, _, _) <- S.runRWST m () ()
+  return a
+
+evalRWSTC :: Monad m => C.RWST () [Int] () m a -> m a
+evalRWSTC m = do
+  (a, _, _) <- C.runRWST m () ()
   return a
 
 ----------------------------------------------------------------------------
