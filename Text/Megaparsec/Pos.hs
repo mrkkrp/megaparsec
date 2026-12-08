@@ -32,6 +32,7 @@ module Text.Megaparsec.Pos
     -- * Positional state
     PosState (..),
     initialPosState,
+    Layout (..),
   )
 where
 
@@ -163,7 +164,11 @@ data PosState s = PosState
     -- | Tab width to use for column calculation
     pstateTabWidth :: Pos,
     -- | Prefix to prepend to the offending line
-    pstateLinePrefix :: String
+    pstateLinePrefix :: String,
+    -- | Context of indentation-sensitive parsing
+    --
+    -- @since 10.0.0
+    pstateLayout :: !Layout
   }
   deriving (Show, Eq, Data, Generic)
 
@@ -185,5 +190,23 @@ initialPosState name s =
       pstateOffset = 0,
       pstateSourcePos = initialPos name,
       pstateTabWidth = defaultTabWidth,
-      pstateLinePrefix = ""
+      pstateLinePrefix = "",
+      pstateLayout = Layout 0 0 0
     }
+
+-- | Context of indentation-sensitive parsing that "Text.Megaparsec.Layout"
+-- maintains.
+--
+-- @since 10.0.0
+data Layout = Layout
+  { -- | Column that a token beginning a line must exceed, unless it is the
+    -- first token of the current item
+    layoutReference :: {-# UNPACK #-} !Int,
+    -- | Offset of the first token of the current item
+    layoutItemStart :: {-# UNPACK #-} !Int,
+    -- | Line on which the last token ended
+    layoutLastLine :: {-# UNPACK #-} !Int
+  }
+  deriving (Show, Eq, Data, Generic)
+
+instance NFData Layout

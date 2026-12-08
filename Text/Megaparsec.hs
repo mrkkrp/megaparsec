@@ -118,7 +118,7 @@ import Data.Set qualified as E
 import Text.Megaparsec.Class
 import Text.Megaparsec.Error
 import Text.Megaparsec.Internal
-import Text.Megaparsec.Pos hiding (initialPosState)
+import Text.Megaparsec.Pos hiding (Layout (..), initialPosState)
 import Text.Megaparsec.State
 import Text.Megaparsec.Stream
 
