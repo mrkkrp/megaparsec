@@ -132,6 +132,10 @@
   608](https://github.com/mrkkrp/megaparsec/issues/608), [PR
   644](https://github.com/mrkkrp/megaparsec/pull/644).
 
+* `Text.Megaparsec.Layout` finds where the last token ended with
+  `reachOffsetEnd`, so it works on streams of tokens from a lexer, such as
+  `TokenStream`. [PR 644](https://github.com/mrkkrp/megaparsec/pull/644).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
