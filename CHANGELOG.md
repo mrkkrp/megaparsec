@@ -2,12 +2,6 @@
 
 ## Unreleased
 
-* The type of indented tokens in `IndentOpt` is now existentially
-  quantified in the `IndentMany` and `IndentSome` constructors, so
-  `IndentOpt` takes two type parameters instead of three. Added a `Functor`
-  instance for `IndentOpt`. [Issue
-  565](https://github.com/mrkkrp/megaparsec/issues/565).
-
 * Removed the `IsString` instance for `ParsecT`, so that users can define
   their own instance, for example one that also consumes trailing white
   space. Use `chunk` or `string` instead of string literals. [Issue
@@ -107,6 +101,14 @@
   brackets. A misplaced token is reported with the indentation it should
   have as an expected item, so this information survives `many` and
   `optional`. `PosState` has a new field, `pstateLayout`. [PR
+  643](https://github.com/mrkkrp/megaparsec/pull/643).
+
+* Removed `indentLevel`, `incorrectIndent`, `indentGuard`, `nonIndented`,
+  `IndentOpt`, `indentBlock`, and `lineFold` from
+  `Text.Megaparsec.Char.Lexer`, and the `ErrorIndentation` constructor of
+  `ErrorFancy`; use `Text.Megaparsec.Layout` instead. On the same input,
+  the indentation program benchmark allocates 60% less and retires 52%
+  fewer instructions. [PR
   643](https://github.com/mrkkrp/megaparsec/pull/643).
 
 ## Megaparsec 9.8.3

@@ -86,17 +86,12 @@ instance NFData t => NFData (ErrorItem t)
 data ErrorFancy e
   = -- | 'fail' has been used in the parser monad
     ErrorFail String
-  | -- | Incorrect indentation error: desired ordering between reference
-    -- level and actual level, reference indentation level, actual
-    -- indentation level
-    ErrorIndentation Ordering Pos Pos
   | -- | Custom error data
     ErrorCustom e
   deriving (Show, Read, Eq, Ord, Data, Generic, Functor)
 
 instance NFData a => NFData (ErrorFancy a) where
   rnf (ErrorFail str) = rnf str
-  rnf (ErrorIndentation ord ref act) = ord `seq` rnf ref `seq` rnf act
   rnf (ErrorCustom a) = rnf a
 
 -- | @'ParseError' s e@ represents a parse error parametrized over the
@@ -551,18 +546,6 @@ errorItemLength = \case
 showErrorFancy :: ShowErrorComponent e => ErrorFancy e -> String
 showErrorFancy = \case
   ErrorFail msg -> msg
-  ErrorIndentation ord ref actual ->
-    "incorrect indentation (got "
-      <> show (unPos actual)
-      <> ", should be "
-      <> p
-      <> show (unPos ref)
-      <> ")"
-    where
-      p = case ord of
-        LT -> "less than "
-        EQ -> "equal to "
-        GT -> "greater than "
   ErrorCustom a -> showErrorComponent a
 
 -- | Get length of the “pointer” to display under a given 'ErrorFancy'.

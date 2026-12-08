@@ -397,11 +397,7 @@ instance Arbitrary t => Arbitrary (ErrorItem t) where
       ]
 
 instance Arbitrary (ErrorFancy a) where
-  arbitrary =
-    oneof
-      [ ErrorFail <$> scaleDown arbitrary,
-        ErrorIndentation <$> arbitrary <*> arbitrary <*> arbitrary
-      ]
+  arbitrary = ErrorFail <$> scaleDown arbitrary
 
 instance
   (Arbitrary (Token s), Ord (Token s), Ord e) =>

@@ -124,27 +124,19 @@ char-lexer          590656       1186934  decimal
 char-lexer          100112        222168  decimal Integer
 char-lexer         1787912       3001136  float
 char-lexer          222648        904019  hexadecimal
-char-lexer         1120424        848197  incorrectIndent
-char-lexer         5634360      10529591  indentBlock many
-char-lexer         1424880       3203370  indentBlock none
-char-lexer         4577592       8827408  indentBlock some
-char-lexer         1257736       3573938  indentGuard
-char-lexer         3200392       5182069  indentLevel
-char-lexer         1968136       3909519  lexeme
-char-lexer         1614712       4077313  lineFold
-char-lexer         1728832       4372311  nonIndented
+char-lexer         1920168       3898054  lexeme
 char-lexer          250456       1018251  octal
 char-lexer         1771136       2596661  scientific
 char-lexer         1971528       2494036  signed
 char-lexer          168512        573904  skipBlockComment
 char-lexer          949072       2184112  skipBlockCommentNested
 char-lexer          119592        394511  skipLineComment
-char-lexer         1616128       3126642  space
-char-lexer         1154528       2279372  space block comment
-char-lexer          884576       1820027  space line comment
+char-lexer         1568160       3107192  space
+char-lexer         1136800       2268347  space block comment
+char-lexer          863296       1808366  space line comment
 char-lexer         1182632       2569030  space nested comment
-char-lexer         2260200       4174237  symbol
-char-lexer         2259224       4604664  symbol'
+char-lexer         2200232       4146942  symbol
+char-lexer         2199280       4579209  symbol'
 combinator         1280304       1150756  between
 combinator        16387960       9325599  choice
 combinator         2800384       2344900  count
@@ -199,16 +191,16 @@ error               283832       2829956  attachSourcePos
 error              5836984       7847598  errorBundlePretty ByteString
 error              7724904      13134449  errorBundlePretty String
 error              5367280       9599477  errorBundlePretty Text
-error              5975632       9575062  errorBundlePretty fancy
+error              4544336       8075254  errorBundlePretty fancy
 error              5959944       7938933  errorBundlePretty lazy ByteString
 error              5271792       9536935  errorBundlePretty lazy Text
 error              5428112       9230343  errorBundlePrettyForGhcPreProcessors
 error              2822168       4599723  errorBundlePrettyWith
-error               272032       1088037  mapParseError
-error              2928032       9329437  mergeError
-error              9292040      11556663  parseErrorPretty
-error              8412840      10676785  parseErrorTextPretty
-error               116032        755566  setErrorOffset
+error               248032        990154  mapParseError
+error              2928032       9307438  mergeError
+error              5793672       7902869  parseErrorPretty
+error              4914472       7022612  parseErrorTextPretty
+error               116032        719066  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
 layout             1664784       4771419  atLineStart
@@ -304,8 +296,8 @@ program            9716752       9019986  CSV
 program           10930712      14142302  JSON
 program           12167208      15998001  JSON failure
 program           18680368      23032491  expressions
-program            5412152      10846760  indentation
-program            5795960      11446988  indentation failure
+program            2160032       5138580  indentation
+program            2578600       5892404  indentation failure
 program            6176680       6350943  log
 program            4557872       6584433  recovery
 run                3680032       3242921  parse
