@@ -341,19 +341,13 @@ chunked = go 1
     go _ [] = []
     go n xs = take n xs : go (n `mod` 3 + 1) (drop n xs)
 
--- | A 'String' whose 'Stream' instance defines only the methods that have
--- no default implementation.
+-- | A 'String' whose 'Stream' instance defines only 'take1_'.
 newtype MinimalStream = MinimalStream String
 
 instance Stream MinimalStream where
   type Token MinimalStream = Char
   type Tokens MinimalStream = String
-  tokensToChunk = id
-  chunkToTokens = id
-  chunkLength = length
   take1_ (MinimalStream s) = coerce (take1_ s)
-  takeN_ n (MinimalStream s) = coerce (takeN_ n s)
-  takeWhile_ f (MinimalStream s) = coerce (takeWhile_ f s)
 
 -- | A 'String' whose 'TraversableStream' instance defines only
 -- 'reachOffset'.
