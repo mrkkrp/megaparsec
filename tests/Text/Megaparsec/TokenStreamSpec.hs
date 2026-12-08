@@ -85,9 +85,12 @@ spec = do
     it "shows the offending line in errors" $
       failure' (single (Word "f") *> single (Sym '(')) "f x\n"
         `shouldBe` "1:3:\n  |\n1 | f x\n  |   ^\nunexpected \"x\"\nexpecting '('\n"
-    it "underlines unexpected tokens on several lines by their length" $
-      failure' (chunk [Word "x", Word "y"]) "abc\nd"
-        `shouldBe` "1:1:\n  |\n1 | abc\n  | ^^^^\nunexpected \"abc\" \"d\"\nexpecting \"x\" \"y\"\n"
+    it "underlines unexpected tokens with the space between them" $
+      failure' (chunk [Word "x", Word "y"]) "a   b"
+        `shouldBe` "1:1:\n  |\n1 | a   b\n  | ^^^^^\nunexpected \"a\" \"b\"\nexpecting \"x\" \"y\"\n"
+    it "underlines unexpected tokens on several lines to the end of the line" $
+      failure' (chunk [Word "x", Word "y", Word "z"]) "ab cd\ne"
+        `shouldBe` "1:1:\n  |\n1 | ab cd\n  | ^^^^^^\nunexpected \"ab\" \"cd\" \"e\"\nexpecting \"x\" \"y\" \"z\"\n"
     it "reports end of input after the last token" $
       failure' (single (Word "f") *> single (Sym '(')) "f  "
         `shouldBe` "1:2:\n  |\n1 | f  \n  |  ^\nunexpected end of input\nexpecting '('\n"

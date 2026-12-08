@@ -77,10 +77,10 @@
   638](https://github.com/mrkkrp/megaparsec/pull/638).
 
 * The methods `tokenToChunk`, `tokensToChunk`, `chunkToTokens`,
-  `chunkLength`, `chunkEmpty`, `showTokens`, and `tokensLength`, and the
-  function `showErrorItem`, no longer take a `Proxy`. Pass the stream type
-  as a type application instead, as in `chunkLength @s ts`, and define
-  these methods in instances without the `Proxy` argument. [PR
+  `chunkLength`, `chunkEmpty`, and `showTokens`, and the function
+  `showErrorItem`, no longer take a `Proxy`. Pass the stream type as a
+  type application instead, as in `chunkLength @s ts`, and define these
+  methods in instances without the `Proxy` argument. [PR
   639](https://github.com/mrkkrp/megaparsec/pull/639).
 
 * Raised the lower bounds of `array`, `bytestring`, `containers`,
@@ -189,6 +189,12 @@
   lexer such as Alex. `tokenStream` makes it from the source text and the
   tokens with the positions where they start and end. [Issue
   608](https://github.com/mrkkrp/megaparsec/issues/608), [PR
+  644](https://github.com/mrkkrp/megaparsec/pull/644).
+
+* Removed `tokensLength` from `VisualStream`. `errorBundlePretty` now
+  underlines unexpected tokens from where the first one starts to where the
+  last one ends, as `reachOffsetEnd` reports, or to the end of the line if
+  they continue on the next one. [PR
   644](https://github.com/mrkkrp/megaparsec/pull/644).
 
 ## Megaparsec 9.8.3
