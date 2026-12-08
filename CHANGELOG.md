@@ -123,6 +123,15 @@
   stream needs only `take1_`. [PR
   644](https://github.com/mrkkrp/megaparsec/pull/644).
 
+* Added `Text.Megaparsec.TokenStream`, a stream of tokens from an external
+  lexer such as Alex. `tokenStream` makes it from the source text and the
+  tokens with the positions where they start and end. Tokens are matched
+  without positions, error messages show them with `showErrorComponent`
+  and quote the offending line of the source, and finding positions takes
+  constant time. [Issue
+  608](https://github.com/mrkkrp/megaparsec/issues/608), [PR
+  644](https://github.com/mrkkrp/megaparsec/pull/644).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

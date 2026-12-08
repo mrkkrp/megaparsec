@@ -15,6 +15,7 @@ import Text.Megaparsec.Byte qualified as B
 import Text.Megaparsec.Byte.Lexer qualified as BL
 import Text.Megaparsec.Char qualified as C
 import Text.Megaparsec.Char.Lexer qualified as CL
+import Text.Megaparsec.TokenStream
 
 -- | The instances of 'Stream', each measured on primitives that call every
 -- method of the class.
@@ -26,10 +27,13 @@ benchmarks =
       primitives "lazy Text" lazyText id C.eol CL.decimal,
       primitives "Seq" S.fromList id C.eol CL.decimal,
       primitives "ByteString" utf8 byte B.eol BL.decimal,
-      primitives "lazy ByteString" lazyBytes byte B.eol BL.decimal
+      primitives "lazy ByteString" lazyBytes byte B.eol BL.decimal,
+      primitives "TokenStream" spanned id C.eol CL.decimal
     ]
   where
     byte = fromIntegral . ord
+    spanned =
+      tokenStream T.empty . fmap (\t -> (initialPos "", t, initialPos ""))
 
 -- | Measure the primitives on a stream.
 primitives ::

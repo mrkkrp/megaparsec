@@ -83,6 +83,7 @@ library
     Text.Megaparsec.Pos
     Text.Megaparsec.State
     Text.Megaparsec.Stream
+    Text.Megaparsec.TokenStream
     Text.Megaparsec.Unicode
 
   other-modules:
@@ -110,6 +111,7 @@ test-suite tests
     Test.Hspec.Megaparsec.AdHoc
     Test.Hspec.Megaparsec.Lexer
     Test.Hspec.Megaparsec.Numbers
+    Test.Hspec.Megaparsec.Tokens
     Text.Megaparsec.Byte.BinarySpec
     Text.Megaparsec.Byte.LexerSpec
     Text.Megaparsec.ByteSpec
@@ -120,6 +122,7 @@ test-suite tests
     Text.Megaparsec.LayoutSpec
     Text.Megaparsec.PosSpec
     Text.Megaparsec.StreamSpec
+    Text.Megaparsec.TokenStreamSpec
     Text.Megaparsec.UnicodeSpec
     Text.MegaparsecSpec
 

@@ -330,6 +330,12 @@ stream              480408        381628  Text satisfy
 stream              100400        422399  Text takeP
 stream              400616        874556  Text takeWhileP
 stream              100400        335909  Text tokens
+stream             1600672       2942478  TokenStream decimal
+stream             1941032       2502657  TokenStream eol
+stream              160576        543489  TokenStream satisfy
+stream             1190472        921848  TokenStream takeP
+stream             1710816       2112286  TokenStream takeWhileP
+stream             1190472       1805616  TokenStream tokens
 stream              961504       1541830  lazy ByteString decimal
 stream              866504       1255483  lazy ByteString eol
 stream              560040        542609  lazy ByteString satisfy
