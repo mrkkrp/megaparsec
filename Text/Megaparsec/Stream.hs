@@ -304,17 +304,8 @@ class Stream s => VisualStream s where
   -- @since 7.0.0
   showTokens :: NonEmpty (Token s) -> String
 
-  -- | Return the number of characters that a non-empty stream of tokens
-  -- spans. The default implementation is sufficient if every token spans
-  -- exactly 1 character.
-  --
-  -- @since 8.0.0
-  tokensLength :: NonEmpty (Token s) -> Int
-  tokensLength = NE.length
-
 instance VisualStream String where
   showTokens = stringPretty
-  tokensLength = Unicode.stringLength
 
 instance VisualStream B.ByteString where
   showTokens = stringPretty . fmap (chr . fromIntegral)
@@ -324,16 +315,13 @@ instance VisualStream BL.ByteString where
 
 instance VisualStream T.Text where
   showTokens = stringPretty
-  tokensLength = Unicode.stringLength
 
 instance VisualStream TL.Text where
   showTokens = stringPretty
-  tokensLength = Unicode.stringLength
 
 -- | @since 10.0.0
 instance VisualStream (S.Seq Char) where
   showTokens = stringPretty
-  tokensLength = Unicode.stringLength
 
 -- | Type class for inputs that can also be used for error reporting.
 --

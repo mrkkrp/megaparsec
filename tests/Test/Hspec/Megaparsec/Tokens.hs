@@ -38,10 +38,6 @@ instance VisualStream (TokenStream Tok) where
     where
       showTok (Word w) = show w
       showTok (Sym c) = show c
-  tokensLength = sum . fmap len
-    where
-      len (Word w) = length w
-      len (Sym _) = 1
 
 -- | Split the input into tokens, leaving out white space.
 tokenize :: String -> TokenStream Tok
