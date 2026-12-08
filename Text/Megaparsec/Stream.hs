@@ -1,3 +1,4 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE FlexibleInstances #-}
@@ -7,6 +8,7 @@
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
@@ -44,7 +46,6 @@ import qualified Data.List
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (fromMaybe)
-import Data.Proxy
 import qualified Data.Sequence as S
 import qualified Data.Text as T
 import qualified Data.Text.Lazy as TL
@@ -62,8 +63,15 @@ import qualified Text.Megaparsec.Unicode as Unicode
 -- chunks that you keep, for example with 'T.copy' or 'B.copy', if that
 -- matters.
 --
+-- Methods whose type does not mention @s@ outside 'Token' and 'Tokens',
+-- such as 'chunkLength', take the stream type as a type application:
+-- @chunkLength \@s chunk@.
+--
 -- __Note__: before version /9.0.0/ the class included the methods from
 -- 'VisualStream' and 'TraversableStream'.
+--
+-- __Note__: before version /10.0.0/ such methods took a @Proxy s@ argument
+-- instead.
 class (Ord (Token s), Ord (Tokens s)) => Stream s where
   -- | Type of token in the stream.
   type Token s :: Type
@@ -74,36 +82,36 @@ class (Ord (Token s), Ord (Tokens s)) => Stream s where
   -- | Lift a single token to a chunk of the stream. The default
   -- implementation is:
   --
-  -- > tokenToChunk pxy = tokensToChunk pxy . pure
+  -- > tokenToChunk = tokensToChunk @s . pure
   --
   -- However, for some types of stream there may be a more efficient way to
   -- lift.
-  tokenToChunk :: Proxy s -> Token s -> Tokens s
-  tokenToChunk pxy = tokensToChunk pxy . pure
+  tokenToChunk :: Token s -> Tokens s
+  tokenToChunk = tokensToChunk @s . pure
 
   -- | The first method that establishes the isomorphism between a list of
   -- tokens and a chunk of the stream. A valid implementation should satisfy:
   --
-  -- > chunkToTokens pxy (tokensToChunk pxy ts) == ts
-  tokensToChunk :: Proxy s -> [Token s] -> Tokens s
+  -- > chunkToTokens @s (tokensToChunk @s ts) == ts
+  tokensToChunk :: [Token s] -> Tokens s
 
   -- | The second method that establishes the isomorphism between a list of
   -- tokens and a chunk of the stream. A valid implementation should satisfy:
   --
-  -- > tokensToChunk pxy (chunkToTokens pxy chunk) == chunk
-  chunkToTokens :: Proxy s -> Tokens s -> [Token s]
+  -- > tokensToChunk @s (chunkToTokens @s chunk) == chunk
+  chunkToTokens :: Tokens s -> [Token s]
 
   -- | Return the length of a chunk of the stream.
-  chunkLength :: Proxy s -> Tokens s -> Int
+  chunkLength :: Tokens s -> Int
 
   -- | Check if a chunk of the stream is empty. The default implementation
   -- is in terms of the more general 'chunkLength':
   --
-  -- > chunkEmpty pxy ts = chunkLength pxy ts <= 0
+  -- > chunkEmpty ts = chunkLength @s ts <= 0
   --
   -- However, for many streams there may be a more efficient implementation.
-  chunkEmpty :: Proxy s -> Tokens s -> Bool
-  chunkEmpty pxy ts = chunkLength pxy ts <= 0
+  chunkEmpty :: Tokens s -> Bool
+  chunkEmpty ts = chunkLength @s ts <= 0
 
   -- | Extract a single token from the stream. Return 'Nothing' if the
   -- stream is empty.
@@ -136,11 +144,11 @@ class (Ord (Token s), Ord (Tokens s)) => Stream s where
 instance Ord a => Stream [a] where
   type Token [a] = a
   type Tokens [a] = [a]
-  tokenToChunk Proxy = pure
-  tokensToChunk Proxy = id
-  chunkToTokens Proxy = id
-  chunkLength Proxy = length
-  chunkEmpty Proxy = null
+  tokenToChunk = pure
+  tokensToChunk = id
+  chunkToTokens = id
+  chunkLength = length
+  chunkEmpty = null
   take1_ [] = Nothing
   take1_ (t : ts) = Just (t, ts)
   takeN_ n s
@@ -153,11 +161,11 @@ instance Ord a => Stream [a] where
 instance Ord a => Stream (S.Seq a) where
   type Token (S.Seq a) = a
   type Tokens (S.Seq a) = S.Seq a
-  tokenToChunk Proxy = pure
-  tokensToChunk Proxy = S.fromList
-  chunkToTokens Proxy = toList
-  chunkLength Proxy = length
-  chunkEmpty Proxy = null
+  tokenToChunk = pure
+  tokensToChunk = S.fromList
+  chunkToTokens = toList
+  chunkLength = length
+  chunkEmpty = null
   take1_ S.Empty = Nothing
   take1_ (t S.:<| ts) = Just (t, ts)
   takeN_ n s
@@ -169,11 +177,11 @@ instance Ord a => Stream (S.Seq a) where
 instance Stream B.ByteString where
   type Token B.ByteString = Word8
   type Tokens B.ByteString = B.ByteString
-  tokenToChunk Proxy = B.singleton
-  tokensToChunk Proxy = B.pack
-  chunkToTokens Proxy = B.unpack
-  chunkLength Proxy = B.length
-  chunkEmpty Proxy = B.null
+  tokenToChunk = B.singleton
+  tokensToChunk = B.pack
+  chunkToTokens = B.unpack
+  chunkLength = B.length
+  chunkEmpty = B.null
   take1_ = B.uncons
   takeN_ n s
     | n <= 0 = Just (B.empty, s)
@@ -192,11 +200,11 @@ instance Stream B.ByteString where
 instance Stream BL.ByteString where
   type Token BL.ByteString = Word8
   type Tokens BL.ByteString = BL.ByteString
-  tokenToChunk Proxy = BL.singleton
-  tokensToChunk Proxy = BL.pack
-  chunkToTokens Proxy = BL.unpack
-  chunkLength Proxy = fromIntegral . BL.length
-  chunkEmpty Proxy = BL.null
+  tokenToChunk = BL.singleton
+  tokensToChunk = BL.pack
+  chunkToTokens = BL.unpack
+  chunkLength = fromIntegral . BL.length
+  chunkEmpty = BL.null
   take1_ = BL.uncons
   takeN_ n s
     | n <= 0 = Just (BL.empty, s)
@@ -215,11 +223,11 @@ instance Stream BL.ByteString where
 instance Stream T.Text where
   type Token T.Text = Char
   type Tokens T.Text = T.Text
-  tokenToChunk Proxy = T.singleton
-  tokensToChunk Proxy = T.pack
-  chunkToTokens Proxy = T.unpack
-  chunkLength Proxy = T.length
-  chunkEmpty Proxy = T.null
+  tokenToChunk = T.singleton
+  tokensToChunk = T.pack
+  chunkToTokens = T.unpack
+  chunkLength = T.length
+  chunkEmpty = T.null
   take1_ = T.uncons
   takeN_ n s
     | n <= 0 = Just (T.empty, s)
@@ -238,11 +246,11 @@ instance Stream T.Text where
 instance Stream TL.Text where
   type Token TL.Text = Char
   type Tokens TL.Text = TL.Text
-  tokenToChunk Proxy = TL.singleton
-  tokensToChunk Proxy = TL.pack
-  chunkToTokens Proxy = TL.unpack
-  chunkLength Proxy = fromIntegral . TL.length
-  chunkEmpty Proxy = TL.null
+  tokenToChunk = TL.singleton
+  tokensToChunk = TL.pack
+  chunkToTokens = TL.unpack
+  chunkLength = fromIntegral . TL.length
+  chunkEmpty = TL.null
   take1_ = TL.uncons
   takeN_ n s
     | n <= 0 = Just (TL.empty, s)
@@ -258,7 +266,8 @@ instance Stream TL.Text where
   {-# INLINE takeN_ #-}
   {-# INLINE takeWhile_ #-}
 
--- | Type class for inputs that can also be used for debugging.
+-- | Type class for inputs that can also be used for debugging. Like those
+-- of 'Stream', its methods take the stream type as a type application.
 --
 -- @since 9.0.0
 class Stream s => VisualStream s where
@@ -266,38 +275,38 @@ class Stream s => VisualStream s where
   -- to print single tokens (represented as singleton lists).
   --
   -- @since 7.0.0
-  showTokens :: Proxy s -> NonEmpty (Token s) -> String
+  showTokens :: NonEmpty (Token s) -> String
 
   -- | Return the number of characters that a non-empty stream of tokens
   -- spans. The default implementation is sufficient if every token spans
   -- exactly 1 character.
   --
   -- @since 8.0.0
-  tokensLength :: Proxy s -> NonEmpty (Token s) -> Int
-  tokensLength Proxy = NE.length
+  tokensLength :: NonEmpty (Token s) -> Int
+  tokensLength = NE.length
 
 instance VisualStream String where
-  showTokens Proxy = stringPretty
-  tokensLength Proxy = Unicode.stringLength
+  showTokens = stringPretty
+  tokensLength = Unicode.stringLength
 
 instance VisualStream B.ByteString where
-  showTokens Proxy = stringPretty . fmap (chr . fromIntegral)
+  showTokens = stringPretty . fmap (chr . fromIntegral)
 
 instance VisualStream BL.ByteString where
-  showTokens Proxy = stringPretty . fmap (chr . fromIntegral)
+  showTokens = stringPretty . fmap (chr . fromIntegral)
 
 instance VisualStream T.Text where
-  showTokens Proxy = stringPretty
-  tokensLength Proxy = Unicode.stringLength
+  showTokens = stringPretty
+  tokensLength = Unicode.stringLength
 
 instance VisualStream TL.Text where
-  showTokens Proxy = stringPretty
-  tokensLength Proxy = Unicode.stringLength
+  showTokens = stringPretty
+  tokensLength = Unicode.stringLength
 
 -- | @since 10.0.0
 instance VisualStream (S.Seq Char) where
-  showTokens Proxy = stringPretty
-  tokensLength Proxy = Unicode.stringLength
+  showTokens = stringPretty
+  tokensLength = Unicode.stringLength
 
 -- | Type class for inputs that can also be used for error reporting.
 --

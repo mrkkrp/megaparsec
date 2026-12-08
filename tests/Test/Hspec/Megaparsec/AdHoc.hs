@@ -47,13 +47,6 @@ module Test.Hspec.Megaparsec.AdHoc
     -- * Char and byte conversion
     toChar,
     fromChar,
-
-    -- * Proxies
-    sproxy,
-    bproxy,
-    blproxy,
-    tproxy,
-    tlproxy,
   )
 where
 
@@ -72,7 +65,6 @@ import qualified Data.ByteString.Lazy as BL
 import Data.Char (chr, ord)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
-import Data.Proxy
 import qualified Data.Set as E
 import qualified Data.Text as T
 import qualified Data.Text.Lazy as TL
@@ -377,24 +369,6 @@ fromChar x =
    in if p > 0xff
         then Nothing
         else Just (fromIntegral p)
-
-----------------------------------------------------------------------------
--- Proxies
-
-sproxy :: Proxy String
-sproxy = Proxy
-
-bproxy :: Proxy B.ByteString
-bproxy = Proxy
-
-blproxy :: Proxy BL.ByteString
-blproxy = Proxy
-
-tproxy :: Proxy T.Text
-tproxy = Proxy
-
-tlproxy :: Proxy TL.Text
-tlproxy = Proxy
 
 ----------------------------------------------------------------------------
 -- Arbitrary instances

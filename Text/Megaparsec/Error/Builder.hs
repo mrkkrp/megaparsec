@@ -1,9 +1,11 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE DeriveDataTypeable #-}
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 -- |
@@ -44,7 +46,6 @@ where
 import Data.Data (Data)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
-import Data.Proxy
 import Data.Set (Set)
 import qualified Data.Set as E
 import GHC.Generics
@@ -128,7 +129,7 @@ utok = unexp . Tokens . nes
 -- | Construct an “unexpected tokens” error component. An empty chunk
 -- produces 'EndOfInput'.
 utoks :: forall s. Stream s => Tokens s -> ET s
-utoks = unexp . canonicalizeTokens (Proxy :: Proxy s)
+utoks = unexp . canonicalizeTokens @s
 
 -- | Construct an “unexpected label” error component. Do not use with empty
 -- strings (for empty strings it's bottom).
@@ -148,7 +149,7 @@ etok = expe . Tokens . nes
 -- | Construct an “expected tokens” error component. An empty chunk produces
 -- 'EndOfInput'.
 etoks :: forall s. Stream s => Tokens s -> ET s
-etoks = expe . canonicalizeTokens (Proxy :: Proxy s)
+etoks = expe . canonicalizeTokens @s
 
 -- | Construct an “expected label” error component. Do not use with empty
 -- strings.
@@ -171,12 +172,12 @@ fancy = EF . E.singleton
 -- | Construct the appropriate 'ErrorItem' representation for the given
 -- token stream. The empty string produces 'EndOfInput'.
 canonicalizeTokens ::
+  forall s.
   Stream s =>
-  Proxy s ->
   Tokens s ->
   ErrorItem (Token s)
-canonicalizeTokens pxy ts =
-  case NE.nonEmpty (chunkToTokens pxy ts) of
+canonicalizeTokens ts =
+  case NE.nonEmpty (chunkToTokens @s ts) of
     Nothing -> EndOfInput
     Just xs -> Tokens xs
 

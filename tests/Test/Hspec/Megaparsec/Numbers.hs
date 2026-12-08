@@ -29,7 +29,6 @@ import Data.Char
     isOctDigit,
     toUpper,
   )
-import Data.Proxy
 import Data.Scientific (Scientific, fromFloatDigits)
 import qualified Data.Scientific as Sci
 import Data.String (IsString (..))
@@ -375,8 +374,8 @@ numberSpec
     where
       prs p = parse p ""
       prs' p = runParser' p . initialState ""
-      toStream = tokensToChunk (Proxy :: Proxy s)
-      len = chunkLength (Proxy :: Proxy s)
+      toStream = tokensToChunk @s
+      len = chunkLength @s
       decimals k = digitsOf k "0123456789"
 
 -- | Between 1 and the given number of digits from the given alphabet,

@@ -2,6 +2,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -63,7 +64,6 @@ where
 import Control.Applicative
 import Data.Char
 import Data.Functor (void)
-import Data.Proxy
 import qualified Data.Set as E
 
 import Text.Megaparsec
@@ -80,14 +80,14 @@ newline = char '\n'
 -- | Parse a carriage return character followed by a newline character.
 -- Return the sequence of characters parsed.
 crlf :: forall e s m. (MonadParsec e s m, Token s ~ Char) => m (Tokens s)
-crlf = string (tokensToChunk (Proxy :: Proxy s) "\r\n")
+crlf = string (tokensToChunk @s "\r\n")
 {-# INLINE crlf #-}
 
 -- | Parse a CRLF (see 'crlf') or LF (see 'newline') end of line. Return the
 -- sequence of characters parsed.
 eol :: forall e s m. (MonadParsec e s m, Token s ~ Char) => m (Tokens s)
 eol =
-  (tokenToChunk (Proxy :: Proxy s) <$> newline)
+  (tokenToChunk @s <$> newline)
     <|> crlf
     <?> "end of line"
 {-# INLINE eol #-}

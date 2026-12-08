@@ -1,3 +1,4 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
@@ -20,7 +21,6 @@ import Data.Foldable (toList)
 import qualified Data.List
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
-import Data.Proxy
 import Data.Sequence (Seq)
 import qualified Data.Sequence as Seq
 import Data.String (IsString, fromString)
@@ -40,13 +40,13 @@ import qualified Text.Megaparsec.Unicode as Unicode
 spec :: Spec
 spec = do
   describe "String instance of Stream" $ do
-    describeStream sproxy id id
-    describeShowTokens sproxy quotedCharGen
+    describeStream @String id id
+    describeShowTokens @String quotedCharGen
     describeReachOffset charAlphabet id id
 
   describe "ByteString instance of Stream" $ do
-    describeStream bproxy B.pack B.unpack
-    describeShowTokens bproxy quotedWordGen
+    describeStream @B.ByteString B.pack B.unpack
+    describeShowTokens @B.ByteString quotedWordGen
     describeReachOffset
       byteAlphabet
       (B.pack . fmap fromChar')
@@ -67,34 +67,35 @@ spec = do
             `shouldBe` (w, 1 + Unicode.charLength (chr (fromIntegral w)))
 
   describe "Lazy ByteString instance of Stream" $ do
-    describeStream blproxy (BL.fromChunks . fmap B.pack . chunked) BL.unpack
-    describeShowTokens blproxy quotedWordGen
+    describeStream @BL.ByteString
+      (BL.fromChunks . fmap B.pack . chunked)
+      BL.unpack
+    describeShowTokens @BL.ByteString quotedWordGen
     describeReachOffset
       byteAlphabet
       (BL.fromChunks . fmap (B.pack . fmap fromChar') . chunked)
       (fmap toChar . BL.unpack)
 
   describe "Text instance of Stream" $ do
-    describeStream tproxy T.pack T.unpack
-    describeShowTokens tproxy quotedCharGen
+    describeStream @T.Text T.pack T.unpack
+    describeShowTokens @T.Text quotedCharGen
     describeReachOffset charAlphabet T.pack T.unpack
 
   describe "Lazy Text instance of Stream" $ do
-    describeStream tlproxy (TL.fromChunks . fmap T.pack . chunked) TL.unpack
-    describeShowTokens tlproxy quotedCharGen
+    describeStream @TL.Text (TL.fromChunks . fmap T.pack . chunked) TL.unpack
+    describeShowTokens @TL.Text quotedCharGen
     describeReachOffset
       charAlphabet
       (TL.fromChunks . fmap T.pack . chunked)
       TL.unpack
 
   describe "Seq instance of Stream" $ do
-    describeStream (Proxy @(Seq Char)) Seq.fromList toList
-    describeShowTokens (Proxy @(Seq Char)) quotedCharGen
+    describeStream @(Seq Char) Seq.fromList toList
+    describeShowTokens @(Seq Char) quotedCharGen
     describeReachOffset charAlphabet Seq.fromList toList
 
   describe "default methods of Stream" $
-    describeStream
-      (Proxy @MinimalStream)
+    describeStream @MinimalStream
       MinimalStream
       (\(MinimalStream s) -> s)
 
@@ -133,34 +134,32 @@ describeStream ::
     Arbitrary (Tokens s),
     Show (Tokens s)
   ) =>
-  -- | 'Proxy' that clarifies the type of stream
-  Proxy s ->
   -- | How to construct a stream from a list of tokens
   ([Token s] -> s) ->
   -- | How to convert a stream back to a list of tokens
   (s -> [Token s]) ->
   Spec
-describeStream pxy fromTokens toTokens = do
+describeStream fromTokens toTokens = do
   describe "tokenToChunk" $
     it "produces the same result as singleton with tokensToChunk" $
       property $ \t ->
-        tokenToChunk pxy t === tokensToChunk pxy [t]
+        tokenToChunk @s t === tokensToChunk @s [t]
   describe "tokensToChunk" $
     it "list of tokens is isomorphic to chunk" $
       property $ \ts ->
-        chunkToTokens pxy (tokensToChunk pxy ts) === ts
+        chunkToTokens @s (tokensToChunk @s ts) === ts
   describe "chunkToTokens" $
     it "chunk is isomorphic to list of tokens" $
       property $ \chk ->
-        tokensToChunk pxy (chunkToTokens pxy chk) === chk
+        tokensToChunk @s (chunkToTokens @s chk) === chk
   describe "chunkLength" $
     it "returns correct length of given chunk" $
       property $ \chk ->
-        chunkLength pxy chk === length (chunkToTokens pxy chk)
+        chunkLength @s chk === length (chunkToTokens @s chk)
   describe "chunkEmpty" $
     it "only true when chunkLength returns 0" $
       property $ \chk ->
-        chunkEmpty pxy chk === (chunkLength pxy chk <= 0)
+        chunkEmpty @s chk === (chunkLength @s chk <= 0)
   describe "take1_" $
     it "unconses a token" $
       property $ \ts ->
@@ -168,12 +167,12 @@ describeStream pxy fromTokens toTokens = do
   describe "takeN_" $
     it "returns a chunk of the requested length and the rest" $
       property $ \n ts ->
-        fmap (bimap (chunkToTokens pxy) toTokens) (takeN_ n (fromTokens ts))
+        fmap (bimap (chunkToTokens @s) toTokens) (takeN_ n (fromTokens ts))
           === takeN n ts
   describe "takeWhile_" $
     it "extracts a chunk that is a prefix consisting of matching tokens" $
       property $ \(Fn f) ts ->
-        bimap (chunkToTokens pxy) toTokens (takeWhile_ f (fromTokens ts))
+        bimap (chunkToTokens @s) toTokens (takeWhile_ f (fromTokens ts))
           === span f ts
   where
     takeN n ts
@@ -189,26 +188,24 @@ describeShowTokens ::
     Show (Token s),
     Arbitrary (Token s)
   ) =>
-  -- | 'Proxy' that clarifies the type of stream
-  Proxy s ->
   -- | Generator of tokens that should be simply quoted
   Gen (Token s) ->
   Spec
-describeShowTokens pxy quotedTokGen =
+describeShowTokens quotedTokGen =
   describe "showTokens" $ do
     let f :: Tokens s -> String -> Expectation
-        f x y = showTokens pxy (NE.fromList $ chunkToTokens pxy x) `shouldBe` y
+        f x y = showTokens @s (NE.fromList $ chunkToTokens @s x) `shouldBe` y
     forM_ namedTokens $ \(x, name) ->
       it ("shows " ++ name ++ " correctly") (f (fromString x) name)
     it "shows other single characters in single quotes" $
       property $
         forAll quotedTokGen $ \x -> do
-          let r = showTokens pxy (x :| [])
+          let r = showTokens @s (x :| [])
           head r `shouldBe` '\''
           last r `shouldBe` '\''
     it "shows strings in double quotes" $
       property $ \x (NonEmpty xs) -> do
-        let r = showTokens pxy (x :| xs)
+        let r = showTokens @s (x :| xs)
         when (r == "crlf newline") discard
         head r `shouldBe` '\"'
         last r `shouldBe` '\"'
@@ -356,9 +353,9 @@ newtype MinimalStream = MinimalStream String
 instance Stream MinimalStream where
   type Token MinimalStream = Char
   type Tokens MinimalStream = String
-  tokensToChunk Proxy = id
-  chunkToTokens Proxy = id
-  chunkLength Proxy = length
+  tokensToChunk = id
+  chunkToTokens = id
+  chunkLength = length
   take1_ (MinimalStream s) = coerce (take1_ s)
   takeN_ n (MinimalStream s) = coerce (takeN_ n s)
   takeWhile_ f (MinimalStream s) = coerce (takeWhile_ f s)

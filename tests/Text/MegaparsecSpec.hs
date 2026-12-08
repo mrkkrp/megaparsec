@@ -7,6 +7,7 @@
 {-# LANGUAGE RecursiveDo #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TupleSections #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
@@ -41,7 +42,6 @@ import Data.List (isPrefixOf)
 import qualified Data.List as DL
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (fromMaybe)
-import Data.Proxy
 import Data.Semigroup
 import qualified Data.Sequence as Seq
 import qualified Data.Set as E
@@ -2162,8 +2162,8 @@ fromDesc = go
       DChar c -> fromEnum <$> char c
       DOptional c -> maybe 0 fromEnum <$> optional (char c)
       DMany c -> length <$> many (char c)
-      DChunk x -> len <$> chunk (tokensToChunk pxy x)
-      DChunk' x -> len <$> string' (tokensToChunk pxy x)
+      DChunk x -> len <$> chunk (tokensToChunk @s x)
+      DChunk' x -> len <$> string' (tokensToChunk @s x)
       DTakeWhile c -> len <$> takeWhileP (Just ("many " ++ [c])) (== c)
       DTakeWhile1 c -> len <$> takeWhile1P (Just ("some " ++ [c])) (== c)
       DTakeP n -> len <$> takeP (Just "any") n
@@ -2179,8 +2179,7 @@ fromDesc = go
       DRecovery d -> withRecovery (\e -> -1 <$ registerParseError e) (go d)
       DSeq d0 d1 -> (+) <$> go d0 <*> go d1
       DAlt d0 d1 -> go d0 <|> go d1
-    pxy = Proxy :: Proxy s
-    len = chunkLength pxy
+    len = chunkLength @s
 
 -- | Characters that generated parsers match, including those that affect
 -- how parse errors are rendered.
@@ -2249,13 +2248,12 @@ outcome d s =
   ( stateOffset st,
     line,
     pstateSourcePos pst,
-    chunkToTokens pxy (fst (takeWhile_ (const True) (stateInput st))),
+    chunkToTokens @s (fst (takeWhile_ (const True) (stateInput st))),
     first errorBundlePretty r
   )
   where
     (st, r) = runParser' (fromDesc d) (initialState "" s)
     (line, pst) = reachOffset (stateOffset st) (statePosState st)
-    pxy = Proxy :: Proxy s
 
 -- | Split a list into chunks of random lengths.
 splits :: [a] -> Gen [[a]]
