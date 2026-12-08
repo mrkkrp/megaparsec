@@ -41,7 +41,6 @@ import Control.Monad
 import Control.Monad.Accum
 import Control.Monad.Cont.Class
 import Control.Monad.Error.Class
-import Control.Monad.Fail qualified as Fail
 import Control.Monad.Fix
 import Control.Monad.IO.Class
 import Control.Monad.Reader.Class
@@ -49,7 +48,6 @@ import Control.Monad.State.Class
 import Control.Monad.Trans
 import Control.Monad.Writer.Class
 import Data.Kind (Type)
-import Data.List.NonEmpty (NonEmpty (..))
 import Data.List.NonEmpty qualified as NE
 import Data.Semigroup
 import Data.Set (Set)
@@ -259,7 +257,7 @@ pBind m k = ParsecT $ \s cok cerr eok eerr ->
    in unParser m s mcok cerr meok eerr
 {-# INLINE pBind #-}
 
-instance Stream s => Fail.MonadFail (ParsecT e s m) where
+instance Stream s => MonadFail (ParsecT e s m) where
   fail = pFail
 
 pFail :: String -> ParsecT e s m a
@@ -473,7 +471,7 @@ pLookAhead p = ParsecT $ \s _ cerr eok eerr ->
 
 pNotFollowedBy :: Stream s => ParsecT e s m a -> ParsecT e s m ()
 pNotFollowedBy p = ParsecT $ \s@(State input o _ _) _ _ eok eerr ->
-  let what = maybe EndOfInput (Tokens . nes . fst) (take1_ input)
+  let what = maybe EndOfInput (Tokens . NE.singleton . fst) (take1_ input)
       unexpected u = TrivialError o (pure u) E.empty
       cok' _ _ _ = eerr (unexpected what) s
       cerr' _ _ = eok () s mempty
@@ -518,7 +516,7 @@ pEof = ParsecT $ \s@(State input o pst de) _ _ eok eerr ->
   case take1_ input of
     Nothing -> eok () s mempty
     Just (x, _) ->
-      let us = (pure . Tokens . nes) x
+      let us = (pure . Tokens . NE.singleton) x
           ps = E.singleton EndOfInput
        in eerr
             (TrivialError o us ps)
@@ -539,7 +537,7 @@ pToken test ps = ParsecT $ \s@(State input o pst de) cok _ _ eerr ->
     Just (c, cs) ->
       case test c of
         Nothing ->
-          let us = (Just . Tokens . nes) c
+          let us = (Just . Tokens . NE.singleton) c
            in eerr
                 (TrivialError o us ps)
                 (State input o pst de)
@@ -611,7 +609,7 @@ pTakeWhile1P ml f = ParsecT $ \(State input o pst de) cok _ _ eerr ->
           let us = pure $
                 case take1_ input of
                   Nothing -> EndOfInput
-                  Just (t, _) -> Tokens (nes t)
+                  Just (t, _) -> Tokens (NE.singleton t)
               ps = maybe E.empty E.singleton el
            in eerr
                 (TrivialError o us ps)
@@ -666,10 +664,6 @@ oneShot2 f = oneShot (\a -> oneShot (f a))
 oneShot3 :: (a -> b -> c -> d) -> a -> b -> c -> d
 oneShot3 f = oneShot (\a -> oneShot (\b -> oneShot (f a b)))
 {-# INLINE oneShot3 #-}
-
-nes :: a -> NonEmpty a
-nes x = x :| []
-{-# INLINE nes #-}
 
 ----------------------------------------------------------------------------
 -- Helper functions

@@ -38,7 +38,6 @@ module Text.Megaparsec.Error.Builder
 where
 
 import Data.Data (Data)
-import Data.List.NonEmpty (NonEmpty (..))
 import Data.List.NonEmpty qualified as NE
 import Data.Set (Set)
 import Data.Set qualified as E
@@ -118,7 +117,7 @@ errFancy p (EF xs) = FancyError p xs
 
 -- | Construct an “unexpected token” error component.
 utok :: Token s -> ET s
-utok = unexp . Tokens . nes
+utok = unexp . Tokens . NE.singleton
 
 -- | Construct an “unexpected tokens” error component. An empty chunk
 -- produces 'EndOfInput'.
@@ -138,7 +137,7 @@ ueof = unexp EndOfInput
 
 -- | Construct an “expected token” error component.
 etok :: Token s -> ET s
-etok = expe . Tokens . nes
+etok = expe . Tokens . NE.singleton
 
 -- | Construct an “expected tokens” error component. An empty chunk produces
 -- 'EndOfInput'.
@@ -182,7 +181,3 @@ unexp u = ET (pure u) E.empty
 -- | Lift an expected item into 'ET'.
 expe :: ErrorItem (Token s) -> ET s
 expe p = ET Nothing (E.singleton p)
-
--- | Make a singleton non-empty list from a value.
-nes :: a -> NonEmpty a
-nes x = x :| []
