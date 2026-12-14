@@ -119,6 +119,10 @@ data Result s e a
 
 -- | @'ParsecT' e s m a@ is a parser with custom error data component @e@,
 -- stream type @s@, underlying monad @m@, and return type @a@.
+--
+-- The continuation for errors that consume no input receives the expected
+-- items at the current offset as 'Hints', including those of the error
+-- itself when it happened there.
 type ParsecT :: Type -> Type -> (Type -> Type) -> Type -> Type
 newtype ParsecT e s m a = ParsecT
   { unParser ::
@@ -127,7 +131,7 @@ newtype ParsecT e s m a = ParsecT
       (a -> State s e -> Hints (Token s) -> m b) -> -- consumed-OK
       (ParseError s e -> State s e -> m b) -> -- consumed-error
       (a -> State s e -> Hints (Token s) -> m b) -> -- empty-OK
-      (ParseError s e -> State s e -> m b) -> -- empty-error
+      (ParseError s e -> State s e -> Hints (Token s) -> m b) -> -- empty-error
       m b
   }
 
@@ -191,7 +195,7 @@ pAp m k = ParsecT $ \s cok cerr eok eerr ->
           (oneShot3 $ \y -> cok (x y))
           cerr
           (accHints hs (oneShot3 $ \y -> cok (x y)))
-          (withHints hs cerr)
+          (oneShot3 $ \err s'' _ -> withHints hs cerr err s'')
       meok = oneShot3 $ \x s' hs ->
         unParser
           k
@@ -199,7 +203,7 @@ pAp m k = ParsecT $ \s cok cerr eok eerr ->
           (oneShot3 $ \y -> cok (x y))
           cerr
           (accHints hs (oneShot3 $ \y -> eok (x y)))
-          (withHints hs eerr)
+          (oneShot3 $ \err s'' hs' -> withHints hs eerr err s'' (hs <> hs'))
    in unParser m s mcok cerr meok eerr
 {-# INLINE pAp #-}
 
@@ -219,7 +223,7 @@ pMany p = ParsecT $ \s cok cerr eok _ ->
           (\x -> go (f . (x :)) cok)
           cerr
           (\x s'' hs' -> go (f . (x :)) ok s'' (hs <> hs'))
-          (\err _ -> ok (f []) s' (hs <> toHints (stateOffset s') err))
+          (\_ _ hs' -> ok (f []) s' (hs <> hs'))
    in go id eok s mempty
 {-# INLINE pMany #-}
 
@@ -245,7 +249,7 @@ pBind m k = ParsecT $ \s cok cerr eok eerr ->
           cok
           cerr
           (accHints hs cok)
-          (withHints hs cerr)
+          (oneShot3 $ \err s'' _ -> withHints hs cerr err s'')
       meok = oneShot3 $ \x s' hs ->
         unParser
           (k x)
@@ -253,17 +257,17 @@ pBind m k = ParsecT $ \s cok cerr eok eerr ->
           cok
           cerr
           (accHints hs eok)
-          (withHints hs eerr)
+          (oneShot3 $ \err s'' hs' -> withHints hs eerr err s'' (hs <> hs'))
    in unParser m s mcok cerr meok eerr
 {-# INLINE pBind #-}
 
 instance Stream s => MonadFail (ParsecT e s m) where
   fail = pFail
 
-pFail :: String -> ParsecT e s m a
+pFail :: Stream s => String -> ParsecT e s m a
 pFail msg = ParsecT $ \s@(State _ o _ _) _ _ _ eerr ->
   let d = E.singleton (ErrorFail msg)
-   in eerr (FancyError o d) s
+   in eerr (FancyError o d) s mempty
 {-# INLINE pFail #-}
 
 instance (Stream s, MonadIO m) => MonadIO (ParsecT e s m) where
@@ -278,7 +282,7 @@ instance (Stream s, MonadState st m) => MonadState st (ParsecT e s m) where
   put = lift . put
 
 hoistP ::
-  Monad m =>
+  (Stream s, Monad m) =>
   (m (Reply e s a) -> m (Reply e s b)) ->
   ParsecT e s m a ->
   ParsecT e s m b
@@ -315,7 +319,7 @@ instance (Stream s, MonadError e' m) => MonadError e' (ParsecT e s m) where
       runParsecT (h e) s
 
 mkParsecT ::
-  Monad m =>
+  (Stream s, Monad m) =>
   (State s e -> m (Reply e s a)) ->
   ParsecT e s m a
 mkParsecT k = ParsecT $ \s cok cerr eok eerr -> do
@@ -328,10 +332,11 @@ mkParsecT k = ParsecT $ \s cok cerr eok eerr -> do
     NotConsumed ->
       case result of
         OK hs x -> eok x s' hs
-        Error e -> eerr e s'
+        Error e -> eerr e s' (toHints (stateOffset s') e)
 {-# INLINE mkParsecT #-}
 
 pmkParsec ::
+  Stream s =>
   (State s e -> Reply e s a) ->
   ParsecT e s m a
 pmkParsec k = ParsecT $ \s cok cerr eok eerr ->
@@ -344,7 +349,7 @@ pmkParsec k = ParsecT $ \s cok cerr eok eerr ->
         NotConsumed ->
           case result of
             OK hs x -> eok x s' hs
-            Error e -> eerr e s'
+            Error e -> eerr e s' (toHints (stateOffset s') e)
 {-# INLINE pmkParsec #-}
 
 -- | 'mzero' is a parser that __fails__ without consuming input.
@@ -361,9 +366,9 @@ instance (Ord e, Stream s) => MonadPlus (ParsecT e s m) where
   mzero = pZero
   mplus = pPlus
 
-pZero :: ParsecT e s m a
+pZero :: Stream s => ParsecT e s m a
 pZero = ParsecT $ \s@(State _ o _ _) _ _ _ eerr ->
-  eerr (TrivialError o Nothing E.empty) s
+  eerr (TrivialError o Nothing E.empty) s mempty
 {-# INLINE pZero #-}
 
 pPlus ::
@@ -372,25 +377,17 @@ pPlus ::
   ParsecT e s m a ->
   ParsecT e s m a
 pPlus m n = ParsecT $ \s cok cerr eok eerr ->
-  let meerr = oneShot2 $ \err ms ->
+  let meerr = oneShot3 $ \err ms hs ->
         let ncerr = oneShot2 $ \err' s' ->
               cerr (err' <> err) (longestMatch ms s')
-            neok = oneShot3 $ \x s' hs ->
-              eok x s' (toHints (stateOffset s') err <> hs)
-            neerr = oneShot2 $ \err' s' ->
-              let combinedErr = combineErrors (stateOffset s) err err'
-               in eerr combinedErr (longestMatch ms s')
+            neok = oneShot3 $ \x s' hs' -> eok x s' (hs <> hs')
+            -- NOTE The longest match is reported, while the hints keep the
+            -- expected items of the branches that failed where the
+            -- alternation started, so that ('<|>') stays associative.
+            neerr = oneShot3 $ \err' s' hs' ->
+              eerr (err' <> err) (longestMatch ms s') (hs <> hs')
          in unParser n s cok ncerr neok neerr
    in unParser m s cok cerr eok meerr
-  where
-    combineErrors altOffset e1 e2 = case (e1, e2) of
-      (TrivialError o1 u1 p1, TrivialError o2 _ _)
-        | o1 == altOffset && o2 > altOffset ->
-            TrivialError altOffset u1 p1
-      (TrivialError o1 _ _, TrivialError o2 u2 p2)
-        | o2 == altOffset && o1 > altOffset ->
-            TrivialError altOffset u2 p2
-      _ -> e2 <> e1
 {-# INLINE pPlus #-}
 
 -- | From two states, return the one with the greater number of processed
@@ -436,9 +433,11 @@ instance (Ord e, Stream s) => MonadParsec e s (ParsecT e s m) where
   mkParsec = pmkParsec
 
 pParseError ::
+  Stream s =>
   ParseError s e ->
   ParsecT e s m a
-pParseError e = ParsecT $ \s _ _ _ eerr -> eerr e s
+pParseError e = ParsecT $ \s _ _ _ eerr ->
+  eerr e s (toHints (stateOffset s) e)
 {-# INLINE pParseError #-}
 
 pLabel :: String -> ParsecT e s m a -> ParsecT e s m a
@@ -449,18 +448,23 @@ pLabel l p = ParsecT $ \s cok cerr eok eerr ->
           Nothing -> cok x s' (refreshHints hs Nothing)
           Just _ -> cok x s' hs
       eok' = oneShot3 $ \x s' hs -> eok x s' (refreshHints hs el)
-      eerr' = oneShot2 $ \err -> eerr $
+      eerr' = oneShot3 $ \err s' hs ->
         case err of
-          (TrivialError pos us _) ->
-            TrivialError pos us (maybe E.empty E.singleton el)
-          _ -> err
+          TrivialError pos us _ ->
+            let ps = maybe E.empty E.singleton el
+                hs'
+                  | pos == stateOffset s' = Hints ps
+                  | otherwise = refreshHints hs el
+             in eerr (TrivialError pos us ps) s' hs'
+          _ -> eerr err s' (refreshHints hs el)
    in unParser p s cok' cerr eok' eerr'
 {-# INLINE pLabel #-}
 
-pTry :: ParsecT e s m a -> ParsecT e s m a
+pTry :: Stream s => ParsecT e s m a -> ParsecT e s m a
 pTry p = ParsecT $ \s cok _ eok eerr ->
-  let eerr' = oneShot2 $ \err _ -> eerr err s
-   in unParser p s cok eerr' eok eerr'
+  let cerr' = oneShot2 $ \err _ -> eerr err s (toHints (stateOffset s) err)
+      eerr' = oneShot3 $ \err _ hs -> eerr err s hs
+   in unParser p s cok cerr' eok eerr'
 {-# INLINE pTry #-}
 
 pLookAhead :: Stream s => ParsecT e s m a -> ParsecT e s m a
@@ -473,10 +477,10 @@ pNotFollowedBy :: Stream s => ParsecT e s m a -> ParsecT e s m ()
 pNotFollowedBy p = ParsecT $ \s@(State input o _ _) _ _ eok eerr ->
   let what = maybe EndOfInput (Tokens . NE.singleton . fst) (take1_ input)
       unexpected u = TrivialError o (pure u) E.empty
-      cok' _ _ _ = eerr (unexpected what) s
+      cok' _ _ _ = eerr (unexpected what) s mempty
       cerr' _ _ = eok () s mempty
-      eok' _ _ _ = eerr (unexpected what) s
-      eerr' _ _ = eok () s mempty
+      eok' _ _ _ = eerr (unexpected what) s mempty
+      eerr' _ _ _ = eok () s mempty
    in unParser p s cok' cerr' eok' eerr'
 {-# INLINE pNotFollowedBy #-}
 
@@ -490,13 +494,13 @@ pWithRecovery r p = ParsecT $ \s cok cerr eok eerr ->
         let rcok x s' _ = cok x s' mempty
             rcerr _ _ = cerr err ms
             reok x s' _ = cok x s' (toHints (stateOffset s') err)
-            reerr _ _ = cerr err ms
+            reerr _ _ _ = cerr err ms
          in unParser (r err) ms rcok rcerr reok reerr
-      meerr err ms =
+      meerr err ms hs =
         let rcok x s' _ = cok x s' (toHints (stateOffset s') err)
-            rcerr _ _ = eerr err ms
-            reok x s' _ = eok x s' (toHints (stateOffset s') err)
-            reerr _ _ = eerr err ms
+            rcerr _ _ = eerr err ms hs
+            reok x s' _ = eok x s' hs
+            reerr _ _ _ = eerr err ms hs
          in unParser (r err) ms rcok rcerr reok reerr
    in unParser p s cok mcerr eok meerr
 {-# INLINE pWithRecovery #-}
@@ -507,7 +511,7 @@ pObserving ::
   ParsecT e s m (Either (ParseError s e) a)
 pObserving p = ParsecT $ \s cok _ eok _ ->
   let cerr' err s' = cok (Left err) s' mempty
-      eerr' err s' = eok (Left err) s' (toHints (stateOffset s') err)
+      eerr' err s' hs = eok (Left err) s' hs
    in unParser p s (cok . Right) cerr' (eok . Right) eerr'
 {-# INLINE pObserving #-}
 
@@ -521,6 +525,7 @@ pEof = ParsecT $ \s@(State input o pst de) _ _ eok eerr ->
        in eerr
             (TrivialError o us ps)
             (State input o pst de)
+            (Hints ps)
 {-# INLINE pEof #-}
 
 pToken ::
@@ -530,19 +535,13 @@ pToken ::
   Set (ErrorItem (Token s)) ->
   ParsecT e s m a
 pToken test ps = ParsecT $ \s@(State input o pst de) cok _ _ eerr ->
-  case take1_ input of
-    Nothing ->
-      let us = pure EndOfInput
-       in eerr (TrivialError o us ps) s
-    Just (c, cs) ->
-      case test c of
-        Nothing ->
-          let us = (Just . Tokens . NE.singleton) c
-           in eerr
-                (TrivialError o us ps)
-                (State input o pst de)
-        Just x ->
-          cok x (State cs (o + 1) pst de) mempty
+  let unexpected us = eerr (TrivialError o (Just us) ps) s (Hints ps)
+   in case take1_ input of
+        Nothing -> unexpected EndOfInput
+        Just (c, cs) ->
+          case test c of
+            Nothing -> unexpected (Tokens (NE.singleton c))
+            Just x -> cok x (State cs (o + 1) pst de) mempty
 {-# INLINE pToken #-}
 
 pTokens ::
@@ -552,14 +551,12 @@ pTokens ::
   Tokens s ->
   ParsecT e s m (Tokens s)
 pTokens f tts = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
-  let unexpected pos' u =
-        let us = pure u
-            ps = (E.singleton . Tokens . NE.fromList . chunkToTokens @s) tts
-         in TrivialError pos' us ps
+  let ps = (E.singleton . Tokens . NE.fromList . chunkToTokens @s) tts
+      unexpected u = TrivialError o (pure u) ps
       len = chunkLength @s tts
    in case takeN_ len input of
         Nothing ->
-          eerr (unexpected o EndOfInput) s
+          eerr (unexpected EndOfInput) s (Hints ps)
         Just (tts', input') ->
           if f tts tts'
             then
@@ -568,8 +565,8 @@ pTokens f tts = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
                     then eok tts' st mempty
                     else cok tts' st mempty
             else
-              let ps = (Tokens . NE.fromList . chunkToTokens @s) tts'
-               in eerr (unexpected o ps) (State input o pst de)
+              let us = (Tokens . NE.fromList . chunkToTokens @s) tts'
+               in eerr (unexpected us) (State input o pst de) (Hints ps)
 {-# INLINE pTokens #-}
 
 pTakeWhileP ::
@@ -614,6 +611,7 @@ pTakeWhile1P ml f = ParsecT $ \(State input o pst de) cok _ _ eerr ->
            in eerr
                 (TrivialError o us ps)
                 (State input o pst de)
+                (Hints ps)
         else cok ts (State input' (o + len) pst de) hs
 {-# INLINE pTakeWhile1P #-}
 
@@ -629,7 +627,7 @@ pTakeP ml n' = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
       ps = maybe E.empty E.singleton el
    in case takeN_ n input of
         Nothing ->
-          eerr (TrivialError o (pure EndOfInput) ps) s
+          eerr (TrivialError o (pure EndOfInput) ps) s (Hints ps)
         Just (ts, input') ->
           let len = chunkLength @s ts
               st = State input' (o + len) pst de
@@ -638,6 +636,7 @@ pTakeP ml n' = ParsecT $ \s@(State input o pst de) cok _ eok eerr ->
                   eerr
                     (TrivialError (o + len) (pure EndOfInput) ps)
                     (State input o pst de)
+                    mempty
                 else
                   -- NOTE When nothing has been taken we must report that no
                   -- input has been consumed, otherwise e.g. ('<|>') would
@@ -698,12 +697,10 @@ withHints ::
   -- | Hints to use
   Hints (Token s) ->
   -- | Continuation to influence
-  (ParseError s e -> State s e -> m b) ->
+  (ParseError s e -> r) ->
   -- | First argument of resulting continuation
   ParseError s e ->
-  -- | Second argument of resulting continuation
-  State s e ->
-  m b
+  r
 withHints (Hints ps') c e =
   case e of
     TrivialError pos us ps -> c (TrivialError pos us (E.union ps ps'))
@@ -746,7 +743,7 @@ runParsecT p s = unParser p s cok cerr eok eerr
     cok a s' hs = return $ Reply s' Consumed (OK hs a)
     cerr err s' = return $ Reply s' Consumed (Error err)
     eok a s' hs = return $ Reply s' NotConsumed (OK hs a)
-    eerr err s' = return $ Reply s' NotConsumed (Error err)
+    eerr err s' _ = return $ Reply s' NotConsumed (Error err)
 
 -- | Transform any custom errors thrown by the parser using the given
 -- function. Similar in function and purpose to @withExceptT@.
@@ -781,6 +778,6 @@ withParsecT f p =
         cok' x st hs = cok x (adjustState st) hs
         cerr' e st = cerr (mapParseError f e) (adjustState st)
         eok' x st hs = eok x (adjustState st) hs
-        eerr' e st = eerr (mapParseError f e) (adjustState st)
+        eerr' e st hs = eerr (mapParseError f e) (adjustState st) hs
      in unParser p s' cok' cerr' eok' eerr'
 {-# INLINE withParsecT #-}

@@ -202,11 +202,15 @@ spec = do
           $ it "fails with the right error"
           $ prs pRightAssociative s `shouldFailWith` e
       context "when a branch fails ahead of the alternation due to try" $ do
-        context "when the other branch fails where the alternation started" $
-          it "reports the error there keeping its expected items" $ do
+        context "when the other branch fails where the alternation started" $ do
+          it "prefers the longest match" $ do
             let p = try (char 'a' >> char 'b') <|> char 'c'
-            prs p "ad" `shouldFailWith` err 0 (utok 'a' <> etok 'c')
+            prs p "ad" `shouldFailWith` err 1 (utok 'd' <> etok 'b')
             prs' p "ad" `failsLeaving` "ad"
+          it "keeps the expected items of the other branch as hints" $ do
+            let p = try (char 'a' >> char 'b') <|> char 'c' <|> pure 'z'
+            prs (p *> char 'e') "ad"
+              `shouldFailWith` err 0 (utok 'a' <> etok 'c' <> etok 'e')
         context "when both branches fail ahead at the same offset" $
           it "prefers the longest match" $ do
             let p = try (char 'a' >> char 'b') <|> try (char 'a' >> char 'c')

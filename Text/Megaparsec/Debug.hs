@@ -271,8 +271,8 @@ instance
           flip trace (eok x s' hs) $
             l (DbgIn (unfold (stateInput s)))
               ++ l (DbgEOK (streamTake (streamDelta s s') (stateInput s)) x hs)
-        eerr' err s' =
-          flip trace (eerr err s') $
+        eerr' err s' hs =
+          flip trace (eerr err s' hs) $
             l (DbgIn (unfold (stateInput s)))
               ++ l (DbgEERR (streamTake (streamDelta s s') (stateInput s)) err)
      in unParser p s cok' cerr' eok' eerr'

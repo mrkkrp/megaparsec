@@ -279,7 +279,7 @@ runParserT' ::
   -- | Initial state
   State s e ->
   m (State s e, Either (ParseErrorBundle s e) a)
-runParserT' p s = unParser p s ok err ok err
+runParserT' p s = unParser p s ok err ok (\e s' _ -> err e s')
   where
     ok x s' _ =
       return $ case NE.nonEmpty (stateParseErrors s') of
