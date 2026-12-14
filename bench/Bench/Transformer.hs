@@ -121,7 +121,7 @@ methods = skipMany $ do
   void (withRecovery (const (pure "")) (try (tokens (==) "13")))
   void (takeWhileP Nothing isDigit)
   void (takeP Nothing 1)
-  mkParsec (\s -> Reply s NotConsumed (OK mempty ()))
+  mkParsec (\s -> Reply s NotConsumed (OK ()))
   getParserState >>= updateParserState . const
   parseError (TrivialError 0 Nothing E.empty) <|> pure ()
   where

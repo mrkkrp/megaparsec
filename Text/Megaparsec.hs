@@ -118,7 +118,7 @@ import Data.Set qualified as E
 import Text.Megaparsec.Class
 import Text.Megaparsec.Error
 import Text.Megaparsec.Internal
-import Text.Megaparsec.Pos
+import Text.Megaparsec.Pos hiding (initialPosState)
 import Text.Megaparsec.State
 import Text.Megaparsec.Stream
 
@@ -177,6 +177,7 @@ type Parsec e s = ParsecT e s Identity
 --
 -- 'parse' is the same as 'runParser'.
 parse ::
+  Stream s =>
   -- | Parser to run
   Parsec e s a ->
   -- | Name of source file
@@ -228,6 +229,7 @@ parseTest p input =
 --
 -- 'runParser' is the same as 'parse'.
 runParser ::
+  Stream s =>
   -- | Parser to run
   Parsec e s a ->
   -- | Name of source file
@@ -244,6 +246,7 @@ runParser p name s = snd $ runParser' p (initialState name s)
 --
 -- @since 4.2.0
 runParser' ::
+  Stream s =>
   -- | Parser to run
   Parsec e s a ->
   -- | Initial state
@@ -257,7 +260,7 @@ runParser' p = runIdentity . runParserT' p
 -- underlying monad @m@ that returns either a 'ParseErrorBundle' ('Left') or
 -- a value of type @a@ ('Right').
 runParserT ::
-  Monad m =>
+  (Monad m, Stream s) =>
   -- | Parser to run
   ParsecT e s m a ->
   -- | Name of source file
@@ -273,7 +276,7 @@ runParserT p name s = snd <$> runParserT' p (initialState name s)
 --
 -- @since 4.2.0
 runParserT' ::
-  Monad m =>
+  (Monad m, Stream s) =>
   -- | Parser to run
   ParsecT e s m a ->
   -- | Initial state
@@ -281,16 +284,24 @@ runParserT' ::
   m (State s e, Either (ParseErrorBundle s e) a)
 runParserT' p s = unParser p s ok err ok err
   where
-    ok x s' _ =
+    ok x s' =
       return $ case NE.nonEmpty (stateParseErrors s') of
         Nothing -> (s', Right x)
         Just de -> (s', Left (toBundle de))
-    err e s' = return (s', Left (toBundle (e :| stateParseErrors s')))
+    err e s' =
+      return (s', Left (toBundle (withHints s' e :| stateParseErrors s')))
     toBundle es =
       ParseErrorBundle
         { bundleErrors = NE.sortWith errorOffset es,
           bundlePosState = statePosState s
         }
+{-# INLINEABLE runParserT' #-}
+{-# SPECIALIZE runParserT' ::
+  Stream s =>
+  ParsecT e s Identity a ->
+  State s e ->
+  Identity (State s e, Either (ParseErrorBundle s e) a)
+  #-}
 
 ----------------------------------------------------------------------------
 -- Signaling parse errors
@@ -353,8 +364,8 @@ customFailure = fancyFailure . E.singleton . ErrorCustom
 -- wrapper. This applies to both normal and delayed 'ParseError's.
 --
 -- As a side effect of the implementation, the inner computation will start
--- with an empty collection of delayed errors, and they will be updated and
--- “restored” on the way out of 'region'.
+-- with an empty collection of delayed errors and no hints, and they will be
+-- updated and “restored” on the way out of 'region'.
 --
 -- @since 5.3.0
 region ::
@@ -365,12 +376,19 @@ region ::
   m a ->
   m a
 region f m = do
-  deSoFar <- stateParseErrors <$> getParserState
-  updateParserState $ \s ->
-    s{stateParseErrors = []}
+  s0 <- getParserState
+  setParserState s0{stateParseErrors = [], stateHints = E.empty}
   r <- observing m
   updateParserState $ \s ->
-    s{stateParseErrors = (f <$> stateParseErrors s) ++ deSoFar}
+    let de = (f <$> stateParseErrors s) ++ stateParseErrors s0
+        hs = either (const E.empty) (const (stateHints s)) r
+     in s
+          { stateParseErrors = de,
+            stateHints =
+              if stateOffset s == stateOffset s0
+                then stateHints s0 <> hs
+                else hs
+          }
   case r of
     Left err -> parseError (f err)
     Right x -> return x
@@ -610,7 +628,7 @@ getInput = stateInput <$> getParserState
 
 -- | @'setInput' input@ continues parsing with @input@.
 setInput :: MonadParsec e s m => s -> m ()
-setInput s = updateParserState (\(State _ o pst de) -> State s o pst de)
+setInput s = updateParserState (\(State _ o pst de hs) -> State s o pst de hs)
 {-# INLINE setInput #-}
 
 -- | Return the current source position. This function /is not cheap/, so do
@@ -645,8 +663,8 @@ getOffset = stateOffset <$> getParserState
 --
 -- @since 7.0.0
 setOffset :: MonadParsec e s m => Int -> m ()
-setOffset o = updateParserState $ \(State s _ pst de) ->
-  State s o pst de
+setOffset o = updateParserState $ \(State s _ pst de hs) ->
+  State s o pst de hs
 {-# INLINE setOffset #-}
 
 -- | @'setParserState' st@ sets the parser state to @st@.

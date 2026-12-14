@@ -28,6 +28,10 @@ module Text.Megaparsec.Pos
     SourcePos (..),
     initialPos,
     sourcePosPretty,
+
+    -- * Positional state
+    PosState (..),
+    initialPosState,
   )
 where
 
@@ -141,3 +145,45 @@ sourcePosPretty (SourcePos n l c)
   | otherwise = n <> ":" <> showLC
   where
     showLC = show (unPos l) <> ":" <> show (unPos c)
+
+----------------------------------------------------------------------------
+-- Positional state
+
+-- | A special kind of state that is used to calculate line\/column
+-- positions on demand.
+--
+-- @since 7.0.0
+data PosState s = PosState
+  { -- | The rest of the input to process
+    pstateInput :: s,
+    -- | Offset corresponding to the beginning of 'pstateInput'
+    pstateOffset :: !Int,
+    -- | Source position corresponding to the beginning of 'pstateInput'
+    pstateSourcePos :: !SourcePos,
+    -- | Tab width to use for column calculation
+    pstateTabWidth :: Pos,
+    -- | Prefix to prepend to the offending line
+    pstateLinePrefix :: String
+  }
+  deriving (Show, Eq, Data, Generic)
+
+instance NFData s => NFData (PosState s)
+
+-- | Given the name of the source file and the input, construct the initial
+-- positional state.
+--
+-- @since 9.6.0
+initialPosState ::
+  -- | Name of the file the input is coming from
+  FilePath ->
+  -- | Input
+  s ->
+  PosState s
+initialPosState name s =
+  PosState
+    { pstateInput = s,
+      pstateOffset = 0,
+      pstateSourcePos = initialPos name,
+      pstateTabWidth = defaultTabWidth,
+      pstateLinePrefix = ""
+    }

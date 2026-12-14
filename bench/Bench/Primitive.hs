@@ -193,9 +193,9 @@ benchmarks =
 
 -- | Take one token, the way the primitives do, from outside of 'ParsecT'.
 next :: State Text Void -> Reply Void Text Char
-next s@(State input o pst de) =
+next s@(State input o pst de _) =
   case T.uncons input of
     Nothing ->
       Reply s NotConsumed (Error (TrivialError o (Just EndOfInput) E.empty))
     Just (c, cs) ->
-      Reply (State cs (o + 1) pst de) Consumed (OK mempty c)
+      Reply (State cs (o + 1) pst de E.empty) Consumed (OK c)

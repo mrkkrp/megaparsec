@@ -100,6 +100,36 @@
   and `RWST` of `transformers`. [PR
   642](https://github.com/mrkkrp/megaparsec/pull/642).
 
+* Hints, the items expected at the current offset by the parsers that have
+  already run there, are now kept in the new `stateHints` field of `State`
+  instead of being passed to the continuations of `ParsecT`. The `Hints`
+  type, `accHints`, and `refreshHints` are gone from
+  `Text.Megaparsec.Internal`, `OK` no longer carries hints, and `toHints`
+  and `withHints` now work with `Set`s and `State`. The functions that run
+  parsers now require `Stream s`. `withRecovery` keeps the hints of the
+  recovering parser, and the errors that `observing` returns include the
+  hints at their offset. The function of `region` no longer has the
+  expected items of the original error added back to its result. [PR
+  647](https://github.com/mrkkrp/megaparsec/pull/647).
+
+* `(<|>)` again reports the error of the branch that got furthest, as
+  before 9.8.0, when one branch fails ahead of where the alternation
+  started (which can happen because of `try`) and the other fails there.
+  The expected items of the branch that failed there are kept as hints for
+  the errors that follow, so `(<|>)` stays associative. [Issue
+  645](https://github.com/mrkkrp/megaparsec/issues/645), [PR
+  647](https://github.com/mrkkrp/megaparsec/pull/647).
+
+* Hints are now added only to errors at the offset where they were
+  collected. Before, an error reported at another offset, for example with
+  `parseError` after consuming input or with `region` and
+  `setErrorOffset`, also listed the items expected at the current offset.
+  [PR 647](https://github.com/mrkkrp/megaparsec/pull/647).
+
+* `PosState` and `initialPosState` are now defined in
+  `Text.Megaparsec.Pos`. `Text.Megaparsec.State` still re-exports them.
+  [PR 647](https://github.com/mrkkrp/megaparsec/pull/647).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

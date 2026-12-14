@@ -32,6 +32,7 @@ import Control.Monad.Trans.Writer.Strict qualified as S
 import Data.Bifunctor (Bifunctor (first))
 import Data.List qualified as List
 import Data.List.NonEmpty qualified as NE
+import Data.Set (Set)
 import Data.Set qualified as E
 import Debug.Trace
 
@@ -259,30 +260,31 @@ instance
   dbg lbl p = ParsecT $ \s cok cerr eok eerr ->
     let l = dbgLog lbl
         unfold = streamTake 40
-        cok' x s' hs =
-          flip trace (cok x s' hs) $
+        taken s' = streamTake (streamDelta s s') (stateInput s)
+        cok' x s' =
+          flip trace (cok x s') $
             l (DbgIn (unfold (stateInput s)))
-              ++ l (DbgCOK (streamTake (streamDelta s s') (stateInput s)) x hs)
+              ++ l (DbgCOK (taken s') x (stateHints s'))
         cerr' err s' =
           flip trace (cerr err s') $
             l (DbgIn (unfold (stateInput s)))
-              ++ l (DbgCERR (streamTake (streamDelta s s') (stateInput s)) err)
-        eok' x s' hs =
-          flip trace (eok x s' hs) $
+              ++ l (DbgCERR (taken s') (withHints s' err))
+        eok' x s' =
+          flip trace (eok x s') $
             l (DbgIn (unfold (stateInput s)))
-              ++ l (DbgEOK (streamTake (streamDelta s s') (stateInput s)) x hs)
+              ++ l (DbgEOK (taken s') x (stateHints s'))
         eerr' err s' =
           flip trace (eerr err s') $
             l (DbgIn (unfold (stateInput s)))
-              ++ l (DbgEERR (streamTake (streamDelta s s') (stateInput s)) err)
+              ++ l (DbgEERR (taken s') (withHints s' err))
      in unParser p s cok' cerr' eok' eerr'
 
 -- | A single piece of info to be rendered with 'dbgLog'.
 data DbgItem s e a
   = DbgIn [Token s]
-  | DbgCOK [Token s] a (Hints (Token s))
+  | DbgCOK [Token s] a (Set (ErrorItem (Token s)))
   | DbgCERR [Token s] (ParseError s e)
-  | DbgEOK [Token s] a (Hints (Token s))
+  | DbgEOK [Token s] a (Set (ErrorItem (Token s)))
   | DbgEERR [Token s] (ParseError s e)
 
 -- | Render a single piece of debugging info.
@@ -303,7 +305,7 @@ dbgLog lbl item = prefix msg
     msg = case item of
       DbgIn ts ->
         "IN: " ++ showStream @s ts
-      DbgCOK ts a (Hints hs) ->
+      DbgCOK ts a hs ->
         "MATCH (COK): "
           ++ showStream @s ts
           ++ "\nVALUE: "
@@ -315,7 +317,7 @@ dbgLog lbl item = prefix msg
           ++ showStream @s ts
           ++ "\nERROR:\n"
           ++ parseErrorPretty e
-      DbgEOK ts a (Hints hs) ->
+      DbgEOK ts a hs ->
         "MATCH (EOK): "
           ++ showStream @s ts
           ++ "\nVALUE: "

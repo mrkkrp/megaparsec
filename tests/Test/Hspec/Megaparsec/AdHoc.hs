@@ -439,7 +439,8 @@ instance Arbitrary s => Arbitrary (State s e) where
               { pstateInput = input,
                 pstateOffset = offset
               },
-          stateParseErrors = []
+          stateParseErrors = [],
+          stateHints = E.empty
         }
 
 instance Arbitrary s => Arbitrary (PosState s) where

@@ -66,7 +66,7 @@ accepting' name p = bench name . nf run
 
 -- | Measure a parser that fails, including the errors that it reports.
 rejecting ::
-  NFData (Token s) =>
+  (NFData (Token s), Stream s) =>
   -- | Name of the benchmark
   String ->
   -- | Parser to measure
