@@ -56,7 +56,6 @@ import Data.Void
 import GHC.Generics
 
 import Text.Megaparsec.Pos
-import Text.Megaparsec.State
 import Text.Megaparsec.Stream
 import Text.Megaparsec.Unicode qualified as Unicode
 

@@ -25,10 +25,13 @@ where
 
 import Control.DeepSeq (NFData)
 import Data.Data (Data)
+import Data.Set (Set)
+import Data.Set qualified as E
 import GHC.Generics
 
-import {-# SOURCE #-} Text.Megaparsec.Error (ParseError)
+import Text.Megaparsec.Error (ErrorItem, ParseError)
 import Text.Megaparsec.Pos
+import Text.Megaparsec.Stream (Token)
 
 -- | This is Megaparsec's state, parametrized over the stream type @s@ and
 -- the custom error component type @e@.
@@ -47,30 +50,44 @@ data State s e = State
     -- that the last registered error is the first element of the list.
     --
     -- @since 8.0.0
-    stateParseErrors :: [ParseError s e]
+    stateParseErrors :: [ParseError s e],
+    -- | Items expected at 'stateOffset' by the parsers that have already
+    -- run there, to be included in a 'ParseError' reported there
+    --
+    -- @since 10.0.0
+    stateHints :: Set (ErrorItem (Token s))
   }
   deriving (Generic)
 
 deriving instance
-  ( Show (ParseError s e),
+  ( Show (Token s),
+    Show e,
     Show s
   ) =>
   Show (State s e)
 
 deriving instance
-  ( Eq (ParseError s e),
+  ( Eq (Token s),
+    Eq e,
     Eq s
   ) =>
   Eq (State s e)
 
 deriving instance
-  ( Data e,
-    Data (ParseError s e),
-    Data s
+  ( Data s,
+    Data (Token s),
+    Ord (Token s),
+    Data e,
+    Ord e
   ) =>
   Data (State s e)
 
-instance (NFData s, NFData (ParseError s e)) => NFData (State s e)
+instance
+  ( NFData s,
+    NFData (Token s),
+    NFData e
+  ) =>
+  NFData (State s e)
 
 -- | Given the name of the source file and the input, construct the initial
 -- state for a parser.
@@ -87,44 +104,6 @@ initialState name s =
     { stateInput = s,
       stateOffset = 0,
       statePosState = initialPosState name s,
-      stateParseErrors = []
-    }
-
--- | A special kind of state that is used to calculate line\/column
--- positions on demand.
---
--- @since 7.0.0
-data PosState s = PosState
-  { -- | The rest of the input to process
-    pstateInput :: s,
-    -- | Offset corresponding to the beginning of 'pstateInput'
-    pstateOffset :: !Int,
-    -- | Source position corresponding to the beginning of 'pstateInput'
-    pstateSourcePos :: !SourcePos,
-    -- | Tab width to use for column calculation
-    pstateTabWidth :: Pos,
-    -- | Prefix to prepend to the offending line
-    pstateLinePrefix :: String
-  }
-  deriving (Show, Eq, Data, Generic)
-
-instance NFData s => NFData (PosState s)
-
--- | Given the name of the source file and the input, construct the initial
--- positional state.
---
--- @since 9.6.0
-initialPosState ::
-  -- | Name of the file the input is coming from
-  FilePath ->
-  -- | Input
-  s ->
-  PosState s
-initialPosState name s =
-  PosState
-    { pstateInput = s,
-      pstateOffset = 0,
-      pstateSourcePos = initialPos name,
-      pstateTabWidth = defaultTabWidth,
-      pstateLinePrefix = ""
+      stateParseErrors = [],
+      stateHints = E.empty
     }

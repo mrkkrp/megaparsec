@@ -45,7 +45,6 @@ import Data.Text.Lazy qualified as TL
 import Data.Word (Word8)
 
 import Text.Megaparsec.Pos
-import Text.Megaparsec.State
 import Text.Megaparsec.Unicode qualified as Unicode
 
 -- | Type class for inputs that can be consumed by the library.

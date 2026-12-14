@@ -202,11 +202,15 @@ spec = do
           $ it "fails with the right error"
           $ prs pRightAssociative s `shouldFailWith` e
       context "when a branch fails ahead of the alternation due to try" $ do
-        context "when the other branch fails where the alternation started" $
-          it "reports the error there keeping its expected items" $ do
+        context "when the other branch fails where the alternation started" $ do
+          it "prefers the longest match" $ do
             let p = try (char 'a' >> char 'b') <|> char 'c'
-            prs p "ad" `shouldFailWith` err 0 (utok 'a' <> etok 'c')
+            prs p "ad" `shouldFailWith` err 1 (utok 'd' <> etok 'b')
             prs' p "ad" `failsLeaving` "ad"
+          it "keeps the expected items of the other branch as hints" $ do
+            let p = try (char 'a' >> char 'b') <|> char 'c' <|> pure 'z'
+            prs (p *> char 'e') "ad"
+              `shouldFailWith` err 0 (utok 'a' <> etok 'c' <> etok 'e')
         context "when both branches fail ahead at the same offset" $
           it "prefers the longest match" $ do
             let p = try (char 'a' >> char 'b') <|> try (char 'a' >> char 'c')
@@ -601,6 +605,23 @@ spec = do
               p = parseError e
           runParser' p st
             `shouldBe` (st, Left (mkBundle st (NE.singleton e)))
+      it "adds hints to an error at the current offset" $ do
+        let p :: MonadParsec Void String m => m ()
+            p =
+              char 'b'
+                *> many (char 'x')
+                *> parseError (err 1 (utok 'c' <> elabel "thing"))
+        grs
+          p
+          "bc"
+          (`shouldFailWith` err 1 (utok 'c' <> elabel "thing" <> etok 'x'))
+      it "does not add hints to an error at another offset" $ do
+        let p :: MonadParsec Void String m => m ()
+            p =
+              char 'b'
+                *> many (char 'x')
+                *> parseError (err 0 (utok 'b' <> elabel "thing"))
+        grs p "bc" (`shouldFailWith` err 0 (utok 'b' <> elabel "thing"))
 
     describe "label" $ do
       context "when inner parser succeeds consuming input" $ do
@@ -1040,6 +1061,7 @@ spec = do
               v (Right x) y = Right (x ++ y)
               v (Left m) _ = Left m
               ma = if a < 3 then etok 'a' else mempty
+              mb = if b < 3 then etok 'b' else mempty
               s = abcRow a b c
               f = flip shouldFailWith
               z = flip shouldParse
@@ -1048,7 +1070,7 @@ spec = do
                 | a == 0 && b == 0 && c > 3 = f (err 0 (utok 'c' <> etok 'a'))
                 | a == 0 && b == 0 = f (err 0 (utok 'c' <> etok 'a'))
                 | a == 0 && b > 3 = f (err 3 (utok 'b' <> etok 'c'))
-                | a == 0 && c == 0 = f (err b (ueof <> etok 'c'))
+                | a == 0 && c == 0 = f (err b (ueof <> etok 'c' <> mb))
                 | a == 0 && c > 3 = f (err (b + 3) (utok 'c' <> eeof))
                 | a == 0 = z (Left (err 0 (utok 'b' <> etok 'a')))
                 | a > 3 = f (err 3 (utok 'a' <> etok 'c'))
@@ -1057,6 +1079,23 @@ spec = do
                 | b == 0 = z (Right s)
                 | otherwise = f (err a (utok 'b' <> etok 'c' <> ma))
           grs (p <* eof) s r
+      it "passes the hints of enclosing parsers to the recovering parser" $ do
+        let p ::
+              MonadParsec Void String m =>
+              m (Either (ParseError String Void) Char)
+            p =
+              many (char 'x')
+                *> withRecovery (return . Left) (Right <$> char 'a')
+        grs
+          p
+          "b"
+          (`shouldParse` Left (err 0 (utok 'b' <> etok 'a' <> etok 'x')))
+      it "keeps the hints of the recovering parser" $ do
+        let p :: MonadParsec Void String m => m Char
+            p =
+              withRecovery (const ('r' <$ some (char 'b'))) (char 'a')
+                *> char 'c'
+        grs p "bd" (`shouldFailWith` err 1 (utok 'd' <> etok 'b' <> etok 'c'))
 
     describe "observing" $ do
       context "when inner parser succeeds consuming" $
@@ -1090,6 +1129,10 @@ spec = do
                   s = a : c : as
               grs p s (`shouldFailWith` err 1 mempty)
               grs' p s (`failsLeaving` (c : as))
+        it "does not keep the hints of the inner parser" $ do
+          let p :: MonadParsec Void String m => m ()
+              p = observing (char 'a' *> many (char 'x') *> char 'b') *> empty
+          grs p "ac" (`shouldFailWith` err 1 mempty)
       context "when inner parser succeeds without consuming" $
         it "returns its result in Right" $
           property $ \a s -> do
@@ -1118,6 +1161,15 @@ spec = do
                   s = b : as
               grs p s (`shouldFailWith` err 0 (etok a))
               grs' p s (`failsLeaving` (b : as))
+        it "includes the hints of enclosing parsers in the error" $ do
+          let p ::
+                MonadParsec Void String m =>
+                m (Either (ParseError String Void) Char)
+              p = many (char 'x') *> observing (char 'a')
+          grs
+            p
+            "b"
+            (`shouldParse` Left (err 0 (utok 'b' <> etok 'a' <> etok 'x')))
 
     describe "eof" $ do
       context "when input stream is empty"
@@ -1398,7 +1450,7 @@ spec = do
                         then Internal.NotConsumed
                         else Internal.Consumed
                     )
-                    (Internal.OK mempty (T.unpack pre))
+                    (Internal.OK (T.unpack pre))
             p :: MonadParsec Void String m => m String
             p = breakOn "x"
         grs p "abxcd" (`shouldParse` "ab")
@@ -1415,7 +1467,7 @@ spec = do
             p = (reply Internal.NotConsumed failed <|> pure 'z') <* eof
             q = reply Internal.Consumed failed <|> pure 'z'
             r =
-              (reply Internal.NotConsumed (Internal.OK mempty 'x') *> empty)
+              (reply Internal.NotConsumed (Internal.OK 'x') *> empty)
                 <|> pure 'z'
         grs p "" (`shouldParse` 'z')
         grs q "" (`shouldFailWith` err 0 mempty)
@@ -1481,6 +1533,10 @@ spec = do
               `shouldBe` ( st',
                            Left (mkBundle st es)
                          )
+        it "adds its hints to those of enclosing parsers" $ do
+          let p :: Parser ()
+              p = many (char 'x') *> region id (optional (char 'a')) *> empty
+          prs p "b" `shouldFailWith` err 0 (etok 'a' <> etok 'x')
       context "when inner parser fails" $ do
         it "delayed and normal parse errors get updated correctly" $
           property $ \st es0 es1 e o' -> do
@@ -1499,6 +1555,25 @@ spec = do
               `shouldBe` ( st',
                            Left (mkBundle st (NE.singleton (f o' e) <> es))
                          )
+        it "does not show the hints of enclosing parsers to the function" $ do
+          let p :: Parsec Int String Char
+              p = many (char 'x') *> region (f 0) (char 'a')
+          parse p "" "b" `shouldFailWith` errFancy 0 (fancy (ErrorCustom 2))
+        it "adds the hints of enclosing parsers to the processed error" $ do
+          let relabel = \case
+                TrivialError o us _ ->
+                  TrivialError o us (E.singleton (Label (NE.fromList "thing")))
+                e -> e
+              p = many (char 'x') *> region relabel (char 'a')
+          prs p "b"
+            `shouldFailWith` err 0 (utok 'b' <> elabel "thing" <> etok 'x')
+        it "does not add hints to an error moved to another offset" $ do
+          let p :: MonadParsec Void String m => m Char
+              p =
+                char 'b'
+                  *> many (char 'x')
+                  *> region (setErrorOffset 0) (char 'a')
+          grs p "bc" (`shouldFailWith` err 0 (utok 'c' <> etok 'a'))
 
     describe "registerParseError" $ do
       it "delays parse errors until the end of parsing" $
@@ -1690,8 +1765,8 @@ spec = do
                 setParserState s1
                 updateParserState (f s2)
                 getParserState <* setInput ""
-              f (State s1' o pst de1) (State s2' _ _ de2) =
-                State (max s1' s2') o pst (de1 <> de2)
+              f (State s1' o pst de1 hs) (State s2' _ _ de2 _) =
+                State (max s1' s2') o pst (de1 <> de2) hs
               s = ""
           grs p s (`shouldParse` f s2 s1)
 
@@ -1828,7 +1903,7 @@ spec = do
                 Internal.Consumed -> True
                 Internal.NotConsumed -> False
               failed = case result of
-                Internal.OK _ _ -> False
+                Internal.OK _ -> False
                 Internal.Error _ -> True
               delayed = not (null (stateParseErrors st))
            in cover 5 (consumed && failed) "fail after consuming"
@@ -1866,10 +1941,10 @@ emulateStrParsing ::
   State String Void ->
   String ->
   (State String Void, Either (ParseErrorBundle String Void) String)
-emulateStrParsing st@(State i o pst de) s =
+emulateStrParsing st@(State i o pst de _) s =
   if s == take l i
     then
-      ( State (drop l i) (o + l) pst de,
+      ( State (drop l i) (o + l) pst de E.empty,
         Right s
       )
     else
