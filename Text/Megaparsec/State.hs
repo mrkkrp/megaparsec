@@ -20,6 +20,7 @@ module Text.Megaparsec.State
     initialState,
     PosState (..),
     initialPosState,
+    Layout (..),
   )
 where
 
