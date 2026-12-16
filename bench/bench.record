@@ -180,7 +180,7 @@ derived             104952        200419  registerFancyFailure
 derived             112952        214650  registerParseError
 derived             960672       1472243  satisfy
 derived             949960       1281674  setInput
-derived             949960       1281408  setOffset
+derived             949960       1281265  setOffset
 derived                536         30462  setParserState
 derived             720680        869363  single
 derived                760        142304  takeRest
@@ -188,27 +188,27 @@ derived             640680        869330  unexpected
 derived             640680        869330  withParsecT
 derived           11521504       5503910  withParsecT failure
 error               283832       2829956  attachSourcePos
-error              5836984       7847598  errorBundlePretty ByteString
-error              7724904      13134450  errorBundlePretty String
-error              5367280       9599477  errorBundlePretty Text
-error              4544336       8075255  errorBundlePretty fancy
-error              5959944       7938933  errorBundlePretty lazy ByteString
-error              5271792       9536936  errorBundlePretty lazy Text
-error              5428112       9230344  errorBundlePrettyForGhcPreProcessors
-error              2822168       4599724  errorBundlePrettyWith
+error              5878040       7904244  errorBundlePretty ByteString
+error              7776128      13205550  errorBundlePretty String
+error              5404248       9672208  errorBundlePretty Text
+error              4560336       8078047  errorBundlePretty fancy
+error              6009880       8001813  errorBundlePretty lazy ByteString
+error              5309816       9613527  errorBundlePretty lazy Text
+error              5440912       9233807  errorBundlePrettyForGhcPreProcessors
+error              2834968       4602298  errorBundlePrettyWith
 error               248032        990154  mapParseError
-error              2928032       9329437  mergeError
+error              2928032       9307438  mergeError
 error              5793672       7902869  parseErrorPretty
 error              4914472       7022612  parseErrorTextPretty
 error               116032        719066  setErrorOffset
 error               136104        405452  showErrorItem
 error              9891232      12242922  sourcePosPretty
-layout             1520968       4949267  atLineStart
-layout             1973064       5084511  block
-layout             2362016       6099751  exempt
-layout             1254880       4274222  item
-layout             1344880       4750368  offside
-layout             1344880       4674366  offside on new lines
+layout             1648984       4874654  atLineStart
+layout             2114448       5058935  block
+layout             2647688       6123953  exempt
+layout             1368952       4187168  item
+layout             1472896       4668666  offside
+layout             1472896       4596662  offside on new lines
 monad              2560832       5322857  <>
 monad               720672        769393  Alternative many
 monad              2400760       1949363  Alternative some
@@ -256,7 +256,7 @@ primitive           640680        869330  hidden
 primitive          4904512       6282991  hints
 primitive           640680        869330  label
 primitive          2320632       1224799  label empty
-primitive          6560568       7965715  label error
+primitive          6560568       7945633  label error
 primitive          3760848       2078685  label failure
 primitive           960640        868755  lookAhead
 primitive           960640        838906  mkParsec
@@ -295,10 +295,10 @@ program            6121000       7110931  CSV
 program           10968696      14010140  JSON
 program           12141048      15906387  JSON failure
 program           19671848      23640733  expressions
-program            1900800       5248322  indentation
-program            2319720       6012851  indentation failure
+program            1993728       5183967  indentation
+program            2413208       5949014  indentation failure
 program            5044912       5482260  log
-program            4287456       6597262  recovery
+program            4362656       6717840  recovery
 run                3840032       3279196  parse
 run                6320032       8686149  parse failure
 run                7040032       5717429  parseMaybe
@@ -330,6 +330,12 @@ stream              320600        457782  Text satisfy
 stream               80568        410059  Text takeP
 stream              350832        867542  Text takeWhileP
 stream               80568        347624  Text tokens
+stream             1580808       2938163  TokenStream decimal
+stream             1831128       2518785  TokenStream eol
+stream                 848        560598  TokenStream satisfy
+stream             1170640        914125  TokenStream takeP
+stream             1661008       2106265  TokenStream takeWhileP
+stream             1170640       1800397  TokenStream tokens
 stream              941728       1534156  lazy ByteString decimal
 stream              756680       1238394  lazy ByteString eol
 stream                 640        210770  lazy ByteString satisfy

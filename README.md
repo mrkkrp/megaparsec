@@ -99,9 +99,12 @@ an instance of the `Stream` type class.
 
 ### External lexers
 
-Megaparsec works well with streams of tokens produced by tools like Alex.
-The design of the `Stream` type class has changed significantly in recent
-versions, but you can still work with custom streams of tokens.
+Megaparsec works with streams of tokens produced by tools like Alex.
+`Text.Megaparsec.TokenStream` takes the tokens with the positions where
+they start and end, along with the source text, and provides positions,
+error messages with offending lines, and indentation-sensitive parsing
+with `Text.Megaparsec.Layout`. Other custom streams can be made instances
+of the `Stream` type class.
 
 ### Character and binary parsing
 
