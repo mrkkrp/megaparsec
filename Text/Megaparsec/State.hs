@@ -20,6 +20,7 @@ module Text.Megaparsec.State
     initialState,
     PosState (..),
     initialPosState,
+    Layout (..),
   )
 where
 
@@ -42,7 +43,8 @@ data State s e = State
     --
     -- @since 7.0.0
     stateOffset :: {-# UNPACK #-} !Int,
-    -- | State that is used for line\/column calculation
+    -- | State that is used for line\/column calculation and that keeps
+    -- the 'Layout' context
     --
     -- @since 7.0.0
     statePosState :: PosState s,

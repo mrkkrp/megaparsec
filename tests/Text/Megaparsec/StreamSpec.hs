@@ -50,14 +50,7 @@ spec = do
     describe "column calculation" $
       it "advances columns by the display width of the byte as Latin-1" $
         forM_ (filter (`notElem` [0x09, 0x0a]) [minBound .. maxBound]) $ \w -> do
-          let pst =
-                PosState
-                  { pstateInput = B.singleton w,
-                    pstateOffset = 0,
-                    pstateSourcePos = initialPos "",
-                    pstateTabWidth = defaultTabWidth,
-                    pstateLinePrefix = ""
-                  }
+          let pst = initialPosState "" (B.singleton w)
               c = sourceColumn (pstateSourcePos (reachOffsetNoLine 1 pst))
           (w, unPos c)
             `shouldBe` (w, 1 + Unicode.charLength (chr (fromIntegral w)))

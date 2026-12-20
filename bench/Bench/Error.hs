@@ -146,7 +146,6 @@ fancy :: Int -> ParseError s Custom
 fancy i =
   FancyError i . E.fromList $
     [ ErrorFail "something went wrong",
-      ErrorIndentation (toEnum (i `rem` 3)) pos1 (mkPos 4),
       ErrorCustom (Custom i)
     ]
 

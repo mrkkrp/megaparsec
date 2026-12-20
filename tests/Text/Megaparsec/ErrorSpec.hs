@@ -254,10 +254,6 @@ spec = do
     it "shows failures from fail" $
       mkBundlePE ("abc" :: String) (errFancy 1 (fancy (ErrorFail "oops")) :: PE)
         `shouldBe` "1:2:\n  |\n1 | abc\n  |  ^\noops\n"
-    it "shows indentation errors" $ do
-      let pe = errFancy 1 (fancy (ErrorIndentation GT pos1 (mkPos 2))) :: PE
-      mkBundlePE ("abc" :: String) pe
-        `shouldBe` "1:2:\n  |\n1 | abc\n  |  ^\nincorrect indentation (got 2, should be greater than 1)\n"
     it "shows strict and lazy Text the same way as String" $
       property $ \s (pe :: PE) ->
         forAll (choose (0, TL.length s)) $ \o -> do

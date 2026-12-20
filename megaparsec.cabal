@@ -79,6 +79,7 @@ library
     Text.Megaparsec.Error
     Text.Megaparsec.Error.Builder
     Text.Megaparsec.Internal
+    Text.Megaparsec.Layout
     Text.Megaparsec.Pos
     Text.Megaparsec.State
     Text.Megaparsec.Stream
@@ -116,6 +117,7 @@ test-suite tests
     Text.Megaparsec.CharSpec
     Text.Megaparsec.DebugSpec
     Text.Megaparsec.ErrorSpec
+    Text.Megaparsec.LayoutSpec
     Text.Megaparsec.PosSpec
     Text.Megaparsec.StreamSpec
     Text.Megaparsec.UnicodeSpec
@@ -144,6 +146,7 @@ benchmark bench
     Bench.Combinator
     Bench.Derived
     Bench.Error
+    Bench.Layout
     Bench.Monad
     Bench.Position
     Bench.Primitive

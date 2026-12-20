@@ -1,4 +1,3 @@
-{-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE TypeFamilies #-}
 
@@ -40,15 +39,6 @@ module Text.Megaparsec.Char.Lexer
     skipBlockComment,
     skipBlockCommentNested,
 
-    -- * Indentation
-    indentLevel,
-    incorrectIndent,
-    indentGuard,
-    nonIndented,
-    IndentOpt (..),
-    indentBlock,
-    lineFold,
-
     -- * Character and string literals
     charLiteral,
 
@@ -67,10 +57,9 @@ import Control.Applicative
 import Control.Monad (void)
 import Data.Char qualified as Char
 import Data.List.NonEmpty (NonEmpty (..))
-import Data.Maybe (fromMaybe, isJust, listToMaybe)
+import Data.Maybe (listToMaybe)
 import Data.Scientific (Scientific)
 import Data.Scientific qualified as Sci
-import Data.Set qualified as E
 
 import Text.Megaparsec
 import Text.Megaparsec.Char qualified as C
@@ -150,195 +139,6 @@ skipBlockCommentNested start end = p >> void (skipManyTill e n)
     p = C.string start
     n = C.string end
 {-# INLINEABLE skipBlockCommentNested #-}
-
-----------------------------------------------------------------------------
--- Indentation
-
--- | Return the current indentation level.
---
--- The function is a simple shortcut defined as:
---
--- > indentLevel = sourceColumn <$> getPosition
---
--- @since 4.3.0
-indentLevel :: (TraversableStream s, MonadParsec e s m) => m Pos
-indentLevel = sourceColumn <$> getSourcePos
-{-# INLINE indentLevel #-}
-
--- | Fail, reporting an incorrect indentation error. The error has the
--- following attached information:
---
---     * Desired ordering between reference level and actual level
---     * Reference indentation level
---     * Actual indentation level
---
--- @since 5.0.0
-incorrectIndent ::
-  MonadParsec e s m =>
-  -- | Desired ordering between reference level and actual level
-  Ordering ->
-  -- | Reference indentation level
-  Pos ->
-  -- | Actual indentation level
-  Pos ->
-  m a
-incorrectIndent ord ref actual =
-  fancyFailure . E.singleton $
-    ErrorIndentation ord ref actual
-{-# INLINEABLE incorrectIndent #-}
-
--- | @'indentGuard' spaceConsumer ord ref@ first consumes all white space
--- (indentation) with the @spaceConsumer@ parser, then it checks the column
--- position. The ordering between the current indentation level and the
--- reference indentation level @ref@ should be @ord@, otherwise the parser
--- fails. On success the current column position is returned.
---
--- When you want to parse a block of indentation, first run this parser with
--- arguments like @'indentGuard' spaceConsumer 'GT' 'pos1'@—this will make
--- sure you have some indentation. Use the returned value to check
--- indentation on every subsequent line according to the syntax of your
--- language.
-indentGuard ::
-  (TraversableStream s, MonadParsec e s m) =>
-  -- | How to consume indentation (white space)
-  m () ->
-  -- | Desired ordering between reference level and actual level
-  Ordering ->
-  -- | Reference indentation level
-  Pos ->
-  -- | Current column (indentation level)
-  m Pos
-indentGuard sc ord ref = do
-  sc
-  actual <- indentLevel
-  if compare actual ref == ord
-    then return actual
-    else incorrectIndent ord ref actual
-{-# INLINE indentGuard #-}
-
--- | Parse a non-indented construction. This ensures that there is no
--- indentation before the actual data. Useful, for example, as a wrapper for
--- top-level function definitions.
---
--- @since 4.3.0
-nonIndented ::
-  (TraversableStream s, MonadParsec e s m) =>
-  -- | How to consume indentation (white space)
-  m () ->
-  -- | How to parse actual data
-  m a ->
-  m a
-nonIndented sc p = indentGuard sc EQ pos1 *> p
-{-# INLINE nonIndented #-}
-
--- | Behaviors for parsing of indented tokens. This is used in 'indentBlock'.
---
--- @since 4.3.0
-data IndentOpt m a
-  = -- | Parse no indented tokens, just return the value
-    IndentNone a
-  | -- | Parse many indented tokens (possibly zero), use given indentation
-    -- level (if 'Nothing', use level of the first indented token); the
-    -- second argument tells how to get the final result, and the third
-    -- argument describes how to parse an indented token
-    forall b. IndentMany (Maybe Pos) ([b] -> m a) (m b)
-  | -- | Just like 'IndentMany', but requires at least one indented token to
-    -- be present
-    forall b. IndentSome (Maybe Pos) ([b] -> m a) (m b)
-
-deriving instance Functor m => Functor (IndentOpt m)
-
--- | Parse a “reference” token and a number of other tokens that have a
--- greater (but the same for all of them) level of indentation than that of
--- the “reference” token. The reference token can influence parsing; see
--- 'IndentOpt' for more information.
---
--- __Note__: the first argument of this function /must/ consume newlines
--- among other white space characters.
---
--- @since 4.3.0
-indentBlock ::
-  (TraversableStream s, MonadParsec e s m, Token s ~ Char) =>
-  -- | How to consume indentation (white space)
-  m () ->
-  -- | How to parse “reference” token
-  m (IndentOpt m a) ->
-  m a
-indentBlock sc r = do
-  sc
-  ref <- indentLevel
-  a <- r
-  case a of
-    IndentNone x -> x <$ sc
-    IndentMany indent f p -> do
-      mlvl <- (optional . try) (C.eol *> indentGuard sc GT ref)
-      done <- isJust <$> optional eof
-      case (mlvl, done) of
-        (Just lvl, False) ->
-          indentedItems ref (fromMaybe lvl indent) sc p >>= f
-        _ -> sc *> f []
-    IndentSome indent f p -> do
-      pos <- C.eol *> indentGuard sc GT ref
-      let lvl = fromMaybe pos indent
-      x <- if pos == lvl then p else incorrectIndent EQ lvl pos
-      xs <- indentedItems ref lvl sc p
-      f (x : xs)
-{-# INLINE indentBlock #-}
-
--- | Grab indented items. This is a helper for 'indentBlock'; it's not a
--- part of the public API.
-indentedItems ::
-  (TraversableStream s, MonadParsec e s m) =>
-  -- | Reference indentation level
-  Pos ->
-  -- | Level of the first indented item ('lookAhead'ed)
-  Pos ->
-  -- | How to consume indentation (white space)
-  m () ->
-  -- | How to parse indented tokens
-  m b ->
-  m [b]
-indentedItems ref lvl sc p = go
-  where
-    go = do
-      sc
-      pos <- indentLevel
-      done <- isJust <$> optional eof
-      if done
-        then return []
-        else
-          if
-            | pos <= ref -> return []
-            | pos == lvl -> (:) <$> p <*> go
-            | otherwise -> incorrectIndent EQ lvl pos
-
--- | Create a parser that supports line-folding. The first argument is used
--- to consume white space between components of a line fold, thus it /must/
--- consume newlines in order to work properly. The second argument is a
--- callback that receives a custom space-consuming parser as an argument.
--- This parser should be used after separate components of the line fold that
--- can be put on different lines.
---
--- An example should clarify the usage pattern:
---
--- > sc = L.space (void spaceChar) empty empty
--- >
--- > myFold = L.lineFold sc $ \sc' -> do
--- >   L.symbol sc' "foo"
--- >   L.symbol sc' "bar"
--- >   L.symbol sc  "baz" -- for the last symbol we use normal space consumer
---
--- @since 5.0.0
-lineFold ::
-  (TraversableStream s, MonadParsec e s m) =>
-  -- | How to consume indentation (white space)
-  m () ->
-  -- | Callback that uses provided space-consumer
-  (m () -> m a) ->
-  m a
-lineFold sc action =
-  sc >> indentLevel >>= action . void . indentGuard sc GT
-{-# INLINE lineFold #-}
 
 ----------------------------------------------------------------------------
 -- Character and string literals

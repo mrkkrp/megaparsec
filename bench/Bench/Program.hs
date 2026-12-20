@@ -9,6 +9,7 @@ import Data.ByteString qualified as B
 import Data.Char (chr, digitToInt, isAlphaNum, isLetter)
 import Data.List (intercalate)
 import Data.List qualified
+import Data.List.NonEmpty qualified as NE
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -21,6 +22,7 @@ import Text.Megaparsec.Byte qualified as B
 import Text.Megaparsec.Byte.Lexer qualified as BL
 import Text.Megaparsec.Char
 import Text.Megaparsec.Char.Lexer qualified as L
+import Text.Megaparsec.Layout qualified as Layout
 
 -- | Parsers of complete languages, which measure how the parts of the
 -- library work together.
@@ -36,10 +38,10 @@ benchmarks =
         "expressions"
         (many expression)
         (T.pack expressionsDocument),
-      accepting "indentation" (many tree) (T.pack treeDocument),
+      accepting "indentation" (Layout.block tree) (T.pack treeDocument),
       reporting
         "indentation failure"
-        (many tree <* eof)
+        (Layout.block tree <* eof)
         (T.pack (treeDocument <> "root\n  branch\n    leaf1\n   leaf2\n")),
       reporting "recovery" statements (T.pack statementsDocument)
     ]
@@ -311,11 +313,11 @@ instance NFData Tree where
 
 -- | A tree whose children are indented under their parent.
 tree :: Parser Tree
-tree = L.indentBlock scn node
+tree =
+  Layout.item (Node <$> name <*> option [] (NE.toList <$> Layout.block tree))
   where
-    node = do
-      name <- L.lexeme hspace (takeWhile1P (Just "name") isAlphaNum)
-      pure (L.IndentMany Nothing (pure . Node name) tree)
+    name =
+      L.lexeme scn (Layout.onside (takeWhile1P (Just "name") isAlphaNum))
     scn = L.space space1 (L.skipLineComment "#") empty
 
 -- | Trees three levels deep, with comments.
