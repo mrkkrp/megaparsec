@@ -11,6 +11,7 @@
     * [External lexers](#external-lexers)
     * [Character and binary parsing](#character-and-binary-parsing)
     * [Lexer](#lexer)
+    * [Indentation-sensitive parsing](#indentation-sensitive-parsing)
 * [Documentation](#documentation)
 * [Tutorials](#tutorials)
 * [Performance](#performance)
@@ -120,13 +121,23 @@ you write your lexer. If you have used `Parsec` in the past, this module
 qualified, and it's not included in [`Text.Megaparsec`][tm]. The module
 doesn't impose how you should write your parser, but certain approaches may
 be more elegant than others. An especially important theme is the parsing of
-white space, comments, and indentation.
-
-The design of the module lets you solve simple tasks quickly and doesn't get
-in the way when you need to implement something less standard.
+white space and comments. The design of the module lets you solve simple
+tasks quickly and doesn't get in the way when you need to implement
+something less standard.
 
 [`Text.Megaparsec.Byte.Lexer`][tm-byte-lexer] is also available for users
 who wish to parse binary data.
+
+### Indentation-sensitive parsing
+
+[`Text.Megaparsec.Layout`][tm-layout] helps you parse languages where
+indentation matters, such as Haskell or Python. It checks the [offside
+rule][offside-rule] before every token, so continuation lines and the ends
+of blocks need no special handling in your grammar, and misplaced tokens are
+reported with the indentation they should have.
+
+Like [`Text.Megaparsec.Char.Lexer`][tm-char-lexer], the module is intended
+to be imported qualified, and it's not included in [`Text.Megaparsec`][tm].
 
 ## Documentation
 
@@ -355,8 +366,10 @@ Distributed under FreeBSD license.
 [tm-byte]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Byte.html
 [tm-char-lexer]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Char-Lexer.html
 [tm-byte-lexer]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Byte-Lexer.html
+[tm-layout]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Layout.html
 
 [attoparsec]: https://hackage.haskell.org/package/attoparsec
+[offside-rule]: https://doi.org/10.1145/365230.365257
 [parsec]: https://hackage.haskell.org/package/parsec
 [trifecta]: https://hackage.haskell.org/package/trifecta
 [earley]: https://hackage.haskell.org/package/Earley
