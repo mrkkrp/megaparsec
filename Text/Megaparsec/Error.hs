@@ -24,8 +24,8 @@
 -- "Text.Megaparsec" re-exports it anyway.
 module Text.Megaparsec.Error
   ( -- * Parse error type
-    Polarity (..),
     ErrorItem (..),
+    Polarity (..),
     ErrorIndentation (..),
     ErrorFancy (..),
     ParseError (..),
@@ -73,12 +73,6 @@ import Text.Megaparsec.Unicode qualified as Unicode
 
 ----------------------------------------------------------------------------
 -- Parse error type
-
--- | Whether an item of a 'ParseError' is expected or unexpected.
---
--- @since 10.0.0
-data Polarity = Expected | Unexpected
-  deriving (Show, Eq, Ord, Data, Generic)
 
 -- | An expected or unexpected item of a 'ParseError', indexed by its
 -- 'Polarity' and parametrized over the token type @t@.
@@ -154,6 +148,12 @@ instance NFData t => NFData (ErrorItem p t) where
     Label l -> rnf l
     EndOfInput -> ()
     Indentation i -> rnf i
+
+-- | Whether an item of a 'ParseError' is expected or unexpected.
+--
+-- @since 10.0.0
+data Polarity = Expected | Unexpected
+  deriving (Show, Eq, Ord, Data, Generic)
 
 -- | An indentation that a token is expected to have.
 --

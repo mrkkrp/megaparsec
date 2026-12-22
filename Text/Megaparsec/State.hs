@@ -55,7 +55,7 @@ data State s e = State
     -- @since 8.0.0
     stateParseErrors :: [ParseError s e],
     -- | Items expected at 'stateOffset' by the parsers that have already
-    -- run there, to be included in a 'ParseError' reported there
+    -- run, to be included in a 'ParseError' reported there
     --
     -- @since 10.0.0
     stateHints :: Set (ErrorItem 'Expected (Token s))

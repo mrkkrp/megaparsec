@@ -21,7 +21,7 @@ bug-reports: https://github.com/mrkkrp/megaparsec/issues
 synopsis: Monadic parser combinators
 description:
   This is an industrial-strength monadic parser combinator library.
-  Megaparsec is a feature-rich package that tries to find a nice balance
+  Megaparsec is a feature-rich package that tries to find a balance
   between speed, flexibility, and quality of parse errors.
 
 category: Parsing
