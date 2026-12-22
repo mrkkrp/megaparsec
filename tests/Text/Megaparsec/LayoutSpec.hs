@@ -119,6 +119,25 @@ spec = do
           45
           (utok 'x' <> eeof <> eindentEQ 1 <> eindentEQ 5 <> eindentEQ 9)
 
+  describe "clause" $ do
+    it "lets its first token begin a line at the item's column" $
+      prs (item (word *> clause (symbol "else" *> word))) "a\nelse b"
+        `shouldParse` "b"
+    it "checks its first token against the item" $
+      prs (sc *> item (word *> clause (symbol "else"))) "  a\nelse"
+        `shouldFailWith` err 4 (utok 'e' <> eindentGT 3)
+    it "checks its other tokens against the item" $
+      prs (item (word *> clause (symbol "else" *> word))) "a\nelse\nb"
+        `shouldFailWith` err 7 (utok 'b' <> eindentGT 1)
+    it "attaches else to the if at its column" $ do
+      let p = sc *> block stmt <* eof
+          x = Simple "x" :| []
+          y = Simple "y" :| []
+      prs p "if a:\n  if b:\n    x\nelse:\n  y"
+        `shouldParse` (If "a" (If "b" x Nothing :| []) (Just y) :| [])
+      prs p "if a:\n  if b:\n    x\n  else: y"
+        `shouldParse` (If "a" (If "b" x (Just y) :| []) Nothing :| [])
+
   describe "exempt" $ do
     it "lifts the offside rule" $ do
       let p =
@@ -150,12 +169,16 @@ spec = do
     it "tells a suite from a simple statement" $ do
       let p = sc *> block stmt <* eof
       prs p "if a:\n  x\n  y\nz"
-        `shouldParse` (If "a" (Simple "x" :| [Simple "y"]) :| [Simple "z"])
+        `shouldParse` ( If "a" (Simple "x" :| [Simple "y"]) Nothing
+                          :| [Simple "z"]
+                      )
       prs p "if a: x\nz"
-        `shouldParse` (If "a" (Simple "x" :| []) :| [Simple "z"])
+        `shouldParse` (If "a" (Simple "x" :| []) Nothing :| [Simple "z"])
       prs p "if a:\nx" `shouldFailWith` err 6 (utok 'x' <> eindentGT 1)
       prs p "if a: x\n      y"
-        `shouldFailWith` err 14 (utok 'y' <> eeof <> eindentEQ 1)
+        `shouldFailWith` err
+          14
+          (utok 'y' <> etoks "else" <> eeof <> eindentEQ 1)
 
 ----------------------------------------------------------------------------
 -- Helpers
@@ -172,13 +195,16 @@ lexeme = L.lexeme sc . onside
 symbol :: String -> Parser String
 symbol = lexeme . C.string
 
-data Stmt = If String (NonEmpty Stmt) | Simple String
+data Stmt = If String (NonEmpty Stmt) (Maybe (NonEmpty Stmt)) | Simple String
   deriving (Eq, Show)
 
 stmt :: Parser Stmt
 stmt =
   choice
-    [ If <$> (symbol "if" *> word <* symbol ":") <*> suite,
+    [ If
+        <$> (symbol "if" *> word <* symbol ":")
+        <*> suite
+        <*> optional (clause (symbol "else" *> symbol ":" *> suite)),
       simple
     ]
   where
