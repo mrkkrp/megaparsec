@@ -660,13 +660,27 @@ spec = do
                 let p :: MonadParsec Void String m => m Char
                     p = label lbl (return a) <* empty
                 grs p "" (`shouldFailWith` err 0 mempty)
-        context "inner parser produces hints" $
+        context "inner parser produces hints" $ do
           it "replaces the last hint with given label" $
             property $ \lbl a ->
               not (null lbl) ==> do
                 let p :: MonadParsec Void String m => m String
                     p = label lbl (many (char a)) <* empty
                 grs p "" (`shouldFailWith` err 0 (elabel lbl))
+          it "adds the label to the hints of preceding parsers" $
+            property $ \lbl lbl' a b c ->
+              not (null lbl) && not (null lbl') && c /= a && c /= b ==> do
+                let p :: MonadParsec Void String m => m (Maybe Char)
+                    p =
+                      optional (char a)
+                        *> optional (label lbl' (char b))
+                        *> optional eof
+                        *> label lbl (optional (char b))
+                        <* empty
+                grs p [c] $
+                  ( `shouldFailWith`
+                      err 0 (etok a <> elabel lbl' <> eeof <> elabel lbl)
+                  )
       context "when inner parser fails without consuming" $ do
         it "is mentioned in parse error via its label" $
           property $ \lbl ->

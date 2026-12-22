@@ -389,19 +389,20 @@ pParseError ::
 pParseError e = ParsecT $ \s _ _ _ eerr -> eerr e s
 {-# INLINE pParseError #-}
 
-pLabel :: Stream s => String -> ParsecT e s m a -> ParsecT e s m a
+pLabel :: String -> ParsecT e s m a -> ParsecT e s m a
 pLabel l p = ParsecT $ \s cok cerr eok eerr ->
-  let el = Label <$> NE.nonEmpty l
+  let ml = NE.nonEmpty l
+      el = Label <$> ml
       hs = stateHints s
       cok' = oneShot2 $ \x s' ->
         case el of
           Nothing -> cok x (setHints E.empty s')
           Just _ -> cok x s'
       eok' = oneShot2 $ \x s' ->
-        eok x (setHints (maybe hs (relabel (stateHints s')) el) s')
+        eok x (setHints (maybe hs (relabel (stateHints s')) ml) s')
       relabel hs' l'
         | E.null hs' = hs
-        | otherwise = E.insert l' hs
+        | otherwise = insertLabel l' hs
       eerr' = oneShot2 $ \err s' ->
         let err' = case err of
               TrivialError pos us _ ->
@@ -626,6 +627,23 @@ toHints streamPos = \case
       else E.empty
   FancyError _ _ -> E.empty
 {-# INLINE toHints #-}
+
+-- | Insert a 'Label' into expected items, which needs no @'Ord' t@.
+--
+-- This keeps a 'Stream' constraint off 'pLabel': GHC inlines a function
+-- given a known dictionary even into a wrapper such as @label l (Parser p)
+-- = Parser (label l p)@, which then runs out of line.
+insertLabel ::
+  NE.NonEmpty Char ->
+  Set (ErrorItem 'Expected t) ->
+  Set (ErrorItem 'Expected t)
+insertLabel l = E.fromDistinctAscList . go . E.toAscList
+  where
+    go = \case
+      x@(Tokens _) : xs -> x : go xs
+      x@(Label l') : xs | l' < l -> x : go xs
+      xs@(Label l' : _) | l' == l -> xs
+      xs -> Label l : xs
 
 -- | Add the 'stateHints' of a 'State' to a 'TrivialError' at its
 -- 'stateOffset'.
