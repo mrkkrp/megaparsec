@@ -300,6 +300,30 @@ spec = do
           pe = err 0 (utok 'a' <> etok 'b' <> eindentEQ 3)
       parseErrorTextPretty pe
         `shouldBe` "unexpected 'a'\nexpecting 'b' or indentation equal to 3\n"
+    it "merges expected indentations into one item" $ do
+      let pe :: PE
+          pe =
+            err 0 $
+              utok 'a'
+                <> etok 'b'
+                <> eindentEQ 1
+                <> eindentEQ 5
+                <> eindentGT 9
+                <> eindentEQ 9
+                <> eindentGT 12
+                <> eindentEQ 12
+      parseErrorTextPretty pe
+        `shouldBe` "unexpected 'a'\nexpecting 'b' or indentation equal to 1, 5, or at least 9\n"
+    it "omits equal indentations implied by a greater one" $ do
+      let pe :: PE
+          pe = err 0 (utok 'a' <> eindentEQ 2 <> eindentGT 3 <> eindentEQ 5)
+      parseErrorTextPretty pe
+        `shouldBe` "unexpected 'a'\nexpecting indentation equal to 2 or greater than 3\n"
+    it "lists equal indentations" $ do
+      let pe :: PE
+          pe = err 0 (utok 'a' <> eindentEQ 1 <> eindentEQ 5)
+      parseErrorTextPretty pe
+        `shouldBe` "unexpected 'a'\nexpecting indentation equal to 1 or 5\n"
     it "shows trivial unknown ParseError correctly" $
       parseErrorTextPretty (mempty :: PE)
         `shouldBe` "unknown parse error\n"

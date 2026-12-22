@@ -605,7 +605,7 @@ parseErrorTextShows (TrivialError _ us ps) =
       messageItemsPretty
         "unexpected "
         (showErrorItem @s `E.map` maybe E.empty E.singleton us)
-        . messageItemsPretty "expecting " (showErrorItem @s `E.map` ps)
+        . messageItemsPretty "expecting " (showExpectedItems @s ps)
 parseErrorTextShows (FancyError _ xs) =
   if E.null xs
     then showString "unknown fancy parse error\n"
@@ -627,6 +627,39 @@ showErrorItem = \case
     "indentation greater than " ++ show (unPos c)
   Indentation (IndentationEqualTo c) ->
     "indentation equal to " ++ show (unPos c)
+
+-- | Pretty-print expected items, merging 'Indentation' items into one.
+showExpectedItems ::
+  forall s.
+  VisualStream s =>
+  Set (ErrorItem 'Expected (Token s)) ->
+  Set String
+showExpectedItems ps =
+  case E.lookupMax ps of
+    Just (Indentation _) ->
+      E.insert (showIndentations is) (showErrorItem @s `E.map` xs)
+    _ -> showErrorItem @s `E.map` ps
+  where
+    -- 'Indentation' items are the greatest.
+    (xs, ys) = E.spanAntitone (\case Indentation _ -> False; _ -> True) ps
+    is = [i | Indentation i <- E.toAscList ys]
+
+-- | Pretty-print indentations as one item, omitting those that others
+-- imply.
+showIndentations :: [ErrorIndentation] -> String
+showIndentations is =
+  "indentation " ++ case show <$> lower of
+    [] -> concat upper
+    e : es -> "equal to " ++ orList e (es ++ upper) ""
+  where
+    eqs = [unPos c | IndentationEqualTo c <- is]
+    (lower, upper) =
+      case [unPos c | IndentationGreaterThan c <- is] of
+        [] -> (eqs, [])
+        gts ->
+          let g = minimum gts
+              bound = if g `elem` eqs then "at least " else "greater than "
+           in (filter (< g) eqs, [bound ++ show g])
 
 -- | Get length of the “pointer” to display under a given 'ErrorItem'.
 errorItemLength ::
@@ -670,3 +703,4 @@ orList x xs = showString x . go xs
     go [] = id
     go [y] = showString ", or " . showString y
     go (y : ys) = showString ", " . showString y . go ys
+{-# INLINE orList #-}
