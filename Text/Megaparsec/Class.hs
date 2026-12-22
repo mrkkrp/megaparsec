@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FunctionalDependencies #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE UndecidableInstances #-}
@@ -171,7 +172,7 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
     -- | Matching function for the token to parse
     (Token s -> Maybe a) ->
     -- | Used in the error message to mention the items that were expected
-    Set (ErrorItem (Token s)) ->
+    Set (ErrorItem 'Expected (Token s)) ->
     m a
 
   -- | The parser @'tokens' test chk@ parses a chunk of input @chk@ and

@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE TypeFamilies #-}
 
 module Bench.Error (benchmarks) where
@@ -119,7 +120,7 @@ trivial token' i =
     chunk' = Tokens (token' <$> 'a' :| "\tb")
 
 -- | Expected items of every kind.
-expected :: Ord t => (Char -> t) -> E.Set (ErrorItem t)
+expected :: Ord t => (Char -> t) -> E.Set (ErrorItem 'Expected t)
 expected token' =
   E.fromList
     [ Tokens (token' '\n' :| []),

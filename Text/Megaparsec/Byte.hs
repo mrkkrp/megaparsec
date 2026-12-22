@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE TypeFamilies #-}
 
@@ -264,7 +265,7 @@ toChar = chr . fromIntegral
 
 -- | The items that 'char'' expects. Not inlining it makes it a constant
 -- for a known byte, which does not stop GHC from eta-expanding the parser.
-caseVariants :: Word8 -> E.Set (ErrorItem Word8)
+caseVariants :: Word8 -> E.Set (ErrorItem 'Expected Word8)
 caseVariants c =
   E.fromList [Tokens (pure (toLower c)), Tokens (pure (toUpper c))]
 {-# NOINLINE caseVariants #-}

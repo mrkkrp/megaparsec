@@ -22,7 +22,7 @@
 -- An 'item' is a construct whose tokens must start to the right of its
 -- first token when they begin a line, and a 'block' is a sequence of items
 -- aligned at one column. A token that violates the rule is reported as
--- unexpected, with the indentation it should have as an expected item.
+-- unexpected, with the 'Indentation' it should have as an expected item.
 -- Columns are counted with 'pstateTabWidth'; to reject tabs, do not accept
 -- them in the space consumer.
 --
@@ -123,7 +123,7 @@ indented = do
   case take1_ (pstateInput pst) of
     Just (t, _)
       | unPos line > lastLine && unPos col <= ref && o /= start ->
-          misindented t ("greater than " ++ show ref)
+          misindented t (IndentationGreaterThan (mkPos ref))
     _ -> pure ()
 {-# INLINE indented #-}
 
@@ -148,7 +148,7 @@ aligned col = do
       | unPos line > layoutLastLine (pstateLayout pst) ->
           if unPos c == col
             then pure ()
-            else misindented t ("equal to " ++ show col)
+            else misindented t (IndentationEqualTo (mkPos col))
     _ -> empty
 {-# INLINE aligned #-}
 
@@ -185,9 +185,7 @@ locate = do
 
 -- | Fail without consuming input, reporting the token as unexpected and
 -- the given indentation as expected.
-misindented :: MonadParsec e s m => Token s -> String -> m a
-misindented t expected =
-  failure
-    (Just (Tokens (t :| [])))
-    (E.singleton (Label ('i' :| "ndentation " ++ expected)))
+misindented :: MonadParsec e s m => Token s -> ErrorIndentation -> m a
+misindented t i =
+  failure (Just (Tokens (t :| []))) (E.singleton (Indentation i))
 {-# INLINEABLE misindented #-}

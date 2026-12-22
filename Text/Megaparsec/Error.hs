@@ -1,4 +1,6 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE GADTs #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE Safe #-}
@@ -22,7 +24,9 @@
 -- "Text.Megaparsec" re-exports it anyway.
 module Text.Megaparsec.Error
   ( -- * Parse error type
+    Polarity (..),
     ErrorItem (..),
+    ErrorIndentation (..),
     ErrorFancy (..),
     ParseError (..),
     mapParseError,
@@ -45,7 +49,15 @@ where
 import Control.DeepSeq
 import Control.Exception
 import Control.Monad.State.Strict
-import Data.Data (Data)
+import Data.Data
+  ( Constr,
+    Data (..),
+    DataType,
+    Fixity (Prefix),
+    constrIndex,
+    mkConstr,
+    mkDataType,
+  )
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.List.NonEmpty qualified as NE
 import Data.Maybe (isNothing)
@@ -53,7 +65,7 @@ import Data.Set (Set)
 import Data.Set qualified as E
 import Data.Typeable (Typeable)
 import Data.Void
-import GHC.Generics
+import GHC.Generics (Generic)
 
 import Text.Megaparsec.Pos
 import Text.Megaparsec.Stream
@@ -62,20 +74,98 @@ import Text.Megaparsec.Unicode qualified as Unicode
 ----------------------------------------------------------------------------
 -- Parse error type
 
--- | A data type that is used to represent “unexpected\/expected” items in a
--- 'ParseError'. It is parametrized over the token type @t@.
+-- | Whether an item of a 'ParseError' is expected or unexpected.
+--
+-- @since 10.0.0
+data Polarity = Expected | Unexpected
+  deriving (Show, Eq, Ord, Data, Generic)
+
+-- | An expected or unexpected item of a 'ParseError', indexed by its
+-- 'Polarity' and parametrized over the token type @t@.
+--
+-- The 'Polarity' index was added in version /10.0.0/.
 --
 -- @since 5.0.0
-data ErrorItem t
-  = -- | Non-empty stream of tokens
-    Tokens (NonEmpty t)
-  | -- | Label (cannot be empty)
-    Label (NonEmpty Char)
-  | -- | End of input
-    EndOfInput
-  deriving (Show, Read, Eq, Ord, Data, Generic, Functor)
+data ErrorItem (p :: Polarity) t where
+  -- | Non-empty stream of tokens
+  Tokens :: NonEmpty t -> ErrorItem p t
+  -- | Label (cannot be empty)
+  Label :: NonEmpty Char -> ErrorItem p t
+  -- | End of input
+  EndOfInput :: ErrorItem p t
+  -- | Indentation that the next token should have
+  Indentation :: ErrorIndentation -> ErrorItem 'Expected t
 
-instance NFData t => NFData (ErrorItem t)
+deriving instance Show t => Show (ErrorItem p t)
+
+deriving instance Eq t => Eq (ErrorItem p t)
+
+deriving instance Ord t => Ord (ErrorItem p t)
+
+deriving instance Data t => Data (ErrorItem 'Expected t)
+
+-- | Written by hand because the derived 'gunfold' would construct
+-- 'Indentation', which is not an unexpected item.
+instance Data t => Data (ErrorItem 'Unexpected t) where
+  gfoldl k z = \case
+    Tokens ts -> z Tokens `k` ts
+    Label l -> z Label `k` l
+    EndOfInput -> z EndOfInput
+  gunfold k z c =
+    case constrIndex c of
+      1 -> k (z Tokens)
+      2 -> k (z Label)
+      _ -> z EndOfInput
+  toConstr = \case
+    Tokens _ -> tokensConstr
+    Label _ -> labelConstr
+    EndOfInput -> endOfInputConstr
+  dataTypeOf _ = unexpectedItemDataType
+
+-- | 'DataType' of unexpected items.
+unexpectedItemDataType :: DataType
+unexpectedItemDataType =
+  mkDataType
+    "Text.Megaparsec.Error.ErrorItem"
+    [tokensConstr, labelConstr, endOfInputConstr]
+
+-- | 'Constr' of 'Tokens' for unexpected items.
+tokensConstr :: Constr
+tokensConstr = mkConstr unexpectedItemDataType "Tokens" [] Prefix
+
+-- | 'Constr' of 'Label' for unexpected items.
+labelConstr :: Constr
+labelConstr = mkConstr unexpectedItemDataType "Label" [] Prefix
+
+-- | 'Constr' of 'EndOfInput' for unexpected items.
+endOfInputConstr :: Constr
+endOfInputConstr = mkConstr unexpectedItemDataType "EndOfInput" [] Prefix
+
+instance Functor (ErrorItem p) where
+  fmap f = \case
+    Tokens ts -> Tokens (fmap f ts)
+    Label l -> Label l
+    EndOfInput -> EndOfInput
+    Indentation i -> Indentation i
+
+instance NFData t => NFData (ErrorItem p t) where
+  rnf = \case
+    Tokens ts -> rnf ts
+    Label l -> rnf l
+    EndOfInput -> ()
+    Indentation i -> rnf i
+
+-- | An indentation that a token is expected to have.
+--
+-- @since 10.0.0
+data ErrorIndentation
+  = -- | A column greater than the given one
+    IndentationGreaterThan Pos
+  | -- | The given column
+    IndentationEqualTo Pos
+  deriving (Show, Eq, Ord, Data, Generic)
+
+instance NFData ErrorIndentation
 
 -- | Additional error data, extendable by the user. When no custom data is
 -- necessary, the type is typically indexed by 'Void' to “cancel” the
@@ -109,7 +199,10 @@ data ParseError s e
     -- and expected tokens.
     --
     -- The type of the first argument was changed in version /7.0.0/.
-    TrivialError Int (Maybe (ErrorItem (Token s))) (Set (ErrorItem (Token s)))
+    TrivialError
+      Int
+      (Maybe (ErrorItem 'Unexpected (Token s)))
+      (Set (ErrorItem 'Expected (Token s)))
   | -- | Fancy, custom errors.
     --
     -- The type of the first argument was changed in version /7.0.0/.
@@ -335,9 +428,7 @@ instance ShowErrorComponent Void where
 -- @since 9.7.0
 errorBundlePrettyWith ::
   forall s e.
-  ( VisualStream s,
-    TraversableStream s
-  ) =>
+  TraversableStream s =>
   -- | Format function for a single 'ParseError'
   (Maybe String -> SourcePos -> ParseError s e -> String) ->
   -- | Parse error bundle to display
@@ -481,9 +572,7 @@ parseErrorTextPretty e = parseErrorTextShows e ""
 -- 'ShowS'.
 errorBundleShows ::
   forall s e.
-  ( VisualStream s,
-    TraversableStream s
-  ) =>
+  TraversableStream s =>
   -- | Format function for a single 'ParseError'
   (Maybe String -> SourcePos -> ParseError s e -> ShowS) ->
   -- | Parse error bundle to display
@@ -529,14 +618,19 @@ parseErrorTextShows (FancyError _ xs) =
 -- | Pretty-print an 'ErrorItem'.
 --
 -- @since 9.4.0
-showErrorItem :: forall s. VisualStream s => ErrorItem (Token s) -> String
+showErrorItem :: forall s p. VisualStream s => ErrorItem p (Token s) -> String
 showErrorItem = \case
   Tokens ts -> showTokens @s ts
   Label label -> NE.toList label
   EndOfInput -> "end of input"
+  Indentation (IndentationGreaterThan c) ->
+    "indentation greater than " ++ show (unPos c)
+  Indentation (IndentationEqualTo c) ->
+    "indentation equal to " ++ show (unPos c)
 
 -- | Get length of the “pointer” to display under a given 'ErrorItem'.
-errorItemLength :: forall s. VisualStream s => ErrorItem (Token s) -> Int
+errorItemLength ::
+  forall s p. VisualStream s => ErrorItem p (Token s) -> Int
 errorItemLength = \case
   Tokens ts -> tokensLength @s ts
   _ -> 1

@@ -92,7 +92,7 @@ char                   624        320547  asciiChar
 char                   624        330547  binDigitChar
 char                320608        448199  char
 char                320608        713175  char'
-char                   624        850203  charCategory
+char                   624        780223  charCategory
 char                   624        735535  controlChar
 char                320576       1539227  crlf
 char                   624        350546  digitChar
@@ -201,13 +201,13 @@ error              2928032       9307439  mergeError
 error              5793672       7902870  parseErrorPretty
 error              4914472       7022613  parseErrorTextPretty
 error               116032        719067  setErrorOffset
-error               136104        405452  showErrorItem
+error               136104        425982  showErrorItem
 error              9891232      12242922  sourcePosPretty
-layout             1520968       4949267  atLineStart
-layout             1973064       5084512  block
+layout             1520968       4949268  atLineStart
+layout             1970000       5081819  block
 layout             2362016       6099753  exempt
-layout             1254880       4274222  item
-layout             1344880       4750368  onside
+layout             1252888       4272262  item
+layout             1344880       4750370  onside
 layout             1344880       4674366  onside on new lines
 monad              2560784       5322776  <>
 monad               720624        769393  Alternative many
@@ -256,7 +256,7 @@ primitive           640632        869249  hidden
 primitive          4904520       6282995  hints
 primitive           640632        869249  label
 primitive          2320584       1224718  label empty
-primitive          6560520       7945635  label error
+primitive          6560520       7885633  label error
 primitive          3760800       2078605  label failure
 primitive           960592        868674  lookAhead
 primitive           960592        838824  mkParsec
@@ -269,10 +269,10 @@ primitive          3680520       3806656  observing consumed
 primitive          3760728       2529474  observing failure
 primitive           640640        869251  parseError
 primitive           280592       1295792  takeP
-primitive          6080816       9149997  takeP error
+primitive          6080816       9089995  takeP error
 primitive          1200712       2336785  takeP failure
 primitive           160632       1313815  takeWhile1P
-primitive          6880648      10493138  takeWhile1P error
+primitive          6880648      10433136  takeWhile1P error
 primitive           460632       1671195  takeWhile1P failure
 primitive           160632       1313815  takeWhile1P label
 primitive           460880       1485826  takeWhileP

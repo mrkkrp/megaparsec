@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE UndecidableInstances #-}
@@ -319,9 +320,9 @@ runParserT' p s = unParser p s ok err ok err
 failure ::
   MonadParsec e s m =>
   -- | Unexpected item (if any)
-  Maybe (ErrorItem (Token s)) ->
+  Maybe (ErrorItem 'Unexpected (Token s)) ->
   -- | Expected items
-  Set (ErrorItem (Token s)) ->
+  Set (ErrorItem 'Expected (Token s)) ->
   m a
 failure us ps = do
   o <- getOffset
@@ -346,7 +347,7 @@ fancyFailure xs = do
 -- user about the unexpected item @item@ without consuming any input.
 --
 -- > unexpected item = failure (Just item) Set.empty
-unexpected :: MonadParsec e s m => ErrorItem (Token s) -> m a
+unexpected :: MonadParsec e s m => ErrorItem 'Unexpected (Token s) -> m a
 unexpected item = failure (Just item) E.empty
 {-# INLINE unexpected #-}
 
@@ -413,9 +414,9 @@ registerParseError e = updateParserState $ \s ->
 registerFailure ::
   MonadParsec e s m =>
   -- | Unexpected item (if any)
-  Maybe (ErrorItem (Token s)) ->
+  Maybe (ErrorItem 'Unexpected (Token s)) ->
   -- | Expected items
-  Set (ErrorItem (Token s)) ->
+  Set (ErrorItem 'Expected (Token s)) ->
   m ()
 registerFailure us ps = do
   o <- getOffset

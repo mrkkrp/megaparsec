@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE UndecidableInstances #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
@@ -388,13 +389,27 @@ instance Arbitrary SourcePos where
       <*> arbitrary
       <*> arbitrary
 
-instance Arbitrary t => Arbitrary (ErrorItem t) where
+instance Arbitrary t => Arbitrary (ErrorItem 'Expected t) where
+  arbitrary = oneof [arbitraryItem, Indentation <$> arbitrary]
+
+instance Arbitrary t => Arbitrary (ErrorItem 'Unexpected t) where
+  arbitrary = arbitraryItem
+
+instance Arbitrary ErrorIndentation where
   arbitrary =
     oneof
-      [ Tokens <$> (NE.fromList . getNonEmpty <$> arbitrary),
-        Label <$> (NE.fromList . getNonEmpty <$> arbitrary),
-        return EndOfInput
+      [ IndentationGreaterThan <$> arbitrary,
+        IndentationEqualTo <$> arbitrary
       ]
+
+-- | Generate an 'ErrorItem' of either polarity.
+arbitraryItem :: Arbitrary t => Gen (ErrorItem p t)
+arbitraryItem =
+  oneof
+    [ Tokens <$> (NE.fromList . getNonEmpty <$> arbitrary),
+      Label <$> (NE.fromList . getNonEmpty <$> arbitrary),
+      return EndOfInput
+    ]
 
 instance Arbitrary (ErrorFancy a) where
   arbitrary = ErrorFail <$> scaleDown arbitrary

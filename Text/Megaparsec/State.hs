@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE UndecidableInstances #-}
 
@@ -30,7 +31,7 @@ import Data.Set (Set)
 import Data.Set qualified as E
 import GHC.Generics
 
-import Text.Megaparsec.Error (ErrorItem, ParseError)
+import Text.Megaparsec.Error (ErrorItem, ParseError, Polarity (..))
 import Text.Megaparsec.Pos
 import Text.Megaparsec.Stream (Token)
 
@@ -57,7 +58,7 @@ data State s e = State
     -- run there, to be included in a 'ParseError' reported there
     --
     -- @since 10.0.0
-    stateHints :: Set (ErrorItem (Token s))
+    stateHints :: Set (ErrorItem 'Expected (Token s))
   }
   deriving (Generic)
 
