@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE TypeFamilies #-}
@@ -474,7 +475,7 @@ pToken ::
   forall e s m a.
   Stream s =>
   (Token s -> Maybe a) ->
-  Set (ErrorItem (Token s)) ->
+  Set (ErrorItem 'Expected (Token s)) ->
   ParsecT e s m a
 pToken test ps = ParsecT $ \s@(State input o pst de hs) cok _ _ eerr ->
   case take1_ input of
@@ -613,7 +614,7 @@ toHints ::
   Int ->
   -- | Parse error to convert
   ParseError s e ->
-  Set (ErrorItem (Token s))
+  Set (ErrorItem 'Expected (Token s))
 toHints streamPos = \case
   TrivialError errOffset _ ps ->
     -- NOTE This is important to check here that the error indeed has
@@ -641,7 +642,7 @@ withHints s = \case
 -- It is inlined only in the last phase because a case on the 'State' that
 -- appears earlier prevents GHC from eta-expanding recursive parsers, such
 -- as the one behind @many@ of "Control.Monad.Combinators".
-setHints :: Set (ErrorItem (Token s)) -> State s e -> State s e
+setHints :: Set (ErrorItem 'Expected (Token s)) -> State s e -> State s e
 setHints hs s = s{stateHints = hs}
 {-# INLINE [0] setHints #-}
 
@@ -653,7 +654,7 @@ copyHints s' s = s{stateHints = stateHints s'}
 -- | Add to the 'stateHints' of a 'State', see 'setHints'.
 addHints ::
   Stream s =>
-  Set (ErrorItem (Token s)) ->
+  Set (ErrorItem 'Expected (Token s)) ->
   State s e ->
   State s e
 addHints hs s = s{stateHints = hs <> stateHints s}
@@ -665,7 +666,7 @@ hintsOf ::
   Stream s =>
   State s e ->
   ParseError s e ->
-  Set (ErrorItem (Token s))
+  Set (ErrorItem 'Expected (Token s))
 hintsOf s e = stateHints s <> toHints (stateOffset s) e
 {-# INLINE hintsOf #-}
 

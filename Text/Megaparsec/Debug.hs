@@ -1,4 +1,5 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE Unsafe #-}
 
 -- |
@@ -282,9 +283,9 @@ instance
 -- | A single piece of info to be rendered with 'dbgLog'.
 data DbgItem s e a
   = DbgIn [Token s]
-  | DbgCOK [Token s] a (Set (ErrorItem (Token s)))
+  | DbgCOK [Token s] a (Set (ErrorItem 'Expected (Token s)))
   | DbgCERR [Token s] (ParseError s e)
-  | DbgEOK [Token s] a (Set (ErrorItem (Token s)))
+  | DbgEOK [Token s] a (Set (ErrorItem 'Expected (Token s)))
   | DbgEERR [Token s] (ParseError s e)
 
 -- | Render a single piece of debugging info.

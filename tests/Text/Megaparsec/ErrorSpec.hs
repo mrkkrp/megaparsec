@@ -295,6 +295,11 @@ spec = do
       parseErrorPretty pe `shouldBe` "offset=0:\nbar\nfoo\n"
 
   describe "parseErrorTextPretty" $ do
+    it "shows expected indentation among expected items" $ do
+      let pe :: PE
+          pe = err 0 (utok 'a' <> etok 'b' <> eindentEQ 3)
+      parseErrorTextPretty pe
+        `shouldBe` "unexpected 'a'\nexpecting 'b' or indentation equal to 3\n"
     it "shows trivial unknown ParseError correctly" $
       parseErrorTextPretty (mempty :: PE)
         `shouldBe` "unknown parse error\n"

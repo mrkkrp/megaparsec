@@ -30,20 +30,23 @@ spec = do
               prs p s
                 `shouldFailWith` err
                   (n0 + 2 + n1)
-                  (utok 'b' <> elabel (gt (n0 + 1)))
+                  (utok 'b' <> eindentGT (n0 + 1))
     it "does not check tokens that do not begin a line" $ do
       let p = sc *> item (lexeme (C.string "a\nb") *> word)
       prs p "  a\nb c" `shouldParse` "c"
     it "does not check tokens outside of items" $
       prs (many word) "a\nb\nc" `shouldParse` ["a", "b", "c"]
+    it "has its expectation replaced by an enclosing label" $
+      prs (item (word *> (word <?> "thing"))) "a\nb"
+        `shouldFailWith` err 2 (utok 'b' <> elabel "thing")
     it "counts columns with the tab width" $
       prs (sc *> item (word *> word)) "\ta\n    b"
-        `shouldFailWith` err 7 (utok 'b' <> elabel (gt 9))
+        `shouldFailWith` err 7 (utok 'b' <> eindentGT 9)
 
   describe "item" $ do
     it "checks its first token against the enclosing item" $
       prs (item (word *> item word)) "a\nb"
-        `shouldFailWith` err 2 (utok 'b' <> elabel (gt 1))
+        `shouldFailWith` err 2 (utok 'b' <> eindentGT 1)
     it "restores the enclosing reference" $
       prs (item (word *> item (word *> word) *> word)) "a b\n   c\n d"
         `shouldParse` "d"
@@ -76,21 +79,21 @@ spec = do
                 prs p s
                   `shouldFailWith` err
                     (o 1)
-                    (utok 'b' <> eeof <> elabel (gt c0))
+                    (utok 'b' <> eeof <> eindentGT c0)
             | c2 <= c1 ->
-                prs p s `shouldFailWith` err (o 2) (utok 'c' <> elabel (gt c1))
+                prs p s `shouldFailWith` err (o 2) (utok 'c' <> eindentGT c1)
             | c3 == c2 ->
                 prs p s
                   `shouldFailWith` err
                     (o 3)
-                    (utok 'b' <> eeof <> etoks "ccc" <> elabel (eq c1))
+                    (utok 'b' <> eeof <> etoks "ccc" <> eindentEQ c1)
             | c3 /= c1 ->
                 prs p s
                   `shouldFailWith` err
                     (o 3)
-                    (utok 'b' <> eeof <> elabel (eq c1) <> elabel (eq c2))
+                    (utok 'b' <> eeof <> eindentEQ c1 <> eindentEQ c2)
             | c4 <= c3 ->
-                prs p s `shouldFailWith` err (o 4) (utok 'c' <> elabel (gt c3))
+                prs p s `shouldFailWith` err (o 4) (utok 'c' <> eindentGT c3)
             | otherwise ->
                 prs p s
                   `shouldParse` ( "aaa",
@@ -114,7 +117,7 @@ spec = do
       prs p s
         `shouldFailWith` err
           45
-          (utok 'x' <> eeof <> elabel (eq 1) <> elabel (eq 5) <> elabel (eq 9))
+          (utok 'x' <> eeof <> eindentEQ 1 <> eindentEQ 5 <> eindentEQ 9)
 
   describe "exempt" $ do
     it "lifts the offside rule" $ do
@@ -125,7 +128,7 @@ spec = do
       let p =
             item
               (word *> symbol "(" *> exempt (word <* symbol ")") *> word)
-      prs p "a (b\n)\nc" `shouldFailWith` err 7 (utok 'c' <> elabel (gt 1))
+      prs p "a (b\n)\nc" `shouldFailWith` err 7 (utok 'c' <> eindentGT 1)
     it "does not check a token that follows it on the same line" $ do
       let p =
             sc
@@ -150,9 +153,9 @@ spec = do
         `shouldParse` (If "a" (Simple "x" :| [Simple "y"]) :| [Simple "z"])
       prs p "if a: x\nz"
         `shouldParse` (If "a" (Simple "x" :| []) :| [Simple "z"])
-      prs p "if a:\nx" `shouldFailWith` err 6 (utok 'x' <> elabel (gt 1))
+      prs p "if a:\nx" `shouldFailWith` err 6 (utok 'x' <> eindentGT 1)
       prs p "if a: x\n      y"
-        `shouldFailWith` err 14 (utok 'y' <> eeof <> elabel (eq 1))
+        `shouldFailWith` err 14 (utok 'y' <> eeof <> eindentEQ 1)
 
 ----------------------------------------------------------------------------
 -- Helpers
@@ -183,12 +186,6 @@ stmt =
     suite = do
       b <- atLineStart
       if b then block stmt else pure <$> simple
-
-gt :: Int -> String
-gt n = "indentation greater than " ++ show n
-
-eq :: Int -> String
-eq n = "indentation equal to " ++ show n
 
 mkBlock :: Gen (String, String, String, String, String)
 mkBlock =

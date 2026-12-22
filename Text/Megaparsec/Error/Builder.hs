@@ -1,4 +1,5 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE Safe #-}
 {-# LANGUAGE UndecidableInstances #-}
 
@@ -28,6 +29,8 @@ module Text.Megaparsec.Error.Builder
     etok,
     etoks,
     elabel,
+    eindentGT,
+    eindentEQ,
     eeof,
     fancy,
 
@@ -44,13 +47,17 @@ import Data.Set qualified as E
 import GHC.Generics
 
 import Text.Megaparsec.Error
+import Text.Megaparsec.Pos (mkPos)
 import Text.Megaparsec.Stream
 
 ----------------------------------------------------------------------------
 -- Data types
 
 -- | Auxiliary type for construction of trivial parse errors.
-data ET s = ET (Maybe (ErrorItem (Token s))) (Set (ErrorItem (Token s)))
+data ET s
+  = ET
+      (Maybe (ErrorItem 'Unexpected (Token s)))
+      (Set (ErrorItem 'Expected (Token s)))
   deriving (Generic)
 
 deriving instance Eq (Token s) => Eq (ET s)
@@ -155,6 +162,20 @@ elabel label
 eeof :: ET s
 eeof = expe EndOfInput
 
+-- | Construct an “expected indentation greater than the column” error
+-- component. The column must be positive.
+--
+-- @since 10.0.0
+eindentGT :: Int -> ET s
+eindentGT = expe . Indentation . IndentationGreaterThan . mkPos
+
+-- | Construct an “expected indentation equal to the column” error
+-- component. The column must be positive.
+--
+-- @since 10.0.0
+eindentEQ :: Int -> ET s
+eindentEQ = expe . Indentation . IndentationEqualTo . mkPos
+
 -- | Construct a custom error component.
 fancy :: ErrorFancy e -> EF e
 fancy = EF . E.singleton
@@ -165,19 +186,19 @@ fancy = EF . E.singleton
 -- | Construct the appropriate 'ErrorItem' representation for the given
 -- token stream. The empty string produces 'EndOfInput'.
 canonicalizeTokens ::
-  forall s.
+  forall s p.
   Stream s =>
   Tokens s ->
-  ErrorItem (Token s)
+  ErrorItem p (Token s)
 canonicalizeTokens ts =
   case NE.nonEmpty (chunkToTokens @s ts) of
     Nothing -> EndOfInput
     Just xs -> Tokens xs
 
 -- | Lift an unexpected item into 'ET'.
-unexp :: ErrorItem (Token s) -> ET s
+unexp :: ErrorItem 'Unexpected (Token s) -> ET s
 unexp u = ET (pure u) E.empty
 
 -- | Lift an expected item into 'ET'.
-expe :: ErrorItem (Token s) -> ET s
+expe :: ErrorItem 'Expected (Token s) -> ET s
 expe p = ET Nothing (E.singleton p)

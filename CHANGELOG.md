@@ -136,6 +136,20 @@
   fewer instructions. [PR
   643](https://github.com/mrkkrp/megaparsec/pull/643).
 
+* `ErrorItem` now takes a `Polarity` index: expected items have the type
+  `ErrorItem 'Expected t`, and unexpected items, which `TrivialError`,
+  `failure`, `registerFailure`, and `unexpected` take, have the type
+  `ErrorItem 'Unexpected t`. Writing the index needs `DataKinds`. The new
+  `Indentation` constructor, which only expected items can have, holds the
+  `ErrorIndentation` that `Text.Megaparsec.Layout` reports for a misplaced
+  token, and it is rendered as before. `ErrorItem` has no `Read` or
+  `Generic` instance. Added `eindentGT` and `eindentEQ` to
+  `Text.Megaparsec.Error.Builder`. [PR
+  648](https://github.com/mrkkrp/megaparsec/pull/648).
+
+* `errorBundlePrettyWith` no longer requires `VisualStream`. [PR
+  648](https://github.com/mrkkrp/megaparsec/pull/648).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
