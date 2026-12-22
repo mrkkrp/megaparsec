@@ -37,17 +37,23 @@
 -- >
 -- > stmt =
 -- >   choice
--- >     [ If <$> (keyword "if" *> expr <* symbol ":") <*> suite,
+-- >     [ If
+-- >         <$> (keyword "if" *> expr <* symbol ":")
+-- >         <*> suite
+-- >         <*> optional (Layout.clause elseClause),
 -- >       simple
 -- >     ]
 -- >
 -- > suite = do
 -- >   b <- Layout.atLineStart
 -- >   if b then Layout.block stmt else pure <$> simple
+-- >
+-- > elseClause = keyword "else" *> symbol ":" *> suite
 --
 -- Here, a suite is a block when it starts on a new line and a simple
 -- statement otherwise. Since 'block' parses every statement as an item, a
--- suite on a new line must be indented past its @if@.
+-- suite on a new line must be indented past its @if@, while 'clause' lets
+-- @else@ begin a line at the column of its @if@.
 --
 -- This module is intended to be imported qualified:
 --
@@ -58,6 +64,7 @@ module Text.Megaparsec.Layout
   ( onside,
     item,
     block,
+    clause,
     exempt,
     atLineStart,
   )
@@ -93,6 +100,16 @@ block p = do
   col <- column
   (:|) <$> item p <*> many (aligned col *> item p)
 {-# INLINE block #-}
+
+-- | Parse a clause of the current item, such as @else@, whose first token
+-- may begin a line at the item's column.
+clause :: (TraversableStream s, MonadParsec e s m) => m a -> m a
+clause p = do
+  o <- getOffset
+  col <- column
+  let f l = if layoutReference l == col then l{layoutItemStart = o} else l
+  within f p
+{-# INLINE clause #-}
 
 -- | Parse without the offside rule of the enclosing items, as between
 -- brackets.

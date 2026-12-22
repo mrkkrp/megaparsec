@@ -30,6 +30,10 @@ benchmarks =
         (many (Layout.item (word *> Layout.block word)))
         (sample "item\n  item\n  item\n  item\n"),
       accepting
+        "clause"
+        (many (Layout.item (word *> Layout.clause word)))
+        (sample "if\nelse\n"),
+      accepting
         "exempt"
         (many (Layout.item (word *> parens (some word))))
         (sample "f (alpha\nbeta\ngamma)\n"),
