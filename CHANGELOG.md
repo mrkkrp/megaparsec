@@ -147,15 +147,11 @@
   token, and it is rendered as before. `ErrorItem` has no `Read` or
   `Generic` instance. Added `eindentGT` and `eindentEQ` to
   `Text.Megaparsec.Error.Builder`. [PR
-  648](https://github.com/mrkkrp/megaparsec/pull/648).
+  648](https://github.com/mrkkrp/megaparsec/pull/648), [PR
+  649](https://github.com/mrkkrp/megaparsec/pull/649).
 
 * `errorBundlePrettyWith` no longer requires `VisualStream`. [PR
   648](https://github.com/mrkkrp/megaparsec/pull/648).
-
-* Pretty-printed errors now show all expected `Indentation` items as one,
-  omitting those that the others imply, for example “indentation equal to
-  1, 5, or at least 9”. [PR
-  649](https://github.com/mrkkrp/megaparsec/pull/649).
 
 ## Megaparsec 9.8.3
 
