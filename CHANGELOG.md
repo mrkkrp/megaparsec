@@ -110,9 +110,11 @@
   before 9.8.0, when one branch fails ahead of where the alternation
   started (which can happen because of `try`) and the other fails there.
   The expected items of the branch that failed there are kept as hints for
-  the errors that follow, so `(<|>)` stays associative. [Issue
+  the errors that follow, with `label` replacing them by its label, so
+  `(<|>)` stays associative. [Issue
   645](https://github.com/mrkkrp/megaparsec/issues/645), [PR
-  647](https://github.com/mrkkrp/megaparsec/pull/647).
+  647](https://github.com/mrkkrp/megaparsec/pull/647), [PR
+  651](https://github.com/mrkkrp/megaparsec/pull/651).
 
 * Hints are now added only to errors at the offset where they were
   collected. Before, an error reported at another offset, for example with
