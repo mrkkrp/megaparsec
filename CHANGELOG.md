@@ -165,6 +165,11 @@
   stache's up to 22.5% less. [PR
   653](https://github.com/mrkkrp/megaparsec/pull/653).
 
+* Positions in streams of `Char` take fewer instructions to compute for
+  printable ASCII characters: `getSourcePos` retires 21% fewer, and
+  `errorBundlePretty` up to 16% fewer. [PR
+  655](https://github.com/mrkkrp/megaparsec/pull/655).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

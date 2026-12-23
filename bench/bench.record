@@ -34,7 +34,7 @@ byte                   688        680534  lowerChar
 byte                   704        200545  newline
 byte                   688        210531  octDigitChar
 byte                   688        639359  printChar
-byte                   704        141785  space
+byte                   704        141784  space
 byte                   704        148049  space1
 byte                   688        221873  spaceChar
 byte                107264        282880  string
@@ -46,13 +46,13 @@ byte-binary        1056824        848347  ByteString int16le
 byte-binary         528824        468461  ByteString int32be
 byte-binary         528824        492461  ByteString int32le
 byte-binary         264824        266629  ByteString int64be
-byte-binary         264824        290629  ByteString int64le
+byte-binary         264824        290630  ByteString int64le
 byte-binary         768624        964019  ByteString int8
 byte-binary        1056824        824347  ByteString word16be
-byte-binary        1056824        848349  ByteString word16le
+byte-binary        1056824        848348  ByteString word16le
 byte-binary         528824        500453  ByteString word32be
 byte-binary         528824        516453  ByteString word32le
-byte-binary         264824        266629  ByteString word64be
+byte-binary         264824        266631  ByteString word64be
 byte-binary         264824        290629  ByteString word64le
 byte-binary         768624        964019  ByteString word8
 byte-binary        1697304       1585012  lazy ByteString int16be
@@ -68,7 +68,7 @@ byte-binary         849688        851763  lazy ByteString word32be
 byte-binary         849688        867763  lazy ByteString word32le
 byte-binary         425880        434477  lazy ByteString word64be
 byte-binary         425880        458477  lazy ByteString word64le
-byte-binary        2048336       2610042  lazy ByteString word8
+byte-binary        2048336       2610041  lazy ByteString word8
 byte-lexer          150656        421688  binary
 byte-lexer          410896        539373  decimal
 byte-lexer          100152        169434  decimal Integer
@@ -100,8 +100,8 @@ char                507248       1496107  eol
 char                   624        374642  hexDigitChar
 char                780680       1462405  hspace
 char                720688       1485991  hspace1
-char                   624        390548  latin1Char
-char                   624        900183  letterChar
+char                   624        390547  latin1Char
+char                   624        900182  letterChar
 char                   624        780223  lowerChar
 char                   624        912549  markChar
 char                320608        448199  newline
@@ -110,7 +110,7 @@ char                   624        350546  octDigitChar
 char                   624        760240  printChar
 char                   624        778088  punctuationChar
 char                   624        926838  separatorChar
-char                520472       1169650  space
+char                520472       1169648  space
 char                480496       1187063  space1
 char                   624        661711  spaceChar
 char                213888       1089501  string
@@ -141,15 +141,15 @@ combinator         1227160       1111551  between
 combinator        16380792       9752788  choice
 combinator         2400520       2273044  count
 combinator         3040488       2371400  count'
-combinator         3760840       2953537  eitherP
+combinator         3760840       2953538  eitherP
 combinator         2040768       1693410  endBy
-combinator         2040744       1693378  endBy1
+combinator         2040744       1693376  endBy1
 combinator         2320760       1931597  many
 combinator         4880808       3399964  manyTill
 combinator         4880752       3399925  manyTill_
 combinator         3147312       2248005  option
 combinator         3200640       2312983  optional
-combinator         2000648       1692960  sepBy
+combinator         2000648       1692959  sepBy
 combinator         2000592       1692935  sepBy1
 combinator         2160760       1696509  sepEndBy
 combinator         2160728       1691991  sepEndBy1
@@ -157,8 +157,8 @@ combinator         1600504       1516078  skipCount
 combinator         1680720       1417705  skipMany
 combinator         4000672       2829580  skipManyTill
 combinator         1680696       1417700  skipSome
-combinator         4000424       2829459  skipSomeTill
-combinator         2320744       1931582  some
+combinator         4000424       2829461  skipSomeTill
+combinator         2320744       1931585  some
 combinator         4880512       3399778  someTill
 combinator         4880544       3399820  someTill_
 derived             640632        869249  anySingle
@@ -170,10 +170,10 @@ derived             640632        869249  failure
 derived             640632        869249  fancyFailure
 derived                536         30463  getInput
 derived                536         30463  getOffset
-derived             557776       6647914  getSourcePos
+derived             557776       5220577  getSourcePos
 derived             881048       2102030  match
 derived             960624       8953113  noneOf
-derived             960624       5428113  oneOf
+derived             960624       5428115  oneOf
 derived            7201152       6927352  region
 derived             112960        214651  registerFailure
 derived             104960        200420  registerFancyFailure
@@ -186,31 +186,31 @@ derived             720632        869282  single
 derived                616        132227  takeRest
 derived             640632        869249  unexpected
 derived             640632        869249  withParsecT
-derived           11521512       5503911  withParsecT failure
-error               283832       2829956  attachSourcePos
-error              5836984       7858838  errorBundlePretty ByteString
-error              7724904      13145488  errorBundlePretty String
-error              5367280       9611554  errorBundlePretty Text
-error              4544336       8075260  errorBundlePretty fancy
+derived           11521512       5503912  withParsecT failure
+error               283832       2134933  attachSourcePos
+error              5836984       7858837  errorBundlePretty ByteString
+error              7724904      12693905  errorBundlePretty String
+error              5367280       8883361  errorBundlePretty Text
+error              4544336       7347066  errorBundlePretty fancy
 error              5959944       7949712  errorBundlePretty lazy ByteString
-error              5271792       9547739  errorBundlePretty lazy Text
-error              5428112       9242232  errorBundlePrettyForGhcPreProcessors
-error              2822168       4599726  errorBundlePrettyWith
+error              5271792       8802765  errorBundlePretty lazy Text
+error              5428112       8514039  errorBundlePrettyForGhcPreProcessors
+error              2822168       3871533  errorBundlePrettyWith
 error               248032        988654  mapParseError
-error              2928032       9304437  mergeError
+error              2928032       9304439  mergeError
 error              5793672       7929871  parseErrorPretty
-error              4914472       7049613  parseErrorTextPretty
+error              4914472       7049611  parseErrorTextPretty
 error               116032        717566  setErrorOffset
 error               136104        425982  showErrorItem
 error              9891232      12242923  sourcePosPretty
-layout             1520968       4949266  atLineStart
-layout             1970000       5081817  block
-layout             2111056       5933937  clause
-layout             2362016       6099751  exempt
-layout             1252888       4272260  item
-layout             1344880       4750368  onside
-layout             1344880       4674366  onside on new lines
-monad              2560784       5322776  <>
+layout             1520968       4629266  atLineStart
+layout             1970000       4743897  block
+layout             2111056       5633937  clause
+layout             2362016       5757031  exempt
+layout             1252888       3902260  item
+layout             1344880       4350368  onside
+layout             1344880       4354366  onside on new lines
+monad              2560784       5322777  <>
 monad               720624        769393  Alternative many
 monad              2400712       1949282  Alternative some
 monad              1280760       1338723  alternative
@@ -227,46 +227,46 @@ monad              2980856       6054220  mconcat
 monad              3040760       5257526  mempty
 monad              3120776       3171779  mfix
 monad                  536         30463  pure
-monad              3400816       6301691  sconcat
+monad              3400816       6301689  sconcat
 monad               480632        675042  then
 position           1034472       1121993  ByteString reachOffset
-position           6793232       8480670  ByteString reachOffset steps
+position           6793232       8480672  ByteString reachOffset steps
 position               224        489025  ByteString reachOffsetNoLine
 position            452984       1190632  ByteString reachOffsetNoLine steps
-position           3008016       7630307  String reachOffset
-position           8325416      13857141  String reachOffset steps
-position           2546784       4500189  String reachOffsetNoLine
-position           2787040       6052205  String reachOffsetNoLine steps
-position            783296       2496461  Text reachOffset
-position           5642696       9792209  Text reachOffset steps
-position             25312       2423284  Text reachOffsetNoLine
-position            520088       3407063  Text reachOffsetNoLine steps
+position           3008016       7159570  String reachOffset
+position           8325416      13451630  String reachOffset steps
+position           2546784       4147335  String reachOffsetNoLine
+position           2787040       5667793  String reachOffsetNoLine steps
+position            783296       1748499  Text reachOffset
+position           5642696       9111763  Text reachOffset steps
+position             25312       1674820  Text reachOffsetNoLine
+position            520088       2719721  Text reachOffsetNoLine steps
 position           1038280        978404  lazy ByteString reachOffset
 position           7230800       9190806  lazy ByteString reachOffset steps
 position              3264        529437  lazy ByteString reachOffsetNoLine
 position            730360       1448163  lazy ByteString reachOffsetNoLine steps
-position            804768       2692780  lazy Text reachOffset
-position           6303984      10863424  lazy Text reachOffset steps
-position             28352       2569790  lazy Text reachOffsetNoLine
-position            546984       3563927  lazy Text reachOffsetNoLine steps
+position            804768       1944144  lazy Text reachOffset
+position           6303984      10128021  lazy Text reachOffset steps
+position             28352       1804306  lazy Text reachOffsetNoLine
+position            546984       2905410  lazy Text reachOffsetNoLine steps
 primitive              616        150509  eof
-primitive          3840520       4290091  eof error
+primitive          3840520       4290089  eof error
 primitive           240752        177599  eof failure
 primitive              536         30463  getParserState
 primitive           640632        869249  hidden
-primitive          4904520       6274992  hints
+primitive          4904520       6274994  hints
 primitive           640632        869249  label
 primitive          2320584       1224718  label empty
 primitive          6720520       8058626  label error
-primitive          3760800       2078604  label failure
+primitive          3760800       2078605  label failure
 primitive           960592        868674  lookAhead
 primitive           960592        838824  mkParsec
 primitive          4560848       2255035  notFollowedBy
-primitive          7200768       3821884  notFollowedBy consumed
+primitive          7200768       3821886  notFollowedBy consumed
 primitive          6480648       7221586  notFollowedBy error
-primitive           800552        944013  notFollowedBy failure
+primitive           800552        944014  notFollowedBy failure
 primitive          2320520       2057340  observing
-primitive          3680520       3806654  observing consumed
+primitive          3680520       3806656  observing consumed
 primitive          3760728       2529474  observing failure
 primitive           640640        869250  parseError
 primitive           280592       1295792  takeP
@@ -278,7 +278,7 @@ primitive           460632       1671195  takeWhile1P failure
 primitive           160632       1313815  takeWhile1P label
 primitive           400832       1438844  takeWhileP
 primitive           240616       1337733  takeWhileP empty
-primitive           400832       1438844  takeWhileP label
+primitive           400832       1438845  takeWhileP label
 primitive           720632        869282  token
 primitive          7440688      13234796  token error
 primitive          1520640       1332739  token failure
@@ -286,44 +286,44 @@ primitive           620760       1241517  tokens
 primitive          4220592       8519092  tokens error
 primitive          1360896       2321455  tokens failure
 primitive           640632        869249  try
-primitive          6960672       4081584  try consumed
+primitive          6960672       4081582  try consumed
 primitive              536         30463  updateParserState
 primitive           640632        869249  withRecovery
-primitive          3120840       2077633  withRecovery consumed
+primitive          3120840       2077635  withRecovery consumed
 primitive          3120240       3139758  withRecovery error
-primitive          3920736       2466564  withRecovery failure
-program            6121008       7113996  CSV
-program            9653152      13193481  JSON
-program           10824528      15083978  JSON failure
-program           17893160      22380141  expressions
-program            1830472       5247973  indentation
-program            2243416       5989382  indentation failure
+primitive          3920736       2466562  withRecovery failure
+program            6121008       7113997  CSV
+program            9653152      13193479  JSON
+program           10824528      13610543  JSON failure
+program           17893160      22380143  expressions
+program            1830472       4760373  indentation
+program            2243416       5113926  indentation failure
 program            5044920       5486534  log
-program            3714344       6270495  recovery
+program            3714344       5954776  recovery
 run                3840032       3279196  parse
-run                6320032       8686148  parse failure
+run                6320032       8686151  parse failure
 run                7040032       5717429  parseMaybe
-run                7760032       4337877  parseMaybe failure
+run                7760032       4337879  parseMaybe failure
 run                3840032       4707768  runParser'
 run                4403840       4788036  runParserT
-run                4163840       5912642  runParserT'
+run                4163840       5912643  runParserT'
 stream              150656        409182  ByteString decimal
 stream              316048        508004  ByteString eol
 stream                 704        200544  ByteString satisfy
 stream                 704         23045  ByteString takeP
 stream                 728        139319  ByteString takeWhileP
 stream               40608        197575  ByteString tokens
-stream             1789856       3009033  Seq decimal
+stream             1789856       3009035  Seq decimal
 stream             1644776       2751849  Seq eol
 stream             1730016       1777038  Seq satisfy
 stream              603480        838834  Seq takeP
 stream             1223184       2082764  Seq takeWhileP
 stream             1236864       1881421  Seq tokens
-stream             1250632       2601873  String decimal
+stream             1250632       2601875  String decimal
 stream             1336008       2436112  String eol
 stream                 640        400521  String satisfy
 stream             1150608       1741126  String takeP
-stream             1120664       2094756  String takeWhileP
+stream             1120664       2094754  String takeWhileP
 stream             1150640       2087444  String tokens
 stream              190632       1025612  Text decimal
 stream              325984       1072639  Text eol
@@ -331,13 +331,13 @@ stream              320608        457783  Text satisfy
 stream               80576        410060  Text takeP
 stream              290792        824208  Text takeWhileP
 stream               80576        347625  Text tokens
-stream              941680       1534065  lazy ByteString decimal
+stream              941680       1534066  lazy ByteString decimal
 stream              756736       1249764  lazy ByteString eol
 stream                 640        210771  lazy ByteString satisfy
 stream              241776        289517  lazy ByteString takeP
 stream              621704        936124  lazy ByteString takeWhileP
 stream              241776        429173  lazy ByteString tokens
-stream              861656       2140027  lazy Text decimal
+stream              861656       2140029  lazy Text decimal
 stream             1031768       2203380  lazy Text eol
 stream              560240        781717  lazy Text satisfy
 stream              101776        469654  lazy Text takeP
@@ -352,14 +352,14 @@ transformer            360        260433  MonadReader
 transformer        3040592       2626765  MonadReader local
 transformer        5680520       4441650  MonadReader local failure
 transformer        1440400       1392228  MonadState
-transformer         935344       1761171  MonadWriter
+transformer         935344       1761172  MonadWriter
 transformer         320424        460047  MonadWriter listen
-transformer       12820720      19624162  MonadWriter pass
+transformer       12820720      19624163  MonadWriter pass
 transformer         456576       1737627  ParsecT
 transformer         536664       1827468  RWST CPS
 transformer        1152712       2025000  RWST lazy
 transformer         712664       1961401  RWST strict
-transformer         456576       1737627  ReaderT
+transformer         456576       1737629  ReaderT
 transformer         504656       1775782  StateT lazy
 transformer         480632       1776068  StateT strict
 transformer         480632       1769021  WriterT CPS
@@ -368,8 +368,8 @@ transformer         648608       1905370  WriterT strict
 unicode             128048       2994620  isWideChar
 unicode             128048       4954736  isZeroWidthChar
 unicode                 48        430191  stringLength ASCII
-unicode             160048       3713157  stringLength CJK
+unicode             160048       3713155  stringLength CJK
 unicode             160048       8802829  stringLength Cyrillic
 unicode                 48        445167  stringLength Latin-1
-unicode             160048       9113155  stringLength combining
+unicode             160048       9113157  stringLength combining
 unicode             160048       4413155  stringLength emoji
