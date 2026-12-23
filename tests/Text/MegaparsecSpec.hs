@@ -674,6 +674,13 @@ spec = do
               let p :: MonadParsec Void String m => m ()
                   p = label lbl empty
               grs p "" (`shouldFailWith` err 0 (elabel lbl))
+        it "is left as a hint when a backtracked branch failed further" $
+          property $ \lbl a b c ->
+            not (null lbl) && a /= c ==> do
+              let p :: MonadParsec Void String m => m String
+                  p = many (label lbl (try (char a *> char b) <|> char c))
+              grs (p <* eof) [a] $
+                (`shouldFailWith` err 0 (utok a <> elabel lbl <> eeof))
         context "when inner parser is composite with 2-hint sources" $
           it "both hint groups are replaced by the label" $
             property $ \lbl a b ->

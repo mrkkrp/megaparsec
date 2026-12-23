@@ -397,17 +397,13 @@ pLabel l p = ParsecT $ \s cok cerr eok eerr ->
         case el of
           Nothing -> cok x (setHints E.empty s')
           Just _ -> cok x s'
-      eok' = oneShot2 $ \x s' ->
-        eok x (setHints (maybe hs (relabel (stateHints s')) el) s')
-      relabel hs' l'
-        | E.null hs' = hs
-        | otherwise = E.insert l' hs
+      eok' = oneShot2 $ \x s' -> eok x (relabelHints hs el s')
       eerr' = oneShot2 $ \err s' ->
         let err' = case err of
               TrivialError pos us _ ->
                 TrivialError pos us (maybe E.empty E.singleton el)
               _ -> err
-         in eerr err' (setHints hs s')
+         in eerr err' (relabelHints hs el s')
    in unParser p (setHints E.empty s) cok' cerr eok' eerr'
 {-# INLINE pLabel #-}
 
@@ -659,6 +655,21 @@ addHints ::
   State s e
 addHints hs s = s{stateHints = hs <> stateHints s}
 {-# INLINE [0] addHints #-}
+
+-- | Replace the 'stateHints' of a 'State' with the given hints, adding the
+-- given label if the 'State' has hints, see 'setHints'.
+relabelHints ::
+  Stream s =>
+  Set (ErrorItem 'Expected (Token s)) ->
+  Maybe (ErrorItem 'Expected (Token s)) ->
+  State s e ->
+  State s e
+relabelHints hs el s = s{stateHints = maybe hs relabel el}
+  where
+    relabel l
+      | E.null (stateHints s) = hs
+      | otherwise = E.insert l hs
+{-# INLINE [0] relabelHints #-}
 
 -- | 'stateHints' together with the 'toHints' of a 'ParseError' reported at
 -- the same 'State'.
