@@ -170,6 +170,9 @@
   `errorBundlePretty` up to 16% fewer. [PR
   655](https://github.com/mrkkrp/megaparsec/pull/655).
 
+* `sourcePosPretty` allocates 25% less, and so `errorBundlePretty` about
+  1% less. [PR 656](https://github.com/mrkkrp/megaparsec/pull/656).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
