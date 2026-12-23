@@ -159,6 +159,12 @@
   and retire 3.9% fewer instructions, and Dhall's parser allocates 6.3%
   less. [PR 652](https://github.com/mrkkrp/megaparsec/pull/652).
 
+* `takeWhileP`, `takeWhile1P`, and `takeRest` on strict and lazy `Text`
+  no longer allocate two thunks per character when GHC cannot see that
+  the predicate is strict. Dhall's parser allocates 4.0% less, and
+  stache's up to 22.5% less. [PR
+  653](https://github.com/mrkkrp/megaparsec/pull/653).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

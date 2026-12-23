@@ -225,7 +225,7 @@ instance Stream T.Text where
     | n <= 0 = Just (T.empty, s)
     | T.null s = Nothing
     | otherwise = Just (T.splitAt n s)
-  takeWhile_ = T.span
+  takeWhile_ f = T.span (f $!)
   {-# INLINE tokenToChunk #-}
   {-# INLINE tokensToChunk #-}
   {-# INLINE chunkToTokens #-}
@@ -248,7 +248,7 @@ instance Stream TL.Text where
     | n <= 0 = Just (TL.empty, s)
     | TL.null s = Nothing
     | otherwise = Just (TL.splitAt (fromIntegral n) s)
-  takeWhile_ = TL.span
+  takeWhile_ f = TL.span (f $!)
   {-# INLINE tokenToChunk #-}
   {-# INLINE tokensToChunk #-}
   {-# INLINE chunkToTokens #-}
