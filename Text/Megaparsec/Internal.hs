@@ -528,9 +528,13 @@ pTakeWhileP ml f = ParsecT $ \(State input o pst de hs) cok _ eok _ ->
         case ml >>= NE.nonEmpty of
           Nothing -> E.empty
           Just l -> (E.singleton . Label) l
-   in if chunkEmpty @s ts
-        then eok ts (State input' (o + len) pst de (hs <> hs'))
-        else cok ts (State input' (o + len) pst de hs')
+   in -- NOTE Forcing the rest of the input and the new state keeps GHC from
+      -- allocating thunks for them when the continuation is unknown; 'len'
+      -- has already forced the token that stopped 'takeWhile_'.
+      input' `seq`
+        if chunkEmpty @s ts
+          then eok ts $! State input' (o + len) pst de (hs <> hs')
+          else cok ts $! State input' (o + len) pst de hs'
 {-# INLINE pTakeWhileP #-}
 
 pTakeWhile1P ::
@@ -553,7 +557,7 @@ pTakeWhile1P ml f = ParsecT $ \(State input o pst de hs) cok _ _ eerr ->
            in eerr
                 (TrivialError o us ps)
                 (State input o pst de hs)
-        else cok ts (State input' (o + len) pst de ps)
+        else cok ts $! State input' (o + len) pst de ps
 {-# INLINE pTakeWhile1P #-}
 
 pTakeP ::
