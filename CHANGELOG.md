@@ -153,6 +153,12 @@
 * `errorBundlePrettyWith` no longer requires `VisualStream`. [PR
   648](https://github.com/mrkkrp/megaparsec/pull/648).
 
+* `label`, `takeWhileP`, and `takeWhile1P` no longer allocate thunks for
+  the parser state when their continuations are not known, for example in
+  a parser wrapped in a newtype. The program benchmarks allocate 8.2% less
+  and retire 3.9% fewer instructions, and Dhall's parser allocates 6.3%
+  less. [PR 652](https://github.com/mrkkrp/megaparsec/pull/652).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and
