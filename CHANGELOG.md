@@ -173,6 +173,11 @@
 * `sourcePosPretty` allocates 25% less, and so `errorBundlePretty` about
   1% less. [PR 656](https://github.com/mrkkrp/megaparsec/pull/656).
 
+* `Text.Megaparsec.Layout` locates positions at most once per combinator,
+  and not at all where the offside rule cannot fail. The indentation
+  program benchmark allocates 23.7% less and retires 18.2% fewer
+  instructions. [PR 654](https://github.com/mrkkrp/megaparsec/pull/654).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

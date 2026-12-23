@@ -86,10 +86,10 @@ onside p = indented *> p <* updateLastLine
 -- its first token.
 item :: (TraversableStream s, MonadParsec e s m) => m a -> m a
 item p = do
-  indented
   o <- getOffset
-  col <- column
-  within (\l -> l{layoutReference = col, layoutItemStart = o}) p
+  pst <- locate
+  offside o pst
+  enter o (columnOf pst) p
 {-# INLINE item #-}
 
 -- | Parse one or more items aligned at the column of the first one. This
@@ -97,8 +97,17 @@ item p = do
 block ::
   (TraversableStream s, MonadParsec e s m) => m a -> m (NonEmpty a)
 block p = do
-  col <- column
-  (:|) <$> item p <*> many (aligned col *> item p)
+  o <- getOffset
+  pst <- locate
+  offside o pst
+  let col = columnOf pst
+      next = do
+        o' <- getOffset
+        pst' <- locate
+        aligned col pst'
+        offside o' pst'
+        enter o' col p
+  (:|) <$> enter o col p <*> many next
 {-# INLINE block #-}
 
 -- | Parse a clause of the current item, such as @else@, whose first token
@@ -106,7 +115,7 @@ block p = do
 clause :: (TraversableStream s, MonadParsec e s m) => m a -> m a
 clause p = do
   o <- getOffset
-  col <- column
+  col <- columnOf <$> locate
   let f l = if layoutReference l == col then l{layoutItemStart = o} else l
   within f p
 {-# INLINE clause #-}
@@ -130,43 +139,61 @@ atLineStart = do
 -- Helpers
 
 -- | Fail without consuming input unless the next token satisfies the
--- offside rule.
+-- offside rule, locating the token only when the rule can fail.
 indented :: (TraversableStream s, MonadParsec e s m) => m ()
 indented = do
-  o <- getOffset
-  pst <- locate
-  let Layout ref start lastLine = pstateLayout pst
-      SourcePos _ line col = pstateSourcePos pst
-  case take1_ (pstateInput pst) of
-    Just (t, _)
-      | unPos line > lastLine && unPos col <= ref && o /= start ->
-          misindented t (IndentationGreaterThan (mkPos ref))
-    _ -> pure ()
+  st <- getParserState
+  let Layout ref start _ = pstateLayout (statePosState st)
+      o = stateOffset st
+  if ref < 1 || o == start
+    then pure ()
+    else locate >>= offside o
 {-# INLINE indented #-}
 
--- | Remember the line on which the last token ended.
+-- | Fail without consuming input unless the token at the given offset,
+-- located in the 'PosState', satisfies the offside rule.
+offside ::
+  (TraversableStream s, MonadParsec e s m) => Int -> PosState s -> m ()
+offside o pst
+  | unPos line > lastLine && unPos col <= ref && o /= start,
+    Just (t, _) <- take1_ (pstateInput pst) =
+      misindented t (IndentationGreaterThan (mkPos ref))
+  | otherwise = pure ()
+  where
+    Layout ref start lastLine = pstateLayout pst
+    SourcePos _ line col = pstateSourcePos pst
+{-# INLINE offside #-}
+
+-- | Run an item that starts at the given offset and column.
+enter :: MonadParsec e s m => Int -> Int -> m a -> m a
+enter o col =
+  within (\l -> l{layoutReference = col, layoutItemStart = o})
+{-# INLINE enter #-}
+
+-- | Remember the line on which the last token ended. The position is
+-- reached strictly because 'indented' does not always force it.
 updateLastLine :: (TraversableStream s, MonadParsec e s m) => m ()
-updateLastLine = updateParserState $ \st ->
-  let pst = reachOffsetNoLine (stateOffset st) (statePosState st)
+updateLastLine = do
+  st <- getParserState
+  let !pst = reachOffsetNoLine (stateOffset st) (statePosState st)
       line = unPos (sourceLine (pstateSourcePos pst))
-   in st
-        { statePosState =
-            pst{pstateLayout = (pstateLayout pst){layoutLastLine = line}}
-        }
+      !pst' = pst{pstateLayout = (pstateLayout pst){layoutLastLine = line}}
+  setParserState st{statePosState = pst'}
 {-# INLINE updateLastLine #-}
 
--- | Succeed if the next token begins a line at the given column.
-aligned :: (TraversableStream s, MonadParsec e s m) => Int -> m ()
-aligned col = do
-  pst <- locate
+-- | Succeed if the token at the located 'PosState' begins a line at the
+-- given column.
+aligned ::
+  (TraversableStream s, MonadParsec e s m) => Int -> PosState s -> m ()
+aligned col pst =
   let SourcePos _ line c = pstateSourcePos pst
-  case take1_ (pstateInput pst) of
-    Just (t, _)
-      | unPos line > layoutLastLine (pstateLayout pst) ->
-          if unPos c == col
-            then pure ()
-            else misindented t (IndentationEqualTo (mkPos col))
-    _ -> empty
+   in case take1_ (pstateInput pst) of
+        Just (t, _)
+          | unPos line > layoutLastLine (pstateLayout pst) ->
+              if unPos c == col
+                then pure ()
+                else misindented t (IndentationEqualTo (mkPos col))
+        _ -> empty
 {-# INLINE aligned #-}
 
 -- | Run a parser with a modified layout, restoring the reference
@@ -187,10 +214,10 @@ modifyLayout f = updateParserState $ \st ->
    in st{statePosState = pst{pstateLayout = f (pstateLayout pst)}}
 {-# INLINE modifyLayout #-}
 
--- | Column of the next token.
-column :: (TraversableStream s, MonadParsec e s m) => m Int
-column = unPos . sourceColumn . pstateSourcePos <$> locate
-{-# INLINE column #-}
+-- | Column of a located 'PosState'.
+columnOf :: PosState s -> Int
+columnOf = unPos . sourceColumn . pstateSourcePos
+{-# INLINE columnOf #-}
 
 -- | Reach the current offset in the 'PosState' and return it.
 locate :: (TraversableStream s, MonadParsec e s m) => m (PosState s)
