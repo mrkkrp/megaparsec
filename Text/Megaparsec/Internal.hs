@@ -390,9 +390,8 @@ pParseError e = ParsecT $ \s _ _ _ eerr -> eerr e s
 {-# INLINE pParseError #-}
 
 pLabel :: Stream s => String -> ParsecT e s m a -> ParsecT e s m a
-pLabel l p = ParsecT $ \s cok cerr eok eerr ->
+pLabel l p = ParsecT $ \(State input o pst de hs) cok cerr eok eerr ->
   let el = Label <$> NE.nonEmpty l
-      hs = stateHints s
       cok' = oneShot2 $ \x s' ->
         case el of
           Nothing -> cok x (setHints E.empty s')
@@ -404,7 +403,7 @@ pLabel l p = ParsecT $ \s cok cerr eok eerr ->
                 TrivialError pos us (maybe E.empty E.singleton el)
               _ -> err
          in eerr err' (relabelHints hs el s')
-   in unParser p (setHints E.empty s) cok' cerr eok' eerr'
+   in unParser p (State input o pst de E.empty) cok' cerr eok' eerr'
 {-# INLINE pLabel #-}
 
 pTry :: Stream s => ParsecT e s m a -> ParsecT e s m a
