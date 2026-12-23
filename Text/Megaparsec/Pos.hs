@@ -142,10 +142,10 @@ initialPos n = SourcePos n pos1 pos1
 -- @since 5.0.0
 sourcePosPretty :: SourcePos -> String
 sourcePosPretty (SourcePos n l c)
-  | null n = showLC
-  | otherwise = n <> ":" <> showLC
+  | null n = showLC ""
+  | otherwise = showString n (':' : showLC "")
   where
-    showLC = show (unPos l) <> ":" <> show (unPos c)
+    showLC = shows (unPos l) . showChar ':' . shows (unPos c)
 
 ----------------------------------------------------------------------------
 -- Positional state
