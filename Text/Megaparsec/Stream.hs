@@ -60,11 +60,11 @@ import Text.Megaparsec.Unicode qualified as Unicode
 -- such as 'chunkLength', take the stream type as a type application:
 -- @chunkLength \@s chunk@.
 --
--- __Note__: before version /9.0.0/ the class included the methods from
--- 'VisualStream' and 'TraversableStream'.
---
 -- __Note__: before version /10.0.0/ such methods took a @Proxy s@ argument
 -- instead.
+--
+-- __Note__: before version /9.0.0/ the class included the methods from
+-- 'VisualStream' and 'TraversableStream'.
 class (Ord (Token s), Ord (Tokens s)) => Stream s where
   -- | Type of token in the stream.
   type Token s :: Type
@@ -293,8 +293,8 @@ instance Stream TL.Text where
   {-# INLINE takeN_ #-}
   {-# INLINE takeWhile_ #-}
 
--- | Type class for inputs that can also be used for debugging. Like those
--- of 'Stream', its methods take the stream type as a type application.
+-- | Type class for streams whose tokens can be shown in error messages and
+-- debugging output.
 --
 -- @since 9.0.0
 class Stream s => VisualStream s where
@@ -323,7 +323,7 @@ instance VisualStream TL.Text where
 instance VisualStream (S.Seq Char) where
   showTokens = stringPretty
 
--- | Type class for inputs that can also be used for error reporting.
+-- | Type class for streams that map offsets to source positions.
 --
 -- @since 9.0.0
 class Stream s => TraversableStream s where
