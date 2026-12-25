@@ -1,7 +1,7 @@
 # Hacking
 
 * [Building and testing](#building-and-testing)
-* [Checking dependent packages](#checking-dependent-packages)
+* [Formatting](#formatting)
 * [Benchmarks](#benchmarks)
 * [Regenerating the Unicode tables](#regenerating-the-unicode-tables)
 * [Releasing a new version](#releasing-a-new-version)
@@ -19,6 +19,22 @@ tests:
 $ cabal build all
 $ cabal test all
 ```
+
+## Formatting
+
+CI checks that Haskell files are formatted with [Tilia][tilia] and the Cabal
+file with [`cabal-gild`][cabal-gild] 1.8.4.2, that `tested-with` lists
+exactly the GHC versions that CI builds with, and that `cabal check` reports
+no warnings. To run the same checks locally:
+
+```console
+$ tilia check --check-ast --check-idempotence --must-not-decline
+$ cabal-gild --mode check megaparsec.cabal
+$ cabal check --ignore=missing-upper-bounds --ignore=option-o2
+```
+
+[tilia]: https://github.com/mrkkrp/tilia
+[cabal-gild]: https://github.com/tfausak/cabal-gild
 
 ## Benchmarks
 
@@ -64,8 +80,8 @@ that the script was last updated for, which is also recorded in
 `unicodeVersion` in the generated module.
 
 The hand-written code in `Text.Megaparsec.Unicode` decides the width of the
-characters below the top of the Latin-1 range without consulting the tables
-at all, since that is by far the most common case. The script checks that
+characters below `simpleCharLimit` (U+0300) without consulting the tables at
+all, since that is by far the most common case. The script checks that
 this shortcut still agrees with the data and refuses to generate anything if
 it does not, in which case both it and `charLength` need to be revisited.
 
