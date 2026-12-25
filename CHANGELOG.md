@@ -48,8 +48,7 @@
   of up to 15 digits with small exponents by a single floating point
   operation, `charLiteral` decodes plain characters and simple escapes
   without `readLitChar`, `char'` of `Text.Megaparsec.Byte` tests both
-  cases at once, `string'` no longer builds a list of tokens for every
-  candidate chunk, and the combinators that take parsers as arguments are
+  cases at once, and the combinators that take parsers as arguments are
   `INLINE` instead of `INLINEABLE`. The lexer benchmarks allocate 59–73%
   less and retire 43–67% fewer instructions. [PR
   634](https://github.com/mrkkrp/megaparsec/pull/634).
@@ -100,10 +99,13 @@
   type, `accHints`, and `refreshHints` are gone from
   `Text.Megaparsec.Internal`, `OK` no longer carries hints, and `toHints`
   and `withHints` now work with `Set`s and `State`. The functions that run
-  parsers now require `Stream s`. `withRecovery` keeps the hints of the
-  recovering parser, and the errors that `observing` returns include the
-  hints at their offset. The function of `region` no longer has the
-  expected items of the original error added back to its result. [PR
+  parsers now require `Stream s`, and `runParsecT` returns errors without
+  the hints, which are in the `stateHints` of the returned `State`.
+  `withRecovery` passes the recovering parser the error together with the
+  hints at its offset and keeps the hints of the recovering parser, and the
+  errors that `observing` returns include the hints at their offset. The
+  function of `region` no longer has the expected items of the original
+  error added back to its result. [PR
   647](https://github.com/mrkkrp/megaparsec/pull/647).
 
 * `(<|>)` again reports the error of the branch that got furthest, as
@@ -127,8 +129,9 @@
   [PR 647](https://github.com/mrkkrp/megaparsec/pull/647).
 
 * Added `Text.Megaparsec.Layout` for indentation-sensitive parsing with the
-  offside rule. `PosState` has a new field, `pstateLayout`. [PR
-  643](https://github.com/mrkkrp/megaparsec/pull/643).
+  offside rule. `PosState` has a new field, `pstateLayout`, of the new type
+  `Layout`, which `Text.Megaparsec.Pos` and `Text.Megaparsec.State` export.
+  [PR 643](https://github.com/mrkkrp/megaparsec/pull/643).
 
 * Removed `indentLevel`, `incorrectIndent`, `indentGuard`, `nonIndented`,
   `IndentOpt`, `indentBlock`, and `lineFold` from
@@ -141,11 +144,16 @@
 * `ErrorItem` now takes a `Polarity` index: expected items have the type
   `ErrorItem 'Expected t`, and unexpected items, which `TrivialError`,
   `failure`, `registerFailure`, and `unexpected` take, have the type
-  `ErrorItem 'Unexpected t`. Writing the index needs `DataKinds`. The new
-  `Indentation` constructor, which only expected items can have, holds the
-  `ErrorIndentation` that `Text.Megaparsec.Layout` reports for a misplaced
-  token, and it is rendered as before. `ErrorItem` has no `Read` or
-  `Generic` instance. Added `eindentGT` and `eindentEQ` to
+  `ErrorItem 'Unexpected t`. Writing the index needs `DataKinds`. The
+  constructors of `Polarity`, `Expected` and `Unexpected`, which
+  `Text.Megaparsec` exports, can clash with constructors of the same names
+  in user code. The new `Indentation` constructor, which only expected items
+  can have, holds an `ErrorIndentation`, a new type with the constructors
+  `IndentationGreaterThan` and `IndentationEqualTo`, which
+  `Text.Megaparsec.Layout` reports for a misplaced token. Expected
+  indentations are rendered as one item that leaves out those that others
+  imply, for example “indentation equal to 1, 5, or at least 9”. `ErrorItem`
+  has no `Read` or `Generic` instance. Added `eindentGT` and `eindentEQ` to
   `Text.Megaparsec.Error.Builder`. [PR
   648](https://github.com/mrkkrp/megaparsec/pull/648), [PR
   649](https://github.com/mrkkrp/megaparsec/pull/649).
@@ -153,11 +161,11 @@
 * `errorBundlePrettyWith` no longer requires `VisualStream`. [PR
   648](https://github.com/mrkkrp/megaparsec/pull/648).
 
-* `label`, `takeWhileP`, and `takeWhile1P` no longer allocate thunks for
-  the parser state when their continuations are not known, for example in
-  a parser wrapped in a newtype. The program benchmarks allocate 8.2% less
-  and retire 3.9% fewer instructions, and Dhall's parser allocates 6.3%
-  less. [PR 652](https://github.com/mrkkrp/megaparsec/pull/652).
+* `takeWhileP` and `takeWhile1P` no longer allocate thunks for the parser
+  state when their continuations are not known, for example in a parser
+  wrapped in a newtype. The program benchmarks allocate 7.3% less and
+  retire 3.4% fewer instructions. [PR
+  652](https://github.com/mrkkrp/megaparsec/pull/652).
 
 * `takeWhileP`, `takeWhile1P`, and `takeRest` on strict and lazy `Text`
   no longer allocate two thunks per character when GHC cannot see that
