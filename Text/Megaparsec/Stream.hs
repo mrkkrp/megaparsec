@@ -301,6 +301,9 @@ class Stream s => VisualStream s where
   -- | Pretty-print a non-empty stream of tokens. This function is also used
   -- to print single tokens (represented as singleton lists).
   --
+  -- __Note__: before version /10.0.0/ this method took a @Proxy s@
+  -- argument.
+  --
   -- @since 7.0.0
   showTokens :: NonEmpty (Token s) -> String
 
@@ -347,9 +350,10 @@ class Stream s => TraversableStream s where
   -- satisfy the following:
   --
   --     * It should adequately represent the location of the token at the
-  --       offset of interest, that is, the character at 'sourceColumn' of the
-  --       returned 'SourcePos' should correspond to the token at the offset
-  --       @o@.
+  --       offset of interest, that is, the token at the offset @o@ should
+  --       start at the 'sourceColumn' of the 'pstateSourcePos' of the
+  --       returned 'PosState', counting columns with
+  --       'Text.Megaparsec.Unicode.charLength'.
   --     * It should not include the newline at the end.
   --     * It should not be empty; if the line happens to be empty, it
   --       should be replaced with the string @\"\<empty line\>\"@.
@@ -388,7 +392,7 @@ class Stream s => TraversableStream s where
     Int ->
     -- | Initial 'PosState' to use
     PosState s ->
-    -- | Reached source position and updated state
+    -- | Updated state
     PosState s
   reachOffsetNoLine o pst =
     snd (reachOffset o pst)
@@ -687,7 +691,8 @@ charPretty' = \case
   '\160' -> Just "non-breaking space"
   _ -> Nothing
 
--- | Replace tab characters with the given number of spaces.
+-- | Expand tabs to spaces up to the next tab stop of the given width,
+-- counting columns with 'Unicode.charLength'.
 expandTab ::
   Pos ->
   String ->

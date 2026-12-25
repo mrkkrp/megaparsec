@@ -301,14 +301,13 @@ pmkParsec k = ParsecT $ \s cok cerr eok eerr ->
 
 -- | 'mzero' is a parser that __fails__ without consuming input.
 --
--- __Note__: strictly speaking, this instance is unlawful. The right
--- identity law does not hold, e.g. in general this is not true:
+-- __Note__: strictly speaking, this instance is unlawful. The right zero
+-- law does not hold, e.g. in general this is not true:
 --
 -- > v >> mzero = mzero
 --
--- However, the following holds:
---
--- > try v >> mzero = mzero
+-- However, @'try' (v >> mzero)@ fails without consuming input, like
+-- 'mzero'.
 instance (Ord e, Stream s) => MonadPlus (ParsecT e s m) where
   mzero = pZero
   mplus = pPlus

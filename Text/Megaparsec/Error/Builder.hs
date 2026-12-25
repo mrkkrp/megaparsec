@@ -97,8 +97,8 @@ instance Ord e => Monoid (EF e) where
 ----------------------------------------------------------------------------
 -- Top-level helpers
 
--- | Assemble a 'ParseError' from the offset and the @'ET' t@ value. @'ET'
--- t@ is a monoid and can be assembled by combining primitives provided by
+-- | Assemble a 'ParseError' from the offset and the @'ET' s@ value. @'ET'
+-- s@ is a monoid and can be assembled by combining primitives provided by
 -- this module, see below.
 err ::
   -- | 'ParseError' offset
@@ -176,7 +176,7 @@ eindentGT = expe . Indentation . IndentationGreaterThan . mkPos
 eindentEQ :: Int -> ET s
 eindentEQ = expe . Indentation . IndentationEqualTo . mkPos
 
--- | Construct a custom error component.
+-- | Construct a fancy error component.
 fancy :: ErrorFancy e -> EF e
 fancy = EF . E.singleton
 

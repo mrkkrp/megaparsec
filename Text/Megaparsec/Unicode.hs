@@ -25,14 +25,14 @@ import Data.Char (ord)
 
 import Text.Megaparsec.Unicode.Tables
 
--- | Calculate the length of a string, taking into account the fact that
--- certain 'Char's may span more than 1 column.
+-- | Calculate the length of a string in columns, taking into account the
+-- fact that certain 'Char's span 0 or 2 columns.
 --
 -- @since 9.7.0
 stringLength :: Traversable t => t Char -> Int
 stringLength = sum . fmap charLength
 
--- | Return the length of an individual 'Char'.
+-- | Return the length of an individual 'Char' in columns: 0, 1, or 2.
 --
 -- @since 9.7.0
 charLength :: Char -> Int
@@ -58,9 +58,8 @@ isWideChar ch = n >= simpleCharLimit && inRanges wideCharRanges n
     n = ord ch
 
 -- | Determine whether the given 'Char' is “zero-width”, that is, whether it
--- has no visible representation and does not advance the cursor position.
--- This includes control characters and certain Unicode zero-width
--- characters.
+-- does not advance the cursor position. This includes control characters,
+-- combining marks, and formatting characters.
 --
 -- @since 9.8.0
 isZeroWidthChar :: Char -> Bool

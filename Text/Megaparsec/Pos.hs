@@ -10,11 +10,11 @@
 -- Stability   :  experimental
 -- Portability :  portable
 --
--- Textual source position. The position includes the name of the file, the
--- line number, and the column number.
+-- Source positions and the positional state that computes them from
+-- offsets.
 --
--- You probably do not want to import this module directly because
--- "Text.Megaparsec" re-exports it anyway.
+-- "Text.Megaparsec" re-exports this module except 'Layout' and
+-- 'initialPosState'.
 module Text.Megaparsec.Pos
   ( -- * Abstract position
     Pos,
@@ -116,10 +116,7 @@ instance NFData InvalidPosException
 ----------------------------------------------------------------------------
 -- Source position
 
--- | The data type 'SourcePos' represents source positions. It contains the
--- name of the source file, a line number, and a column number. Source line
--- and column positions change intensively during parsing, so we need to
--- make them strict to avoid memory leaks.
+-- | Source positions.
 data SourcePos = SourcePos
   { -- | Name of source file
     sourceName :: FilePath,
@@ -154,8 +151,8 @@ sourcePosPretty (SourcePos n l c)
 -- positions on demand and to keep the 'Layout' context.
 --
 -- Unlike the rest of the parser state, 'PosState' is rebuilt only when
--- positions are computed, so parsers that do not compute them pay nothing
--- for its fields.
+-- positions are computed or the 'Layout' context changes, so parsers that
+-- do neither pay nothing for its fields.
 --
 -- @since 7.0.0
 data PosState s = PosState

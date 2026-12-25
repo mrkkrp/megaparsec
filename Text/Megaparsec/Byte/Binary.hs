@@ -77,7 +77,7 @@ instance BinaryChunk BL.ByteString where
 --
 -- You may wish to call this with a visible type application:
 --
--- > number <- anyLE (Just "little-endian 32 bit word") @Word32
+-- > number <- anyLE @Word32 (Just "little-endian 32 bit word")
 anyLE ::
   forall a e s m.
   (MonadParsec e s m, FiniteBits a, Num a, BinaryChunk (Tokens s)) =>
@@ -91,7 +91,7 @@ anyLE mlabel = convertChunkLE <$!> takeP mlabel (finiteByteSize @a)
 --
 -- You may wish to call this with a visible type application:
 --
--- > number <- anyBE (Just "big-endian 32 bit word") @Word32
+-- > number <- anyBE @Word32 (Just "big-endian 32 bit word")
 anyBE ::
   forall a e s m.
   (MonadParsec e s m, FiniteBits a, Num a, BinaryChunk (Tokens s)) =>
@@ -182,8 +182,8 @@ int64be = anyBE (Just "big-endian 64 bit int")
 
 -- | Return the number of bytes in the argument.
 --
--- Performs ceiling division, so byte-unaligned types (bitsize not a
--- multiple of 8) should work, but further usage is not tested.
+-- Performs ceiling division, although only byte-aligned types (bitsize a
+-- multiple of 8) are supported.
 finiteByteSize :: forall a. FiniteBits a => Int
 finiteByteSize = finiteBitSize @a undefined `ceilDiv` 8
   where

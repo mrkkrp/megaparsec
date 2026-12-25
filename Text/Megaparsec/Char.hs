@@ -294,9 +294,9 @@ char = single
 -- @'toLower' . 'toUpper'@ maps them to the same character. This parser
 -- returns the actually parsed character preserving its case.
 --
--- >>> parseTest (char' 'e') "E"
+-- >>> parseTest @Void (char' 'e') "E"
 -- 'E'
--- >>> parseTest (char' 'e') "G"
+-- >>> parseTest @Void (char' 'e') "G"
 -- 1:1:
 -- unexpected 'G'
 -- expecting 'E' or 'e'

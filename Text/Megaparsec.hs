@@ -127,21 +127,15 @@ import Text.Megaparsec.Stream
 -- $reexports
 --
 -- Note that we re-export monadic combinators from
--- "Control.Monad.Combinators" because these are more efficient than
--- 'Applicative'-based ones (†). Thus 'many' and 'some' may clash with the
--- functions from "Control.Applicative". You need to hide those functions like
--- this:
+-- "Control.Monad.Combinators", whose 'many' and 'some' clash with the
+-- functions from "Control.Applicative". You need to hide those functions
+-- like this:
 --
 -- > import Control.Applicative hiding (many, some)
 --
--- † As of Megaparsec 9.7.0 'Control.Applicative.many' and
--- 'Control.Applicative.some' are as efficient as their monadic
--- counterparts.
---
 -- Also note that you can import "Control.Monad.Combinators.NonEmpty" if you
 -- wish that combinators like 'some' return 'NonEmpty' lists. The module
--- lives in the @parser-combinators@ package (you need at least version
--- /0.4.0/).
+-- lives in the @parser-combinators@ package.
 --
 -- This module is intended to be imported qualified:
 --
@@ -176,8 +170,6 @@ type Parsec e s = ParsecT e s Identity
 -- >          Right xs -> print (sum xs)
 -- >
 -- > numbers = decimal `sepBy` char ','
---
--- 'parse' is the same as 'runParser'.
 parse ::
   Stream s =>
   -- | Parser to run
@@ -256,9 +248,9 @@ runParser' ::
   (State s e, Either (ParseErrorBundle s e) a)
 runParser' p = runIdentity . runParserT' p
 
--- | @'runParserT' p file input@ runs parser @p@ on the input list of tokens
--- @input@, obtained from source @file@. The @file@ is only used in error
--- messages and may be the empty string. Returns a computation in the
+-- | @'runParserT' p file input@ runs parser @p@ on the input stream of
+-- tokens @input@, obtained from source @file@. The @file@ is only used in
+-- error messages and may be the empty string. Returns a computation in the
 -- underlying monad @m@ that returns either a 'ParseErrorBundle' ('Left') or
 -- a value of type @a@ ('Right').
 runParserT ::
@@ -537,10 +529,10 @@ oneOf cs = satisfy (\x -> elem x cs)
 {-# INLINE oneOf #-}
 
 -- | As the dual of 'oneOf', @'noneOf' ts@ succeeds if the current token is
--- /not/ in the supplied list of tokens @ts@. Returns the parsed character.
--- Note that this parser cannot automatically generate the “expected”
--- component of error message, so usually you should label it manually with
--- 'label' or ('<?>').
+-- /not/ in the supplied collection of tokens @ts@. Returns the parsed
+-- token. Note that this parser cannot automatically generate the
+-- “expected” component of error message, so usually you should label it
+-- manually with 'label' or ('<?>').
 --
 -- > noneOf cs = satisfy (`notElem` cs)
 --
@@ -595,7 +587,7 @@ match p = do
   o' <- getOffset
   -- NOTE The 'fromJust' call here should never fail because if the stream
   -- is empty before 'p' (the only case when 'takeN_' can return 'Nothing'
-  -- as per its invariants), (tp' - tp) won't be greater than 0, and in that
+  -- as per its invariants), (o' - o) won't be greater than 0, and in that
   -- case 'Just' is guaranteed to be returned as per another invariant of
   -- 'takeN_'.
   return ((fst . fromJust) (takeN_ (o' - o) s), r)

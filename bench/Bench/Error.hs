@@ -18,8 +18,8 @@ import Text.Megaparsec
 import Text.Megaparsec.State (initialPosState)
 
 -- | The functions of "Text.Megaparsec.Error", with the instances of
--- 'VisualStream' and 'TraversableStream' that rendering of errors relies
--- on.
+-- 'VisualStream' and 'TraversableStream' for the built-in character and
+-- byte streams that rendering of errors relies on.
 benchmarks :: Group
 benchmarks =
   group

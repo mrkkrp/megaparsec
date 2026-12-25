@@ -50,8 +50,9 @@ import Text.Megaparsec.Lexer
 ----------------------------------------------------------------------------
 -- White space
 
--- | A case-insensitive version of 'symbol'. This may be helpful if you're
--- working with case-insensitive languages.
+-- | A version of 'symbol' that is case-insensitive for ASCII and Latin-1
+-- letters. This may be helpful if you're working with case-insensitive
+-- languages.
 --
 -- __Note__: the type signature of the function was changed in version
 -- /10.0.0/.
@@ -100,7 +101,7 @@ skipBlockComment start end = p >> void (skipManyTill q n)
 -- | @'skipBlockCommentNested' start end@ skips a possibly nested block
 -- comment starting with @start@ and ending with @end@.
 --
--- @since 5.0.0
+-- @since 6.0.0
 skipBlockCommentNested ::
   forall e s m.
   (MonadParsec e s m, Token s ~ Word8) =>
@@ -262,8 +263,6 @@ data SP = SP !Integer {-# UNPACK #-} !Int
 --
 -- This function does not parse a sign; if you need to parse signed numbers,
 -- see 'signed'.
---
--- __Note__: in versions /6.0.0/–/6.1.1/ this function accepted plain integers.
 float :: (MonadParsec e s m, Token s ~ Word8, RealFloat a) => m a
 float = do
   c' <- decimal_
