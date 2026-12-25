@@ -143,14 +143,14 @@ skipBlockCommentNested start end = p >> void (skipManyTill e n)
 ----------------------------------------------------------------------------
 -- Character and string literals
 
--- | The lexeme parser parses a single literal character without quotes. The
--- purpose of this parser is to help with parsing of conventional escape
--- sequences. It's your responsibility to take care of character literal
--- syntax in your language (by surrounding it with single quotes or
--- similar).
+-- | Parse a single literal character without quotes. The purpose of this
+-- parser is to help with parsing of conventional escape sequences. It's
+-- your responsibility to take care of character literal syntax in your
+-- language (by surrounding it with single quotes or similar).
 --
 -- The literal character is parsed according to the grammar rules defined in
--- the Haskell report.
+-- the Haskell report, except that an escape sequence spans at most 10
+-- characters.
 --
 -- Note that you can use this parser as a building block to parse various
 -- string literals:
@@ -204,9 +204,6 @@ charLiteral = label "literal character" $ do
 -- of integer literals described in the Haskell report.
 --
 -- If you need to parse signed integers, see the 'signed' combinator.
---
--- __Note__: before version /6.0.0/ the function returned 'Integer', i.e. it
--- wasn't polymorphic in its return type.
 --
 -- __Warning__: this function does not perform range checks.
 decimal :: (MonadParsec e s m, Token s ~ Char, Num a) => m a
@@ -262,9 +259,6 @@ binary =
 --
 -- > octal = char '0' >> char' 'o' >> L.octal
 --
--- __Note__: before version /6.0.0/ the function returned 'Integer', i.e. it
--- wasn't polymorphic in its return type.
---
 -- __Warning__: this function does not perform range checks.
 octal ::
   forall e s m a.
@@ -290,9 +284,6 @@ octal =
 -- For example, you can make it conform to the Haskell report like this:
 --
 -- > hexadecimal = char '0' >> char' 'x' >> L.hexadecimal
---
--- __Note__: before version /6.0.0/ the function returned 'Integer', i.e. it
--- wasn't polymorphic in its return type.
 --
 -- __Warning__: this function does not perform range checks.
 hexadecimal ::
@@ -340,12 +331,6 @@ data SP = SP !Integer {-# UNPACK #-} !Int
 --
 -- This function does not parse a sign; if you need to parse signed numbers,
 -- see 'signed'.
---
--- __Note__: before version /6.0.0/ the function returned 'Double', i.e. it
--- wasn't polymorphic in its return type.
---
--- __Note__: in versions /6.0.0/–/6.1.1/ this function accepted plain
--- integers.
 float :: (MonadParsec e s m, Token s ~ Char, RealFloat a) => m a
 float = do
   c' <- decimal_

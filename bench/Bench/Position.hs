@@ -7,8 +7,9 @@ import Bench.Utils
 import Text.Megaparsec
 import Text.Megaparsec.State (initialPosState)
 
--- | The instances of 'TraversableStream', measured on reaching offsets in a
--- document at once and in steps of a few tokens.
+-- | The instances of 'TraversableStream' for the built-in character and
+-- byte streams, measured on reaching offsets in a document at once and in
+-- steps of a few tokens.
 benchmarks :: Group
 benchmarks =
   group "position" . concat $

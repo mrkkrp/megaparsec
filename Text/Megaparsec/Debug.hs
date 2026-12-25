@@ -54,11 +54,8 @@ class MonadParsec e s m => MonadParsecDbg e s m where
   --
   -- Typical usage is to wrap every sub-parser of a misbehaving parser with
   -- 'dbg', assigning meaningful labels. Then give it a shot and go through
-  -- the print-out. As of the current version, this combinator prints all
-  -- available information except for /hints/, which are probably only
-  -- interesting to the maintainer of Megaparsec itself and may be quite
-  -- verbose to output in general. Let me know if you would like to be able to
-  -- see hints in the debugging output.
+  -- the print-out. This combinator prints all available information,
+  -- including /hints/.
   --
   -- The output itself is pretty self-explanatory, although the following
   -- abbreviations should be clarified (they are derived from the low-level
@@ -71,7 +68,7 @@ class MonadParsec e s m => MonadParsecDbg e s m where
   --
   -- __Note__: up until version /9.3.0/ this was a non-polymorphic function
   -- that worked only in 'ParsecT'. It was first introduced in version
-  -- /7.0.0/.
+  -- /5.1.0/.
   dbg ::
     Show a =>
     -- | Debugging label
@@ -84,10 +81,12 @@ class MonadParsec e s m => MonadParsecDbg e s m where
 -- | @dbg (p :: StateT st m)@ prints state __after__ running @p@:
 --
 -- >>> p = modify succ >> dbg "a" (single 'a' >> modify succ)
--- >>> parseTest (runStateT p 0) "a"
+-- >>> parseTest @Void (runStateT p 0) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (STATE: 2)
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),2)
 instance
   (Show st, MonadParsecDbg e s m) =>
@@ -99,10 +98,12 @@ instance
 -- | @dbg (p :: StateT st m)@ prints state __after__ running @p@:
 --
 -- >>> p = modify succ >> dbg "a" (single 'a' >> modify succ)
--- >>> parseTest (runStateT p 0) "a"
+-- >>> parseTest @Void (runStateT p 0) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (STATE: 2)
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),2)
 instance
   (Show st, MonadParsecDbg e s m) =>
@@ -120,10 +121,12 @@ instance
 -- | @dbg (p :: WriterT st m)@ prints __only__ log produced by @p@:
 --
 -- >>> p = tell [0] >> dbg "a" (single 'a' >> tell [1])
--- >>> parseTest (runWriterT p) "a"
+-- >>> parseTest @Void (runWriterT p) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (LOG: [1])
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),[0,1])
 instance
   (Monoid w, Show w, MonadParsecDbg e s m) =>
@@ -134,10 +137,12 @@ instance
 -- | @dbg (p :: WriterT st m)@ prints __only__ log produced by @p@:
 --
 -- >>> p = tell [0] >> dbg "a" (single 'a' >> tell [1])
--- >>> parseTest (runWriterT p) "a"
+-- >>> parseTest @Void (runWriterT p) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (LOG: [1])
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),[0,1])
 instance
   (Monoid w, Show w, MonadParsecDbg e s m) =>
@@ -148,10 +153,12 @@ instance
 -- | @dbg (p :: WriterT st m)@ prints __only__ log produced by @p@:
 --
 -- >>> p = tell [0] >> dbg "a" (single 'a' >> tell [1])
--- >>> parseTest (runWriterT p) "a"
+-- >>> parseTest @Void (runWriterT p) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (LOG: [1])
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),[0,1])
 --
 -- @since 10.0.0
@@ -165,10 +172,12 @@ instance
 -- its final state are printed:
 --
 -- >>> p = tell [0] >> modify succ >> dbg "a" (single 'a' >> tell [1] >> modify succ)
--- >>> parseTest (runRWST p () 0) "a"
+-- >>> parseTest @Void (runRWST p () 0) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (STATE: 2) (LOG: [1])
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),2,[0,1])
 instance
   (Monoid w, Show w, Show st, MonadParsecDbg e s m) =>
@@ -185,10 +194,12 @@ instance
 -- its final state are printed:
 --
 -- >>> p = tell [0] >> modify succ >> dbg "a" (single 'a' >> tell [1] >> modify succ)
--- >>> parseTest (runRWST p () 0) "a"
+-- >>> parseTest @Void (runRWST p () 0) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (STATE: 2) (LOG: [1])
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),2,[0,1])
 instance
   (Monoid w, Show w, Show st, MonadParsecDbg e s m) =>
@@ -205,10 +216,12 @@ instance
 -- its final state are printed:
 --
 -- >>> p = tell [0] >> modify succ >> dbg "a" (single 'a' >> tell [1] >> modify succ)
--- >>> parseTest (runRWST p () 0) "a"
+-- >>> parseTest @Void (runRWST p () 0) "a"
 -- a> IN: 'a'
 -- a> MATCH (COK): 'a'
 -- a> VALUE: () (STATE: 2) (LOG: [1])
+-- a> HINTS: []
+-- <BLANKLINE>
 -- ((),2,[0,1])
 --
 -- @since 10.0.0
@@ -226,14 +239,13 @@ instance
 instance MonadParsecDbg e s m => MonadParsecDbg e s (IdentityT m) where
   dbg = mapIdentityT . dbg
 
--- | @'dbgWithComment' label_a label_c m@ traces the first component of the
--- result produced by @m@ with @label_a@ and the second component with
--- @label_c@.
+-- | @'dbgWithComment' label_c label m@ is @'dbg' label m@ that shows the
+-- second component of the result labelled with @label_c@.
 dbgWithComment ::
   (MonadParsecDbg e s m, Show a, Show c) =>
-  -- | Debugging label (for @a@)
+  -- | Label of the second component
   String ->
-  -- | Extra component label (for @c@)
+  -- | Debugging label
   String ->
   -- | Parser to debug
   m (a, c) ->
@@ -244,8 +256,8 @@ dbgWithComment lbl str ma =
 
 -- | A wrapper with a special show instance:
 --
--- >>> show (ShowComment "STATE" ("Hello, world!", 42))
--- Hello, world! (STATE: 42)
+-- >>> ShowComment "STATE" ("Hello, world!", 42)
+-- "Hello, world!" (STATE: 42)
 data ShowComment c a = ShowComment String (a, c)
 
 unComment :: ShowComment c a -> (a, c)

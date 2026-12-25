@@ -30,9 +30,9 @@ unicodeVersion :: String
 unicodeVersion = "17.0.0"
 
 -- | Below this code point a character is neither wide nor zero-width,
--- with the exception of the C0 and C1 control characters and the soft
--- hyphen. This is what allows the common case to avoid a table lookup
--- altogether.
+-- with the exception of the C0 and C1 control characters, DEL, and the
+-- soft hyphen. This is what allows the common case to avoid a table
+-- lookup altogether.
 simpleCharLimit :: Int
 simpleCharLimit = 0x000300
 

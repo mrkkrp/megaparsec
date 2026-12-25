@@ -18,6 +18,9 @@
 --
 -- > parse p file (tokenStream source tokens)
 --
+-- 'Text.Megaparsec.Error.errorBundlePretty' needs a 'VisualStream' instance
+-- for the 'TokenStream' of the token type.
+--
 -- @since 10.0.0
 module Text.Megaparsec.TokenStream
   ( TokenStream,
@@ -53,7 +56,8 @@ data Spanned t = Spanned
   deriving (Show, Eq)
 
 -- | Make a 'TokenStream' from source text and the tokens that a lexer
--- produced from it, each with the positions where it starts and ends.
+-- produced from it, each with the position where it starts and the
+-- position right after it ends.
 --
 -- @since 10.0.0
 tokenStream ::

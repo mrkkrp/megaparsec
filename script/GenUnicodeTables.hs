@@ -34,9 +34,10 @@ ucdFiles =
   ]
 
 -- | The general categories whose characters take up no space at all. This
--- is the classic @wcwidth@ definition: control characters, non-spacing and
--- enclosing marks, and formatting characters (which includes the soft
--- hyphen, the zero width space, and the variation selectors).
+-- is the classic @wcwidth@ definition: control characters, non-spacing
+-- (which includes the variation selectors) and enclosing marks, and
+-- formatting characters (which includes the soft hyphen and the zero width
+-- space).
 zeroWidthCategories :: [String]
 zeroWidthCategories = ["Cc", "Mn", "Me", "Cf"]
 
@@ -239,9 +240,9 @@ render version limit wide zeroWidth =
       "unicodeVersion = " ++ show version,
       "",
       "-- | Below this code point a character is neither wide nor zero-width,",
-      "-- with the exception of the C0 and C1 control characters and the soft",
-      "-- hyphen. This is what allows the common case to avoid a table lookup",
-      "-- altogether.",
+      "-- with the exception of the C0 and C1 control characters, DEL, and the",
+      "-- soft hyphen. This is what allows the common case to avoid a table",
+      "-- lookup altogether.",
       "simpleCharLimit :: Int",
       "simpleCharLimit = " ++ showHex' limit,
       "",

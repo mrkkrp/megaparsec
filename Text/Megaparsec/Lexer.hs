@@ -9,8 +9,9 @@
 -- Stability   :  experimental
 -- Portability :  portable
 --
--- Common token combinators. This module is not public; the functions from
--- it are re-exported in "Text.Megaparsec.Byte" and "Text.Megaparsec.Char".
+-- Common token combinators. This module is not public; 'space', 'lexeme',
+-- and 'symbol' are re-exported in "Text.Megaparsec.Char.Lexer" and
+-- "Text.Megaparsec.Byte.Lexer".
 --
 -- @since 7.0.0
 module Text.Megaparsec.Lexer
@@ -40,13 +41,12 @@ import Text.Megaparsec.Common
 -- @spaceConsumer@ in documentation, usually it means that something like
 -- 'space' is expected there).
 --
--- @sc@ is used to parse blocks of space characters. You can use
--- 'Text.Megaparsec.Char.space1' from "Text.Megaparsec.Char" for this
--- purpose, as well as your own parser (if you don't want to automatically
--- consume newlines, for example). Make sure that the parser does not
--- succeed on empty input though. In an earlier version of the library,
--- 'Text.Megaparsec.Char.spaceChar' was recommended, but now parsers based
--- on 'takeWhile1P' are preferred because of their speed.
+-- @sc@ is used to parse blocks of space characters. You can use @space1@
+-- from "Text.Megaparsec.Char" or "Text.Megaparsec.Byte" for this purpose,
+-- as well as your own parser (if you don't want to automatically consume
+-- newlines, for example). Make sure that the parser does not succeed on
+-- empty input though. Parsers based on 'takeWhile1P' are preferred because
+-- of their speed.
 --
 -- @lineComment@ is used to parse line comments. You can use
 -- @skipLineComment@ if you don't need anything special.
@@ -62,11 +62,11 @@ import Text.Megaparsec.Common
 space ::
   MonadParsec e s m =>
   -- | A parser for space characters which does not accept empty
-  -- input (e.g. 'Text.Megaparsec.Char.space1')
+  -- input (e.g. @space1@)
   m () ->
-  -- | A parser for a line comment (e.g. 'skipLineComment')
+  -- | A parser for a line comment (e.g. @skipLineComment@)
   m () ->
-  -- | A parser for a block comment (e.g. 'skipBlockComment')
+  -- | A parser for a block comment (e.g. @skipBlockComment@)
   m () ->
   m ()
 space sp line block = skipMany (hidden (sp <|> line <|> block))

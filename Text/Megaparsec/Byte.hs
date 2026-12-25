@@ -138,12 +138,12 @@ lowerChar :: (MonadParsec e s m, Token s ~ Word8) => m (Token s)
 lowerChar = satisfy (isLower . toChar) <?> "lowercase letter"
 {-# INLINE lowerChar #-}
 
--- | Parse an alphabetic character: lower-case or upper-case.
+-- | Parse a Latin-1 letter.
 letterChar :: (MonadParsec e s m, Token s ~ Word8) => m (Token s)
 letterChar = satisfy (isLetter . toChar) <?> "letter"
 {-# INLINE letterChar #-}
 
--- | Parse an alphabetic or digit character.
+-- | Parse a Latin-1 letter or numeric character.
 alphaNumChar :: (MonadParsec e s m, Token s ~ Word8) => m (Token s)
 alphaNumChar = satisfy (isAlphaNum . toChar) <?> "alphanumeric character"
 {-# INLINE alphaNumChar #-}
@@ -199,12 +199,12 @@ char :: (MonadParsec e s m, Token s ~ Word8) => Token s -> m (Token s)
 char = single
 {-# INLINE char #-}
 
--- | The same as 'char' but case-insensitive. This parser returns the
--- actually parsed character preserving its case.
+-- | The same as 'char' but case-insensitive for ASCII and Latin-1 letters.
+-- This parser returns the actually parsed character preserving its case.
 --
--- >>> parseTest (char' 101) "E"
+-- >>> parseTest @Void (char' 101) ("E" :: ByteString)
 -- 69 -- 'E'
--- >>> parseTest (char' 101) "G"
+-- >>> parseTest @Void (char' 101) ("G" :: ByteString)
 -- 1:1:
 -- unexpected 'G'
 -- expecting 'E' or 'e'

@@ -57,12 +57,12 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
   parseError :: ParseError s e -> m a
 
   -- | The parser @'label' name p@ behaves as parser @p@, but whenever the
-  -- parser @p@ fails /without consuming any input/, it replaces names of
-  -- “expected” tokens with the name @name@.
+  -- parser @p@ fails or succeeds /without consuming any input/, it replaces
+  -- names of “expected” tokens with the name @name@.
   label :: String -> m a -> m a
 
-  -- | @'hidden' p@ behaves just like parser @p@, but it doesn't show any
-  -- “expected” tokens in the error message when @p@ fails.
+  -- | @'hidden' p@ behaves just like parser @p@, but the “expected” tokens
+  -- of @p@ never appear in error messages.
   --
   -- Please use 'hidden' instead of the old @'label' ""@ idiom.
   hidden :: m a -> m a
@@ -74,38 +74,32 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
   --
   -- This combinator is used whenever arbitrary lookahead is needed. Since
   -- it pretends that it hasn't consumed any input when @p@ fails, the
-  -- ('A.<|>') combinator will try its second alternative even if the first
-  -- parser failed while consuming input.
+  -- ('Control.Applicative.<|>') combinator will try its second alternative
+  -- even if the first parser failed while consuming input.
   --
-  -- For example, here is a parser that is supposed to parse the word “let”
-  -- or the word “lexical”:
+  -- For example, here is a parser that is supposed to parse the word “let”,
+  -- as “le” followed by “t”, or the word “lexical”:
   --
-  -- >>> parseTest (string "let" <|> string "lexical") "lexical"
-  -- 1:1:
-  -- unexpected "lex"
-  -- expecting "let"
+  -- >>> let let' = string "le" <> string "t"
+  -- >>> parseTest (let' <|> string "lexical") "lexical"
+  -- 1:3:
+  --   |
+  -- 1 | lexical
+  --   |   ^
+  -- unexpected 'x'
+  -- expecting 't'
   --
   -- What happens here? The first parser consumes “le” and fails (because it
   -- doesn't see a “t”). The second parser, however, isn't tried, since the
   -- first parser has already consumed some input! 'try' fixes this behavior
   -- and allows backtracking to work:
   --
-  -- >>> parseTest (try (string "let") <|> string "lexical") "lexical"
+  -- >>> parseTest (try let' <|> string "lexical") "lexical"
   -- "lexical"
   --
-  -- 'try' also improves error messages in case of overlapping alternatives,
-  -- because Megaparsec's hint system can be used:
-  --
-  -- >>> parseTest (try (string "let") <|> string "lexical") "le"
-  -- 1:1:
-  -- unexpected "le"
-  -- expecting "let" or "lexical"
-  --
-  -- __Note__ that as of Megaparsec 4.4.0, 'Text.Megaparsec.Char.string'
-  -- backtracks automatically (see 'tokens'), so it does not need 'try'.
-  -- However, the examples above demonstrate the idea behind 'try' so well
-  -- that it was decided to keep them. You still need to use 'try' when your
-  -- alternatives are complex, composite parsers.
+  -- __Note__ that a single 'Text.Megaparsec.Char.string' backtracks
+  -- automatically (see 'tokens'), so it does not need 'try'. You still need
+  -- to use 'try' when your alternatives are complex, composite parsers.
   try :: m a -> m a
 
   -- | If @p@ in @'lookAhead' p@ succeeds (either consuming input or not),
@@ -127,8 +121,8 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
   -- to the point where the next object starts.
   --
   -- Note that if @r@ fails, the original error message is reported as if
-  -- 'withRecovery' had not been used. In no way can the recovering parser @r@
-  -- influence error messages.
+  -- 'withRecovery' had not been used. If @r@ succeeds, the hints of both
+  -- @r@ and the original error are kept.
   --
   -- @since 4.4.0
   withRecovery ::
@@ -165,9 +159,6 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
   -- > satisfy f = token testToken Set.empty
   -- >   where
   -- >     testToken x = if f x then Just x else Nothing
-  --
-  -- __Note__: the type signature of this primitive was changed in version
-  -- /7.0.0/.
   token ::
     -- | Matching function for the token to parse
     (Token s -> Maybe a) ->
@@ -186,19 +177,22 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
   --
   -- > chunk = tokens (==)
   --
-  -- Note that beginning with Megaparsec 4.4.0, this is an auto-backtracking
-  -- primitive, which means that if it fails, it never consumes any input.
-  -- This is done to make its consumption model match how error messages for
-  -- this primitive are reported (which becomes important as the user gets
-  -- more control with primitives like 'withRecovery'):
+  -- Note that this is an auto-backtracking primitive, which means that if
+  -- it fails, it never consumes any input. This is done to make its
+  -- consumption model match how error messages for this primitive are
+  -- reported (which becomes important as the user gets more control with
+  -- primitives like 'withRecovery'):
   --
   -- >>> parseTest (string "abc") "abd"
   -- 1:1:
+  --   |
+  -- 1 | abd
+  --   | ^^^
   -- unexpected "abd"
   -- expecting "abc"
   --
-  -- This means, in particular, that it's no longer necessary to use 'try'
-  -- with 'tokens'-based parsers, such as 'Text.Megaparsec.Char.string' and
+  -- This means, in particular, that it's not necessary to use 'try' with
+  -- 'tokens'-based parsers, such as 'Text.Megaparsec.Char.string' and
   -- 'Text.Megaparsec.Char.string''. This feature /does not/ affect
   -- performance in any way.
   tokens ::
