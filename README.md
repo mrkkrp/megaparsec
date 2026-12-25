@@ -81,9 +81,8 @@ out of the box:
 * `String = [Char]`
 * `ByteString` (strict and lazy)
 * `Text` (strict and lazy)
-
-It's also possible to make it work with custom token streams by making them
-an instance of the `Stream` type class.
+* `Seq Char`
+* `TokenStream` of tokens from an external lexer (see below)
 
 ### Error messages
 
@@ -101,11 +100,11 @@ an instance of the `Stream` type class.
 ### External lexers
 
 Megaparsec works with streams of tokens produced by tools like Alex.
-`Text.Megaparsec.TokenStream` takes the tokens with the positions where
-they start and end, along with the source text, and provides positions,
-error messages with offending lines, and indentation-sensitive parsing
-with `Text.Megaparsec.Layout`. Other custom streams can be made instances
-of the `Stream` type class.
+`Text.Megaparsec.TokenStream` takes the tokens with the positions where they
+start and end, along with the source text, and provides positions, error
+messages with offending lines (given a `VisualStream` instance for the
+tokens), and indentation-sensitive parsing with `Text.Megaparsec.Layout`.
+Other custom streams can be made instances of the `Stream` type class.
 
 ### Character and binary parsing
 
@@ -128,8 +127,9 @@ white space and comments. The design of the module lets you solve simple
 tasks quickly and doesn't get in the way when you need to implement
 something less standard.
 
-[`Text.Megaparsec.Byte.Lexer`][tm-byte-lexer] is also available for users
-who wish to parse binary data.
+[`Text.Megaparsec.Byte.Lexer`][tm-byte-lexer] provides the same for streams
+of bytes, and [`Text.Megaparsec.Byte.Binary`][tm-byte-binary] parses
+numbers in binary formats.
 
 ### Indentation-sensitive parsing
 
@@ -154,18 +154,10 @@ should provide enough guidance to get you started with your parsing tasks.
 
 ## Performance
 
-Despite being flexible, Megaparsec is also fast. Here is how Megaparsec
-compares to [Attoparsec][attoparsec] (the fastest widely used parsing
-library in the Haskell ecosystem):
-
-Test case         | Execution time | Allocated | Max residency
-------------------|---------------:|----------:|-------------:
-CSV (Attoparsec)  |       76.50 μs |   397,784 |        10,544
-CSV (Megaparsec)  |       64.69 μs |   352,408 |         9,104
-Log (Attoparsec)  |       302.8 μs | 1,150,032 |        10,912
-Log (Megaparsec)  |       337.8 μs | 1,246,496 |        10,912
-JSON (Attoparsec) |       18.20 μs |   128,368 |         9,032
-JSON (Megaparsec) |       25.45 μs |   203,824 |         9,176
+Despite being flexible, Megaparsec is also fast. The benchmarks in
+[`bench`](bench) track the allocations of its primitives and of complete
+parsers of JSON, CSV, logs, expressions, and indentation-sensitive input,
+and CI checks every change against them.
 
 ## Comparison with other solutions
 
@@ -269,8 +261,8 @@ Megaparsec and Attoparsec, and it produces considerably smaller object code.
 It achieves this by making a number of trade-offs:
 
 * Flatparse works only with strict `ByteString`. It does not support `Text`,
-  `String`, lazy input, or incremental parsing, whereas Megaparsec works with
-  all of these and with custom token streams via the `Stream` type class.
+  `String`, or lazy input, whereas Megaparsec works with all of these and
+  with custom token streams via the `Stream` type class.
 
 * Flatparse provides only a low-level interface to error handling and source
   positions. Megaparsec has typed, custom, and multi-error messages out of
@@ -298,17 +290,9 @@ you want to add something to the list):
 * [`cassava-megaparsec`](https://hackage.haskell.org/package/cassava-megaparsec)—Megaparsec
   parser of CSV files that plays nicely with
   [Cassava](https://hackage.haskell.org/package/cassava).
-* [`tagsoup-megaparsec`](https://hackage.haskell.org/package/tagsoup-megaparsec)—a
-  library for easily using
-  [TagSoup](https://hackage.haskell.org/package/tagsoup) as a token type in
-  Megaparsec.
 * [`parser-combinators`](https://hackage.haskell.org/package/parser-combinators)—provides permutation and expression parsers [previously bundled with Megaparsec](https://markkarpov.com/post/megaparsec-7.html#parsercombinators-grows-megaparsec-shrinks).
 * [`faster-megaparsec`](https://hackage.haskell.org/package/faster-megaparsec)—speeds up parsing
   by trying a simple `MonadParsec` instance and falling back to `ParsecT` to report errors.
-* [`parsers-megaparsec`](https://hackage.haskell.org/package/parsers-megaparsec)—provides
-  instances of the [`parsers`](https://hackage.haskell.org/package/parsers)
-  type classes (`Parsing`, `CharParsing`, `LookAheadParsing`, and
-  `TokenParsing`) for Megaparsec.
 * [`headed-megaparsec`](https://hackage.haskell.org/package/headed-megaparsec)—helps
   produce more informative parsers by distinguishing a parser's “head” from
   its “body”.
@@ -319,8 +303,6 @@ you want to add something to the list):
 
 Some prominent projects that use Megaparsec:
 
-* [Idris](https://github.com/idris-lang/Idris2)—a general-purpose
-  functional programming language with dependent types
 * [Dhall](https://github.com/dhall-lang/dhall-haskell)—an advanced
   configuration language
 * [hnix](https://github.com/haskell-nix/hnix)—re-implementation of the Nix
@@ -369,6 +351,7 @@ Distributed under FreeBSD license.
 [tm-byte]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Byte.html
 [tm-char-lexer]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Char-Lexer.html
 [tm-byte-lexer]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Byte-Lexer.html
+[tm-byte-binary]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Byte-Binary.html
 [tm-layout]: https://hackage.haskell.org/package/megaparsec/docs/Text-Megaparsec-Layout.html
 
 [attoparsec]: https://hackage.haskell.org/package/attoparsec
