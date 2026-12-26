@@ -2,216 +2,153 @@
 
 ## Unreleased
 
-* Removed the `IsString` instance for `ParsecT`, so that users can define
-  their own instance, for example one that also consumes trailing white
-  space. Use `chunk` or `string` instead of string literals. [Issue
-  515](https://github.com/mrkkrp/megaparsec/issues/515).
+### Indentation-sensitive parsing
 
-* Added a `MonadAccum` instance for `ParsecT`. The lower bound of `mtl` is
-  now 2.3.1. [Issue 522](https://github.com/mrkkrp/megaparsec/issues/522).
-
-* Moved the test suite back into the `megaparsec` package and made it
-  independent of `hspec-megaparsec`. The `megaparsec-tests` package is
-  discontinued.
-
-* `errorBundlePrettyForGhcPreProcessors` now separates errors, puts a
-  space after the position of errors with single-line messages, and ends
-  its output with a newline. [PR
-  626](https://github.com/mrkkrp/megaparsec/pull/626).
-
-* Added `VisualStream` and `TraversableStream` instances for `Seq Char`,
-  so that errors from parsers of `Seq Char` streams can be pretty-printed.
-  [PR 630](https://github.com/mrkkrp/megaparsec/pull/630).
-
-* `char'` and `string'` of `Text.Megaparsec.Char`, and so `symbol'` of
-  `Text.Megaparsec.Char.Lexer`, now consider two characters equal when
-  `toLower . toUpper` maps them to the same character. Previously `char'`
-  was not symmetric: `char'` of the Kelvin sign accepted `'k'`, but `char'
-  'k'` rejected the Kelvin sign. `string'` used full case folding, so
-  `string' "ss"` matched `"ß"` but not `"ßx"`, and reported a wrong offset
-  when it did match. `char'` is now up to 5 times faster. [PR
-  628](https://github.com/mrkkrp/megaparsec/pull/628).
-
-* `string'` and `symbol'` now require `Token s ~ Char` in the `Char`
-  modules and `Token s ~ Word8` in the `Byte` modules instead of `FoldCase
-  (Tokens s)`. Megaparsec no longer depends on `case-insensitive`. [PR
-  628](https://github.com/mrkkrp/megaparsec/pull/628).
-
-* `withRecovery r p` now reports that it consumed input when `p` fails
-  after consuming input and `r` succeeds without consuming. Previously an
-  enclosing alternative could then be tried from where `p` started, as if
-  `p` had been wrapped in `try`. [PR
-  631](https://github.com/mrkkrp/megaparsec/pull/631).
-
-* The lexers are faster. Block comments skip runs of tokens at once, the
-  number parsers accumulate digits in a `Word`, `float` converts numbers
-  of up to 15 digits with small exponents by a single floating point
-  operation, `charLiteral` decodes plain characters and simple escapes
-  without `readLitChar`, `char'` of `Text.Megaparsec.Byte` tests both
-  cases at once, and the combinators that take parsers as arguments are
-  `INLINE` instead of `INLINEABLE`. The lexer benchmarks allocate 59–73%
-  less and retire 43–67% fewer instructions. [PR
-  634](https://github.com/mrkkrp/megaparsec/pull/634).
-
-* Errors are rendered with `ShowS` instead of appending strings, so
-  `errorBundlePretty` allocates up to 31% less. [PR
-  634](https://github.com/mrkkrp/megaparsec/pull/634).
-
-* The parsers of `Text.Megaparsec.Byte.Binary` now return evaluated
-  numbers. [PR 634](https://github.com/mrkkrp/megaparsec/pull/634).
-
-* `ParsecT` is faster. `liftA2` and `<$` are defined instead of left to
-  the class defaults, the `many` and `some` of the `Alternative` instance
-  run in a loop of continuations, the continuations that `>>=`, `<*>`,
-  `fmap`, `<|>`, `label`, and `try` build are marked `oneShot`, and
-  `runParserT'` no longer builds an intermediate `Reply`. The program
-  benchmarks allocate 8.8% less and retire 6.3% fewer instructions.
-  Megaparsec now depends on `ghc-prim`. [PR
-  636](https://github.com/mrkkrp/megaparsec/pull/636).
-
-* Removed the `ShareInput` and `NoShareInput` wrappers. The `Stream`
-  instances for `Text` and `ByteString` keep returning slices of the
-  input, which keep the input alive; copy the chunks that you keep, for
-  example with `T.copy` or `B.copy`, if that matters. [PR
-  638](https://github.com/mrkkrp/megaparsec/pull/638).
-
-* The methods `tokenToChunk`, `tokensToChunk`, `chunkToTokens`,
-  `chunkLength`, `chunkEmpty`, and `showTokens`, and the function
-  `showErrorItem`, no longer take a `Proxy`. Pass the stream type as a
-  type application instead, as in `chunkLength @s ts`, and define these
-  methods in instances without the `Proxy` argument. [PR
-  639](https://github.com/mrkkrp/megaparsec/pull/639).
-
-* Raised the lower bounds of `array`, `bytestring`, `containers`,
-  `deepseq`, `text`, and `transformers` to the versions that GHC 9.6, the
-  oldest supported compiler, ships. The lower bound of `parser-combinators`
-  is now 1.2, the first version with `manyTill_` and `someTill_`, which
-  `Text.Megaparsec` re-exports. [PR
-  642](https://github.com/mrkkrp/megaparsec/pull/642).
-
-* Added `MonadParsec` and `MonadParsecDbg` instances for the CPS `WriterT`
-  and `RWST` of `transformers`. [PR
-  642](https://github.com/mrkkrp/megaparsec/pull/642).
-
-* Hints, the items expected at the current offset by the parsers that have
-  already run there, are now kept in the new `stateHints` field of `State`
-  instead of being passed to the continuations of `ParsecT`. The `Hints`
-  type, `accHints`, and `refreshHints` are gone from
-  `Text.Megaparsec.Internal`, `OK` no longer carries hints, and `toHints`
-  and `withHints` now work with `Set`s and `State`. The functions that run
-  parsers now require `Stream s`, and `runParsecT` returns errors without
-  the hints, which are in the `stateHints` of the returned `State`.
-  `withRecovery` passes the recovering parser the error together with the
-  hints at its offset and keeps the hints of the recovering parser, and the
-  errors that `observing` returns include the hints at their offset. The
-  function of `region` no longer has the expected items of the original
-  error added back to its result. [PR
-  647](https://github.com/mrkkrp/megaparsec/pull/647).
-
-* `(<|>)` again reports the error of the branch that got furthest, as
-  before 9.8.0, when one branch fails ahead of where the alternation
-  started (which can happen because of `try`) and the other fails there.
-  The expected items of the branch that failed there are kept as hints for
-  the errors that follow, with `label` replacing them by its label, so
-  `(<|>)` stays associative. [Issue
-  645](https://github.com/mrkkrp/megaparsec/issues/645), [PR
-  647](https://github.com/mrkkrp/megaparsec/pull/647), [PR
-  651](https://github.com/mrkkrp/megaparsec/pull/651).
-
-* Hints are now added only to errors at the offset where they were
-  collected. Before, an error reported at another offset, for example with
-  `parseError` after consuming input or with `region` and
-  `setErrorOffset`, also listed the items expected at the current offset.
-  [PR 647](https://github.com/mrkkrp/megaparsec/pull/647).
-
-* `PosState` and `initialPosState` are now defined in
-  `Text.Megaparsec.Pos`. `Text.Megaparsec.State` still re-exports them.
-  [PR 647](https://github.com/mrkkrp/megaparsec/pull/647).
-
-* Added `Text.Megaparsec.Layout` for indentation-sensitive parsing with the
-  offside rule. `PosState` has a new field, `pstateLayout`, of the new type
-  `Layout`, which `Text.Megaparsec.Pos` and `Text.Megaparsec.State` export.
-  [PR 643](https://github.com/mrkkrp/megaparsec/pull/643).
-
+* Added `Text.Megaparsec.Layout` for parsing with the offside rule.
+  `PosState` has a new field, `pstateLayout`. [PR 643], [PR 649].
 * Removed `indentLevel`, `incorrectIndent`, `indentGuard`, `nonIndented`,
   `IndentOpt`, `indentBlock`, and `lineFold` from
-  `Text.Megaparsec.Char.Lexer`, and the `ErrorIndentation` constructor of
-  `ErrorFancy`; use `Text.Megaparsec.Layout` instead. On the same input,
-  the indentation program benchmark allocates 60% less and retires 49%
-  fewer instructions. [PR
-  643](https://github.com/mrkkrp/megaparsec/pull/643).
+  `Text.Megaparsec.Char.Lexer`; use `Text.Megaparsec.Layout` instead. On the
+  same input, the indentation program benchmark allocates 60% less and
+  retires 49% fewer instructions. [PR 643].
+* A misplaced token is reported with the new expected item `Indentation`,
+  which wraps the new `ErrorIndentation` type (its constructors are
+  `IndentationGreaterThan` and `IndentationEqualTo`), and replaces the
+  `ErrorIndentation` constructor of `ErrorFancy`. Expected indentations are
+  rendered as one item, as in “indentation equal to 1, 5, or at least 9”.
+  Added `eindentGT` and `eindentEQ` to `Text.Megaparsec.Error.Builder`. [PR
+  643], [PR 648], [PR 649].
 
-* `ErrorItem` now takes a `Polarity` index: expected items have the type
-  `ErrorItem 'Expected t`, and unexpected items, which `TrivialError`,
-  `failure`, `registerFailure`, and `unexpected` take, have the type
-  `ErrorItem 'Unexpected t`. Writing the index needs `DataKinds`. The
-  constructors of `Polarity`, `Expected` and `Unexpected`, which
-  `Text.Megaparsec` exports, can clash with constructors of the same names
-  in user code. The new `Indentation` constructor, which only expected items
-  can have, holds an `ErrorIndentation`, a new type with the constructors
-  `IndentationGreaterThan` and `IndentationEqualTo`, which
-  `Text.Megaparsec.Layout` reports for a misplaced token. Expected
-  indentations are rendered as one item that leaves out those that others
-  imply, for example “indentation equal to 1, 5, or at least 9”. `ErrorItem`
-  has no `Read` or `Generic` instance. Added `eindentGT` and `eindentEQ` to
-  `Text.Megaparsec.Error.Builder`. [PR
-  648](https://github.com/mrkkrp/megaparsec/pull/648), [PR
-  649](https://github.com/mrkkrp/megaparsec/pull/649).
+### Custom token streams
 
-* `errorBundlePrettyWith` no longer requires `VisualStream`. [PR
-  648](https://github.com/mrkkrp/megaparsec/pull/648).
+* Added `Text.Megaparsec.TokenStream` for streams of tokens from an external
+  lexer such as Alex. [Issue 608], [PR 644].
+* A stream whose chunks are lists of tokens now only needs to define
+  `take1_`. [PR 644].
+* Added `reachOffsetEnd` to `TraversableStream` and `getEndPos`, which allow
+  us to determine where the input before an offset ends, so that
+  `getSourcePos` and `getEndPos` around a parser give its span. [PR 644].
+* `errorBundlePretty` underlines unexpected tokens and fancy errors up to
+  where their last token ends. `tokensLength` is removed from
+  `VisualStream`, and `errorComponentLen` counts tokens instead of columns,
+  which for streams of characters matters only over tabs and wide or
+  zero-width characters. [PR 644], [PR 658].
 
-* `takeWhileP` and `takeWhile1P` no longer allocate thunks for the parser
-  state when their continuations are not known, for example in a parser
-  wrapped in a newtype. The program benchmarks allocate 7.3% less and
-  retire 3.4% fewer instructions. [PR
-  652](https://github.com/mrkkrp/megaparsec/pull/652).
+### Streams
 
-* `takeWhileP`, `takeWhile1P`, and `takeRest` on strict and lazy `Text`
-  no longer allocate two thunks per character when GHC cannot see that
-  the predicate is strict. Dhall's parser allocates 4.0% less, and
-  stache's up to 22.5% less. [PR
-  653](https://github.com/mrkkrp/megaparsec/pull/653).
+* The methods of `Stream` and `VisualStream` that took a `Proxy`, and
+  `showErrorItem`, no longer do; pass the stream type as a type application,
+  as in `chunkLength @s ts`. [PR 639].
+* Added `VisualStream` and `TraversableStream` instances for `Seq Char`. [PR
+  630].
+* Removed `ShareInput` and `NoShareInput`. The chunks of `Text` and
+  `ByteString` streams are slices that keep the input alive; copy the ones
+  you keep if that matters. [PR 638].
 
-* Positions in streams of `Char` take fewer instructions to compute for
-  printable ASCII characters: `getSourcePos` retires 21% fewer, and
-  `errorBundlePretty` up to 16% fewer. [PR
-  655](https://github.com/mrkkrp/megaparsec/pull/655).
+### Parse errors
 
-* `sourcePosPretty` allocates 25% less, and so `errorBundlePretty` about
-  1% less. [PR 656](https://github.com/mrkkrp/megaparsec/pull/656).
+* `ErrorItem` is indexed by `Polarity`: expected items have the type
+  `ErrorItem 'Expected t` and unexpected ones `ErrorItem 'Unexpected t`.
+  `ErrorItem` has no `Read` or `Generic` instance. [PR 648].
+* `errorBundlePrettyWith` no longer requires `VisualStream`. [PR 648].
+* `errorBundlePrettyForGhcPreProcessors` separates errors, puts a space
+  after the position of single-line messages, and ends with a newline. [PR
+  626].
 
-* Added `reachOffsetEnd` to `TraversableStream`, which returns where the
-  input before an offset ends, and `getEndPos`, which uses it. For streams
-  of tokens from a lexer this is the end of the last token, so
-  `getSourcePos` and `getEndPos` around a parser give its span. [PR
-  644](https://github.com/mrkkrp/megaparsec/pull/644).
+### Parsing
 
-* `Stream` has default implementations of `tokensToChunk`,
-  `chunkToTokens`, and `chunkLength` for streams whose chunks are lists of
-  tokens, and of `takeN_` and `takeWhile_` in terms of `take1_`, so such a
-  stream needs only `take1_`. [PR
-  644](https://github.com/mrkkrp/megaparsec/pull/644).
+* Removed the `IsString` instance for `ParsecT` so that users can define
+  their own. Use `chunk` or `string` instead of string literals. [Issue
+  515].
+* `(<|>)` again reports the error of the branch that got furthest, as before
+  9.8.0, when one branch fails further on and the other where the
+  alternation started. The expected items of the latter stay as hints, which
+  `label` replaces with its label, so `(<|>)` stays associative. [Issue
+  645], [PR 647], [PR 651].
+* Hints go only to errors at the offset where they were collected, not to
+  errors reported elsewhere, for example with `parseError` after consuming
+  input or with `region` and `setErrorOffset`. [PR 647].
+* `withRecovery r p` reports that it consumed input when `p` fails after
+  consuming and `r` succeeds without consuming, so an enclosing alternative
+  is no longer tried from where `p` started. [PR 631].
+* `char'`, `string'`, and `symbol'` treat two characters as equal when
+  `toLower . toUpper` maps them to the same one, so `char'` is symmetric,
+  and `string'` no longer folds case fully, which made `"ss"` match `"ß"`
+  but not `"ßx"`. They require `Token s ~ Char`, or `Token s ~ Word8` in the
+  `Byte` modules, instead of `FoldCase (Tokens s)`. [PR 628].
+* Added a `MonadAccum` instance for `ParsecT`, and `MonadParsec` and
+  `MonadParsecDbg` instances for the CPS `WriterT` and `RWST`. [Issue 522],
+  [PR 642].
+* The parsers of `Text.Megaparsec.Byte.Binary` return evaluated numbers. [PR
+  634].
 
-* Added `Text.Megaparsec.TokenStream`, a stream of tokens from an external
-  lexer such as Alex. `tokenStream` makes it from the source text and the
-  tokens with the positions where they start and end. [Issue
-  608](https://github.com/mrkkrp/megaparsec/issues/608), [PR
-  644](https://github.com/mrkkrp/megaparsec/pull/644).
+### Parser state
 
-* Removed `tokensLength` from `VisualStream`. `errorBundlePretty` now
-  underlines unexpected tokens from where the first one starts to where the
-  last one ends, as `reachOffsetEnd` reports, or to the end of the line if
-  they continue on the next one. [PR
-  644](https://github.com/mrkkrp/megaparsec/pull/644).
+* Hints are kept in the new `stateHints` field of `State` instead of being
+  passed between the continuations of `ParsecT`. `Hints`, `accHints`, and
+  `refreshHints` are gone from `Text.Megaparsec.Internal`, `OK` carries no
+  hints, and `toHints` and `withHints` work with `Set`s and `State`. Running
+  a parser requires `Stream s`, and `runParsecT` returns errors without
+  hints, which are in the returned `State`. `withRecovery` passes the
+  recovering parser the error with the hints at its offset and keeps the
+  hints of that parser, `observing` returns errors with the hints at their
+  offset, and `region` no longer adds the expected items of the original
+  error back. [PR 647].
+* `PosState` and `initialPosState` are defined in `Text.Megaparsec.Pos`, and
+  `Text.Megaparsec.State` re-exports them. [PR 647].
 
-* `errorComponentLen` of `ShowErrorComponent` now gives the length of a
-  custom component in tokens rather than columns, and `errorBundlePretty`
-  underlines fancy errors as it underlines unexpected tokens, from the
-  offset of the error to where `reachOffsetEnd` says the last token ends.
-  For streams of characters the underline changes only where the tokens include
-  a tab or a wide or zero-width character. [PR
-  658](https://github.com/mrkkrp/megaparsec/pull/658).
+### Performance
+
+* `ParsecT` is faster: the program benchmarks allocate 8.8% less and retire
+  6.3% fewer instructions. [PR 636].
+* `takeWhileP` and `takeWhile1P` build the parser state strictly, which
+  saves the program benchmarks another 7.3% of allocations and 3.4% of
+  instructions, and on `Text` they and `takeRest` no longer allocate two
+  thunks per character: Dhall's parser allocates 4.0% less and stache's up
+  to 22.5% less. [PR 652], [PR 653].
+* The lexer benchmarks allocate 59–73% less and retire 43–67% fewer
+  instructions, and `char'` is up to 5 times faster. [PR 628], [PR 634].
+* `errorBundlePretty` allocates up to 31% less and retires up to 16% fewer
+  instructions, `sourcePosPretty` allocates 25% less, and `getSourcePos`
+  retires 21% fewer instructions over printable ASCII. [PR 634], [PR 655],
+  [PR 656].
+
+### Dependencies and packaging
+
+* The test suite is back in the `megaparsec` package and no longer uses
+  `hspec-megaparsec`. The `megaparsec-tests` package is discontinued. [PR
+  619].
+* Raised the lower bounds of `mtl` to 2.3.1, of `parser-combinators` to 1.2,
+  and of `array`, `bytestring`, `containers`, `deepseq`, `text`, and
+  `transformers` to the versions that GHC 9.6 ships. Megaparsec now depends
+  on `ghc-prim` and no longer on `case-insensitive`. [Issue 522], [PR 628],
+  [PR 636], [PR 642].
+
+[Issue 515]: https://github.com/mrkkrp/megaparsec/issues/515
+[Issue 522]: https://github.com/mrkkrp/megaparsec/issues/522
+[Issue 608]: https://github.com/mrkkrp/megaparsec/issues/608
+[PR 619]: https://github.com/mrkkrp/megaparsec/pull/619
+[PR 626]: https://github.com/mrkkrp/megaparsec/pull/626
+[PR 628]: https://github.com/mrkkrp/megaparsec/pull/628
+[PR 630]: https://github.com/mrkkrp/megaparsec/pull/630
+[PR 631]: https://github.com/mrkkrp/megaparsec/pull/631
+[PR 634]: https://github.com/mrkkrp/megaparsec/pull/634
+[PR 636]: https://github.com/mrkkrp/megaparsec/pull/636
+[PR 638]: https://github.com/mrkkrp/megaparsec/pull/638
+[PR 639]: https://github.com/mrkkrp/megaparsec/pull/639
+[PR 642]: https://github.com/mrkkrp/megaparsec/pull/642
+[PR 643]: https://github.com/mrkkrp/megaparsec/pull/643
+[PR 644]: https://github.com/mrkkrp/megaparsec/pull/644
+[Issue 645]: https://github.com/mrkkrp/megaparsec/issues/645
+[PR 647]: https://github.com/mrkkrp/megaparsec/pull/647
+[PR 648]: https://github.com/mrkkrp/megaparsec/pull/648
+[PR 649]: https://github.com/mrkkrp/megaparsec/pull/649
+[PR 651]: https://github.com/mrkkrp/megaparsec/pull/651
+[PR 652]: https://github.com/mrkkrp/megaparsec/pull/652
+[PR 653]: https://github.com/mrkkrp/megaparsec/pull/653
+[PR 655]: https://github.com/mrkkrp/megaparsec/pull/655
+[PR 656]: https://github.com/mrkkrp/megaparsec/pull/656
+[PR 658]: https://github.com/mrkkrp/megaparsec/pull/658
 
 ## Megaparsec 9.8.3
 
