@@ -205,6 +205,14 @@
   they continue on the next one. [PR
   644](https://github.com/mrkkrp/megaparsec/pull/644).
 
+* `errorComponentLen` of `ShowErrorComponent` now gives the length of a
+  custom component in tokens rather than columns, and `errorBundlePretty`
+  underlines fancy errors as it underlines unexpected tokens, from the
+  offset of the error to where `reachOffsetEnd` says the last token ends.
+  For streams of characters the underline changes only where the tokens include
+  a tab or a wide or zero-width character. [PR
+  658](https://github.com/mrkkrp/megaparsec/pull/658).
+
 ## Megaparsec 9.8.3
 
 * Added `INLINE` pragmas to the built-in `Stream` instances for `Text` and

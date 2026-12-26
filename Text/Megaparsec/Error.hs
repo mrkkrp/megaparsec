@@ -59,7 +59,7 @@ import Data.Data
   )
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.List.NonEmpty qualified as NE
-import Data.Maybe (fromMaybe, isNothing)
+import Data.Maybe (isNothing)
 import Data.Set (Set)
 import Data.Set qualified as E
 import Data.Typeable (Typeable)
@@ -411,7 +411,7 @@ class Ord a => ShowErrorComponent a where
   -- | Pretty-print a component of 'ParseError'.
   showErrorComponent :: a -> String
 
-  -- | Length of the error component in columns, used for highlighting
+  -- | Length of the error component in tokens, used for highlighting
   -- parse errors in the input string.
   --
   -- @since 7.0.0
@@ -459,10 +459,10 @@ errorBundlePretty = drop 1 . errorBundleShows format
     format ::
       Maybe String ->
       SourcePos ->
-      Maybe Int ->
+      (Int -> Int) ->
       ParseError s e ->
       ShowS
-    format msline epos width e =
+    format msline epos columns e =
       showChar '\n'
         . showString (sourcePosPretty epos)
         . showString ":\n"
@@ -493,9 +493,10 @@ errorBundlePretty = drop 1 . errorBundleShows format
                     . showChar '\n'
         elen =
           case e of
-            TrivialError{} -> fromMaybe 1 width
+            TrivialError _ (Just (Tokens ts)) _ -> columns (NE.length ts)
+            TrivialError{} -> 1
             FancyError _ xs ->
-              E.foldl' (\a b -> max a (errorFancyLength b)) 1 xs
+              columns (E.foldl' (\a b -> max a (errorFancyLength b)) 1 xs)
 
 -- | Pretty-print a 'ParseErrorBundle'. All 'ParseError's in the bundle will
 -- be pretty-printed in order by doing a single pass over the input stream.
@@ -520,10 +521,10 @@ errorBundlePrettyForGhcPreProcessors = errorBundleShows format
     format ::
       Maybe String ->
       SourcePos ->
-      Maybe Int ->
+      (Int -> Int) ->
       ParseError s e ->
       ShowS
-    format _msline epos _width e =
+    format _msline epos _columns e =
       showString (sourcePosPretty epos)
         . showChar ':'
         . foldr
@@ -566,14 +567,14 @@ parseErrorTextPretty e = parseErrorTextShows e ""
 -- Helpers
 
 -- | Like 'errorBundlePrettyWith', but with a format function that returns
--- 'ShowS' and also receives the number of columns that the unexpected
--- tokens, if any, span on the line of the error, or 'maxBound' if they
--- continue on later lines.
+-- 'ShowS' and also receives a function that gives the number of columns
+-- that a given number of tokens from the offset of the error span on its
+-- line, or 'maxBound' if they continue on later lines.
 errorBundleShows ::
   forall s e.
   TraversableStream s =>
   -- | Format function for a single 'ParseError'
-  (Maybe String -> SourcePos -> Maybe Int -> ParseError s e -> ShowS) ->
+  (Maybe String -> SourcePos -> (Int -> Int) -> ParseError s e -> ShowS) ->
   -- | Parse error bundle to display
   ParseErrorBundle s e ->
   -- | Textual rendition of the bundle
@@ -586,20 +587,16 @@ errorBundleShows format ParseErrorBundle{..} =
       (ShowS, PosState s) ->
       ParseError s e ->
       (ShowS, PosState s)
-    f (o, !pst) e = (o . format msline epos width e, pst')
+    f (o, !pst) e = (o . format msline epos columns e, pst')
       where
         (msline, pst') = reachOffset (errorOffset e) pst
         epos = pstateSourcePos pst'
-        width = case e of
-          TrivialError _ (Just (Tokens ts)) _ ->
-            let o' = errorOffset e + NE.length ts
-                end = fst (reachOffsetEnd o' pst')
-                column = unPos . sourceColumn
-             in Just $
-                  if sourceLine end == sourceLine epos
-                    then column end - column epos
-                    else maxBound
-          _ -> Nothing
+        columns n =
+          let end = fst (reachOffsetEnd (errorOffset e + n) pst')
+              column = unPos . sourceColumn
+           in if sourceLine end == sourceLine epos
+                then column end - column epos
+                else maxBound
 
 -- | Like 'parseErrorTextPretty', but returns 'ShowS'.
 parseErrorTextShows ::
@@ -676,7 +673,7 @@ showErrorFancy = \case
   ErrorFail msg -> msg
   ErrorCustom a -> showErrorComponent a
 
--- | Get length of the “pointer” to display under a given 'ErrorFancy'.
+-- | Get the number of tokens to highlight under a given 'ErrorFancy'.
 errorFancyLength :: ShowErrorComponent e => ErrorFancy e -> Int
 errorFancyLength = \case
   ErrorCustom a -> errorComponentLen a
