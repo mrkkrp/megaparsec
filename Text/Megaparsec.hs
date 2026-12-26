@@ -20,8 +20,13 @@
 --
 -- In addition to the "Text.Megaparsec" module, which exports and re-exports
 -- almost everything that you may need, we advise importing
--- "Text.Megaparsec.Char" if you plan to work with a stream of 'Char' tokens,
--- or "Text.Megaparsec.Byte" if you intend to parse binary data.
+-- "Text.Megaparsec.Char" if you plan to work with a stream of 'Char'
+-- tokens, or "Text.Megaparsec.Byte" if you intend to parse binary data.
+-- "Text.Megaparsec.Char.Lexer" and "Text.Megaparsec.Byte.Lexer" will be
+-- useful for those who wish to do their own lexing.
+-- "Text.Megaparsec.Layout" aims to help with indentation-sensitive parsing,
+-- while "Text.Megaparsec.TokenStream" provides support for parsing a token
+-- stream from an external lexer such as Alex.
 --
 -- It is common to start working with the library by defining a type synonym
 -- like this:
@@ -120,7 +125,7 @@ import Data.Set qualified as E
 import Text.Megaparsec.Class
 import Text.Megaparsec.Error
 import Text.Megaparsec.Internal
-import Text.Megaparsec.Pos hiding (Layout (..), initialPosState)
+import Text.Megaparsec.Pos
 import Text.Megaparsec.State
 import Text.Megaparsec.Stream
 
@@ -135,9 +140,8 @@ import Text.Megaparsec.Stream
 --
 -- Also note that you can import "Control.Monad.Combinators.NonEmpty" if you
 -- wish that combinators like 'some' return 'NonEmpty' lists. The module
--- lives in the @parser-combinators@ package.
---
--- This module is intended to be imported qualified:
+-- lives in the @parser-combinators@ package and it is intended to be
+-- imported qualified:
 --
 -- > import qualified Control.Monad.Combinators.NonEmpty as NE
 --

@@ -13,8 +13,8 @@
 -- Source positions and the positional state that computes them from
 -- offsets.
 --
--- "Text.Megaparsec" re-exports this module except 'Layout' and
--- 'initialPosState'.
+-- You probably do not want to import this module directly because
+-- "Text.Megaparsec" re-exports it anyway.
 module Text.Megaparsec.Pos
   ( -- * Abstract position
     Pos,
@@ -31,8 +31,6 @@ module Text.Megaparsec.Pos
 
     -- * Positional state
     PosState (..),
-    initialPosState,
-    Layout (..),
   )
 where
 
@@ -40,6 +38,8 @@ import Control.DeepSeq
 import Control.Exception
 import Data.Data (Data)
 import GHC.Generics
+
+import Text.Megaparsec.Layout.Context (Layout)
 
 ----------------------------------------------------------------------------
 -- Abstract position
@@ -174,40 +174,3 @@ data PosState s = PosState
   deriving (Show, Eq, Data, Generic)
 
 instance NFData s => NFData (PosState s)
-
--- | Given the name of the source file and the input, construct the initial
--- positional state.
---
--- @since 9.6.0
-initialPosState ::
-  -- | Name of the file the input is coming from
-  FilePath ->
-  -- | Input
-  s ->
-  PosState s
-initialPosState name s =
-  PosState
-    { pstateInput = s,
-      pstateOffset = 0,
-      pstateSourcePos = initialPos name,
-      pstateTabWidth = defaultTabWidth,
-      pstateLinePrefix = "",
-      pstateLayout = Layout 0 0 0
-    }
-
--- | Context of indentation-sensitive parsing that "Text.Megaparsec.Layout"
--- maintains.
---
--- @since 10.0.0
-data Layout = Layout
-  { -- | Column that a token beginning a line must exceed, unless it is the
-    -- first token of the current item
-    layoutReference :: {-# UNPACK #-} !Int,
-    -- | Offset of the first token of the current item
-    layoutItemStart :: {-# UNPACK #-} !Int,
-    -- | Line on which the last token ended
-    layoutLastLine :: {-# UNPACK #-} !Int
-  }
-  deriving (Show, Eq, Data, Generic)
-
-instance NFData Layout

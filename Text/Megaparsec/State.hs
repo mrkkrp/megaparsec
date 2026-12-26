@@ -32,6 +32,7 @@ import Data.Set qualified as E
 import GHC.Generics
 
 import Text.Megaparsec.Error (ErrorItem, ParseError, Polarity (..))
+import Text.Megaparsec.Layout.Context (Layout (..))
 import Text.Megaparsec.Pos
 import Text.Megaparsec.Stream (Token)
 
@@ -109,4 +110,24 @@ initialState name s =
       statePosState = initialPosState name s,
       stateParseErrors = [],
       stateHints = E.empty
+    }
+
+-- | Given the name of the source file and the input, construct the initial
+-- positional state.
+--
+-- @since 9.6.0
+initialPosState ::
+  -- | Name of the file the input is coming from
+  FilePath ->
+  -- | Input
+  s ->
+  PosState s
+initialPosState name s =
+  PosState
+    { pstateInput = s,
+      pstateOffset = 0,
+      pstateSourcePos = initialPos name,
+      pstateTabWidth = defaultTabWidth,
+      pstateLinePrefix = "",
+      pstateLayout = Layout 0 0 0
     }
