@@ -169,6 +169,18 @@ spec = do
               ParseError String CustomErr
       mkBundlePE s pe
         `shouldBe` "1:9:\n  |\n1 |         foobar\n  |         ^^^^^\ncustom thing\n"
+    it "underlines a custom component over a tab up to the tab stop" $ do
+      let pe = errFancy 0 (fancy $ ErrorCustom (CustomErr 3))
+      mkBundlePE ("a\tbc" :: String) pe
+        `shouldBe` "1:1:\n  |\n1 | a       bc\n  | ^^^^^^^^^\ncustom thing\n"
+    it "underlines a custom component over wide characters" $ do
+      let pe = errFancy 0 (fancy $ ErrorCustom (CustomErr 2))
+      mkBundlePE ("구구 이면" :: String) pe
+        `shouldBe` "1:1:\n  |\n1 | 구구 이면\n  | ^^^^\ncustom thing\n"
+    it "underlines a custom component on several lines to the end of the line" $ do
+      let pe = errFancy 1 (fancy $ ErrorCustom (CustomErr 5))
+      mkBundlePE ("abc\ndef" :: String) pe
+        `shouldBe` "1:2:\n  |\n1 | abc\n  |  ^^^\ncustom thing\n"
     it "adjusts continuous highlighting so it doesn't get too long" $ do
       let s = "foobar\n" :: String
           pe = err 4 (utoks "foobar" <> etoks "foobar") :: PE

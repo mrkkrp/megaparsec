@@ -91,6 +91,21 @@ spec = do
     it "underlines unexpected tokens on several lines to the end of the line" $
       failure' (chunk [Word "x", Word "y", Word "z"]) "ab cd\ne"
         `shouldBe` "1:1:\n  |\n1 | ab cd\n  | ^^^^^^\nunexpected \"ab\" \"cd\" \"e\"\nexpecting \"x\" \"y\" \"z\"\n"
+    it "underlines the tokens a custom component covers" $
+      renderFancy 0 (fancy (ErrorCustom (Covering 2))) "ab  cd ef"
+        `shouldBe` "1:1:\n  |\n1 | ab  cd ef\n  | ^^^^^^\ncovering\n"
+    it "underlines the token where a parser fails" $
+      failure' (single (Word "f") *> fail "bad") "f abc"
+        `shouldBe` "1:3:\n  |\n1 | f abc\n  |   ^^^\nbad\n"
+    it "underlines the tokens of the longest fancy component" $
+      renderFancy
+        0
+        (fancy (ErrorFail "bad") <> fancy (ErrorCustom (Covering 2)))
+        "ab  cd ef"
+        `shouldBe` "1:1:\n  |\n1 | ab  cd ef\n  | ^^^^^^\nbad\ncovering\n"
+    it "marks a custom component past the last token with one column" $
+      renderFancy 3 (fancy (ErrorCustom (Covering 2))) "ab cd ef"
+        `shouldBe` "1:9:\n  |\n1 | ab cd ef\n  |         ^\ncovering\n"
     it "reports end of input after the last token" $
       failure' (single (Word "f") *> single (Sym '(')) "f  "
         `shouldBe` "1:2:\n  |\n1 | f  \n  |  ^\nunexpected end of input\nexpecting '('\n"
@@ -113,6 +128,14 @@ spec = do
 
 -- | A parser of tokens.
 type P = Parsec Void (TokenStream Tok)
+
+-- | A custom error component that covers the given number of tokens.
+newtype Covering = Covering Int
+  deriving (Eq, Ord, Show)
+
+instance ShowErrorComponent Covering where
+  showErrorComponent _ = "covering"
+  errorComponentLen (Covering n) = n
 
 -- | Line and column where the token at the given offset starts.
 start :: Int -> TokenStream Tok -> (Int, Int)
@@ -146,3 +169,9 @@ failure' p s =
   case parse p "" (tokenize s) of
     Left e -> errorBundlePretty e
     Right _ -> "the parser succeeds"
+
+-- | Render a fancy error at the given offset of the given input.
+renderFancy :: Int -> EF Covering -> String -> String
+renderFancy o xs s =
+  errorBundlePretty
+    (ParseErrorBundle (errFancy o xs :| []) (initialPosState "" (tokenize s)))

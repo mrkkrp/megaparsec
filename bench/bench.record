@@ -168,8 +168,8 @@ derived             280592       1018342  chunk
 derived             640632        849255  customFailure
 derived             640632        869249  failure
 derived             640632        869249  fancyFailure
-derived                536         30463  getInput
-derived                536         30463  getOffset
+derived                536         30474  getInput
+derived                536         30474  getOffset
 derived             557776       5220576  getSourcePos
 derived             881048       2102030  match
 derived             960624       8953115  noneOf
@@ -180,22 +180,22 @@ derived             104960        200420  registerFancyFailure
 derived             112960        214651  registerParseError
 derived             960624       1472162  satisfy
 derived             949912       1281689  setInput
-derived             949912       1281223  setOffset
-derived                536         30463  setParserState
+derived             949912       1281038  setOffset
+derived                536         30474  setParserState
 derived             720632        869282  single
 derived                616        132227  takeRest
 derived             640632        869249  unexpected
 derived             640632        869249  withParsecT
 derived           11521512       5503912  withParsecT failure
 error               283832       2134932  attachSourcePos
-error              5822952       7877789  errorBundlePretty ByteString
-error              7714496      12708597  errorBundlePretty String
-error              5342616       8897524  errorBundlePretty Text
-error              4504416       7308124  errorBundlePretty fancy
-error              5954792       7977075  errorBundlePretty lazy ByteString
-error              5248184       8819499  errorBundlePretty lazy Text
-error              5388192       8467335  errorBundlePrettyForGhcPreProcessors
-error              2834968       3874104  errorBundlePrettyWith
+error              5818152       7869478  errorBundlePretty ByteString
+error              7709696      12700704  errorBundlePretty String
+error              5337816       8888104  errorBundlePretty Text
+error              4561104       7434318  errorBundlePretty fancy
+error              5949992       7967294  errorBundlePretty lazy ByteString
+error              5243384       8812019  errorBundlePretty lazy Text
+error              5386592       8467335  errorBundlePrettyForGhcPreProcessors
+error              2833368       3874104  errorBundlePrettyWith
 error               248032        988654  mapParseError
 error              2928032       9304437  mergeError
 error              5793672       7929871  parseErrorPretty
@@ -226,7 +226,7 @@ monad               720632        826809  liftA2
 monad              2980856       6054220  mconcat
 monad              3040760       5257526  mempty
 monad              3120776       3171779  mfix
-monad                  536         30463  pure
+monad                  536         30474  pure
 monad              3400816       6301689  sconcat
 monad               480632        675042  then
 position           1034472       1121993  ByteString reachOffset
@@ -252,7 +252,7 @@ position            546984       2905406  lazy Text reachOffsetNoLine steps
 primitive              616        150509  eof
 primitive          3840520       4290090  eof error
 primitive           240752        177599  eof failure
-primitive              536         30463  getParserState
+primitive              536         30474  getParserState
 primitive           640632        869249  hidden
 primitive          4904520       6274992  hints
 primitive           640632        869249  label
@@ -287,7 +287,7 @@ primitive          4220592       8519092  tokens error
 primitive          1360896       2321453  tokens failure
 primitive           640632        869249  try
 primitive          6960672       4081583  try consumed
-primitive              536         30463  updateParserState
+primitive              536         30474  updateParserState
 primitive           640632        869249  withRecovery
 primitive          3120840       2077633  withRecovery consumed
 primitive          3120240       3139758  withRecovery error
@@ -299,7 +299,7 @@ program           17893160      22380141  expressions
 program            1923400       4688400  indentation
 program            2336616       5041806  indentation failure
 program            5044920       5486536  log
-program            3744824       6027459  recovery
+program            3736824       6021758  recovery
 run                3840032       3279196  parse
 run                6320032       8686148  parse failure
 run                7040032       5717429  parseMaybe
@@ -310,7 +310,7 @@ run                4163840       5912642  runParserT'
 stream              150656        409182  ByteString decimal
 stream              316048        508004  ByteString eol
 stream                 704        200544  ByteString satisfy
-stream                 704         23045  ByteString takeP
+stream                 704         23056  ByteString takeP
 stream                 728        139319  ByteString takeWhileP
 stream               40608        197575  ByteString tokens
 stream             1789856       3009033  Seq decimal
