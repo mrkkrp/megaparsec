@@ -32,11 +32,10 @@ import Data.Array (Array, bounds, inRange, listArray, (!))
 import Data.Text qualified as T
 
 import Text.Megaparsec.Pos
+import Text.Megaparsec.State (initialPosState)
 import Text.Megaparsec.Stream
 
 -- | A stream of tokens with the positions where they start and end.
---
--- @since 10.0.0
 data TokenStream t = TokenStream
   { -- | Lines of the source text
     tokenStreamLines :: Array Int T.Text,
@@ -58,8 +57,6 @@ data Spanned t = Spanned
 -- | Make a 'TokenStream' from source text and the tokens that a lexer
 -- produced from it, each with the position where it starts and the
 -- position right after it ends.
---
--- @since 10.0.0
 tokenStream ::
   -- | Source text
   T.Text ->

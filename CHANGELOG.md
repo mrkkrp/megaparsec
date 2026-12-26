@@ -94,8 +94,8 @@
   hints of that parser, `observing` returns errors with the hints at their
   offset, and `region` no longer adds the expected items of the original
   error back. [PR 647].
-* `PosState` and `initialPosState` are defined in `Text.Megaparsec.Pos`, and
-  `Text.Megaparsec.State` re-exports them. [PR 647].
+* `PosState` is defined in `Text.Megaparsec.Pos`, and
+  `Text.Megaparsec.State` re-exports it. [PR 647].
 
 ### Performance
 

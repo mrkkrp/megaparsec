@@ -89,6 +89,7 @@ library
   other-modules:
     Text.Megaparsec.Class
     Text.Megaparsec.Common
+    Text.Megaparsec.Layout.Context
     Text.Megaparsec.Lexer
     Text.Megaparsec.Unicode.Tables
 
