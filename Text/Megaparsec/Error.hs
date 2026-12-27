@@ -87,6 +87,8 @@ data ErrorItem (p :: Polarity) t where
   -- | End of input
   EndOfInput :: ErrorItem p t
   -- | Indentation that the next token should have
+  --
+  -- @since 10.0.0
   Indentation :: ErrorIndentation -> ErrorItem 'Expected t
 
 deriving instance Show t => Show (ErrorItem p t)
@@ -622,6 +624,9 @@ parseErrorTextShows (FancyError _ xs) =
         (E.toAscList xs)
 
 -- | Pretty-print an 'ErrorItem'.
+--
+-- __Note__: before version /10.0.0/ this function took a @Proxy s@
+-- argument.
 --
 -- @since 9.4.0
 showErrorItem :: forall s p. VisualStream s => ErrorItem p (Token s) -> String
