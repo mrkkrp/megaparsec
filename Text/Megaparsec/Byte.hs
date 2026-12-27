@@ -206,6 +206,9 @@ char = single
 -- 69 -- 'E'
 -- >>> parseTest @Void (char' 101) ("G" :: ByteString)
 -- 1:1:
+--   |
+-- 1 | G
+--   | ^
 -- unexpected 'G'
 -- expecting 'E' or 'e'
 char' :: (MonadParsec e s m, Token s ~ Word8) => Token s -> m (Token s)
@@ -222,7 +225,7 @@ char' c = token test (caseVariants c)
 -- | The same as 'string', but case-insensitive in the same way as 'char''.
 -- On success returns the string cased as the parsed input.
 --
--- >>> parseTest (string' "foobar") "foObAr"
+-- >>> parseTest @Void (string' "foobar") ("foObAr" :: ByteString)
 -- "foObAr"
 --
 -- __Note__: the type signature of the function was changed in version

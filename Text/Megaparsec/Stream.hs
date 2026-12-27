@@ -328,6 +328,9 @@ instance VisualStream (S.Seq Char) where
 
 -- | Type class for streams that map offsets to source positions.
 --
+-- Every method must keep the 'pstateLayout' of the 'PosState' it is given,
+-- because that is where "Text.Megaparsec.Layout" keeps its context.
+--
 -- @since 9.0.0
 class Stream s => TraversableStream s where
   {-# MINIMAL reachOffset | reachOffsetNoLine #-}
@@ -343,8 +346,7 @@ class Stream s => TraversableStream s where
   --       returned, the line should satisfy a number of conditions that are
   --       described below.
   --     * The updated 'PosState' which can be in turn used to locate
-  --       another offset @o'@ given that @o' >= o@. It must keep the
-  --       'pstateLayout' of the initial 'PosState'.
+  --       another offset @o'@ given that @o' >= o@.
   --
   -- The 'String' representing the offending line in the input stream should
   -- satisfy the following:

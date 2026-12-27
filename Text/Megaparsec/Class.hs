@@ -159,6 +159,9 @@ class (Stream s, MonadPlus m) => MonadParsec e s m | m -> e s where
   -- > satisfy f = token testToken Set.empty
   -- >   where
   -- >     testToken x = if f x then Just x else Nothing
+  --
+  -- __Note__: the type signature of this primitive was changed in version
+  -- /10.0.0/.
   token ::
     -- | Matching function for the token to parse
     (Token s -> Maybe a) ->

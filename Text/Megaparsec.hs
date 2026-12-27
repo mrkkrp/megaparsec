@@ -313,6 +313,9 @@ runParserT' p s = unParser p s ok err ok err
 
 -- | Stop parsing and report a trivial 'ParseError'.
 --
+-- __Note__: the type signature of the function was changed in version
+-- /10.0.0/.
+--
 -- @since 6.0.0
 failure ::
   MonadParsec e s m =>
@@ -344,6 +347,9 @@ fancyFailure xs = do
 -- user about the unexpected item @item@ without consuming any input.
 --
 -- > unexpected item = failure (Just item) Set.empty
+--
+-- __Note__: the type signature of the function was changed in version
+-- /10.0.0/.
 unexpected :: MonadParsec e s m => ErrorItem 'Unexpected (Token s) -> m a
 unexpected item = failure (Just item) E.empty
 {-# INLINE unexpected #-}
@@ -406,6 +412,9 @@ registerParseError e = updateParserState $ \s ->
 {-# INLINE registerParseError #-}
 
 -- | Like 'failure', but for delayed 'ParseError's.
+--
+-- __Note__: the type signature of the function was changed in version
+-- /10.0.0/.
 --
 -- @since 8.0.0
 registerFailure ::
