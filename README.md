@@ -137,6 +137,7 @@ Some prominent projects that use Megaparsec:
 Here are some blog posts, mainly announcing new features of the project and
 describing what sort of things they make possible:
 
+* [Megaparsec 10](https://markkarpov.com/post/megaparsec-10.html)
 * [Megaparsec 8](https://markkarpov.com/post/megaparsec-8.html)
 * [Megaparsec 7](https://markkarpov.com/post/megaparsec-7.html)
 * [Evolution of error messages](https://markkarpov.com/post/evolution-of-error-messages.html)
