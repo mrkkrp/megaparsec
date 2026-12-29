@@ -124,11 +124,11 @@ you want to add something to the list):
 
 Some prominent projects that use Megaparsec:
 
+* [Hledger](https://github.com/hledgerorg/hledger)—an accounting tool
 * [Dhall](https://github.com/dhall-lang/dhall-haskell)—an advanced
   configuration language
 * [hnix](https://github.com/haskell-nix/hnix)—re-implementation of the Nix
   language in Haskell
-* [Hledger](https://github.com/simonmichael/hledger)—an accounting tool
 * [MMark](https://github.com/mmark-md/mmark)—strict markdown processor for
   writers
 
