@@ -1,5 +1,15 @@
 *Megaparsec follows [SemVer](https://semver.org/).*
 
+## Unreleased
+
+* `getOffset` returns the offset evaluated, and `getSourcePos` and
+  `getEndPos` no longer keep the parser state alive until their results are
+  evaluated. Since 10.0.0 the state holds the hints, which refer to earlier
+  states and parse errors, so offsets and positions kept unevaluated, e.g.
+  in a syntax tree, made parsers retain much more memory and spend more time
+  collecting garbage than with 9.8.3. [PR
+  663](https://github.com/mrkkrp/megaparsec/pull/663).
+
 ## Megaparsec 10.0.0
 
 ### Indentation-sensitive parsing
