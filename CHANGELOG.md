@@ -1,6 +1,6 @@
 *Megaparsec follows [SemVer](https://semver.org/).*
 
-## Unreleased
+## Megaparsec 10.0.1
 
 * `getOffset` returns the offset evaluated, and `getSourcePos` and
   `getEndPos` no longer keep the parser state alive until their results are
