@@ -649,8 +649,8 @@ setInput s = updateParserState (\(State _ o pst de hs) -> State s o pst de hs)
 -- @since 7.0.0
 getSourcePos :: (TraversableStream s, MonadParsec e s m) => m SourcePos
 getSourcePos = do
-  st <- getParserState
-  let pst = reachOffsetNoLine (stateOffset st) (statePosState st)
+  st@(State _ o pst0 _ _) <- getParserState
+  let pst = reachOffsetNoLine o pst0
   setParserState st{statePosState = pst}
   return (pstateSourcePos pst)
 {-# INLINE getSourcePos #-}
@@ -663,8 +663,8 @@ getSourcePos = do
 -- @since 10.0.0
 getEndPos :: (TraversableStream s, MonadParsec e s m) => m SourcePos
 getEndPos = do
-  st <- getParserState
-  let (pos, pst) = reachOffsetEnd (stateOffset st) (statePosState st)
+  st@(State _ o pst0 _ _) <- getParserState
+  let (pos, pst) = reachOffsetEnd o pst0
   setParserState st{statePosState = pst}
   return pos
 {-# INLINE getEndPos #-}
@@ -675,7 +675,9 @@ getEndPos = do
 --
 -- @since 7.0.0
 getOffset :: MonadParsec e s m => m Int
-getOffset = stateOffset <$> getParserState
+getOffset = do
+  st <- getParserState
+  return $! stateOffset st
 {-# INLINE getOffset #-}
 
 -- | Set the number of tokens processed so far.
