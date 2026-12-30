@@ -28,6 +28,7 @@ where
 
 import Data.List qualified
 import Data.Scientific qualified as Sci
+import Data.Word (Word64)
 
 import Text.Megaparsec
 import Text.Megaparsec.Common
@@ -116,14 +117,14 @@ symbol spc = lexeme spc . string
 -- Numbers
 
 -- | Fold digits in the given base into an 'Integer', accumulating them in a
--- 'Word' as many at a time as always fit in it.
+-- 'Word64' as many at a time as always fit in it.
 digitsToInteger ::
   -- | Base
-  Word ->
-  -- | How many digits always fit in a 'Word'
+  Word64 ->
+  -- | How many digits always fit in a 'Word64'
   Int ->
   -- | Value of a digit
-  (t -> Word) ->
+  (t -> Word64) ->
   -- | Digits
   [t] ->
   Integer
@@ -139,7 +140,7 @@ digitsToInteger base k digit = finish . Data.List.foldl' step (Acc 0 0 0)
 {-# INLINE digitsToInteger #-}
 
 -- | The accumulator of 'digitsToInteger'.
-data Acc = Acc !Integer {-# UNPACK #-} !Word {-# UNPACK #-} !Int
+data Acc = Acc !Integer {-# UNPACK #-} !Word64 {-# UNPACK #-} !Int
 
 -- | Convert @c * 10 ^ e@ to a floating point number with correct rounding,
 -- by a single IEEE multiplication or division where @c@ and @10 ^ abs e@
