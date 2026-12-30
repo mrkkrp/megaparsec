@@ -1,6 +1,6 @@
 *Megaparsec follows [SemVer](https://semver.org/).*
 
-## Unreleased
+## Megaparsec 10.0.2
 
 * `decimal`, `binary`, `octal`, `hexadecimal`, `scientific`, and `float`
   of both lexer modules no longer return wrong numbers on platforms with a
