@@ -1,5 +1,12 @@
 *Megaparsec follows [SemVer](https://semver.org/).*
 
+## Unreleased
+
+* `decimal`, `binary`, `octal`, `hexadecimal`, `scientific`, and `float`
+  of both lexer modules no longer return wrong numbers on platforms with a
+  32-bit `Word`, such as the wasm32 and JavaScript backends of GHC. [Issue
+  664](https://github.com/mrkkrp/megaparsec/issues/664).
+
 ## Megaparsec 10.0.1
 
 * `getOffset` returns the offset evaluated, and `getSourcePos` and

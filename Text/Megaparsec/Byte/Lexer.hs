@@ -41,7 +41,7 @@ import Control.Applicative
 import Data.Functor (void)
 import Data.Scientific (Scientific)
 import Data.Scientific qualified as Sci
-import Data.Word (Word8)
+import Data.Word (Word64, Word8)
 
 import Text.Megaparsec
 import Text.Megaparsec.Byte qualified as B
@@ -330,12 +330,12 @@ isDigit w = w - 48 < 10
 {-# INLINE isDigit #-}
 
 -- | The value of a decimal, binary, or octal digit.
-digitValue :: Word8 -> Word
+digitValue :: Word8 -> Word64
 digitValue w = fromIntegral (w - 48)
 {-# INLINE digitValue #-}
 
 -- | The value of a hexadecimal digit.
-hexDigitValue :: Word8 -> Word
+hexDigitValue :: Word8 -> Word64
 hexDigitValue w
   | w <= 57 = fromIntegral (w - 48)
   | w >= 97 = fromIntegral (w - 87)

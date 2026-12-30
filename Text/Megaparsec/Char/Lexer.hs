@@ -60,6 +60,7 @@ import Data.List.NonEmpty (NonEmpty (..))
 import Data.Maybe (listToMaybe)
 import Data.Scientific (Scientific)
 import Data.Scientific qualified as Sci
+import Data.Word (Word64)
 
 import Text.Megaparsec
 import Text.Megaparsec.Char qualified as C
@@ -393,12 +394,12 @@ signed spc p = option id (lexeme spc sign) <*> p
 -- Helpers
 
 -- | The value of a decimal, binary, or octal digit.
-digitValue :: Char -> Word
+digitValue :: Char -> Word64
 digitValue c = fromIntegral (Char.ord c - 48)
 {-# INLINE digitValue #-}
 
 -- | The value of a hexadecimal digit.
-hexDigitValue :: Char -> Word
+hexDigitValue :: Char -> Word64
 hexDigitValue c
   | c <= '9' = fromIntegral (Char.ord c - 48)
   | c >= 'a' = fromIntegral (Char.ord c - 87)
